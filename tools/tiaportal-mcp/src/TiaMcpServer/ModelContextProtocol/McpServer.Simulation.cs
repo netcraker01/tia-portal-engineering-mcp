@@ -12,26 +12,26 @@ using System.Text.Json.Nodes;
 namespace TiaMcpServer.ModelContextProtocol
 {
     // ───────────────────────────────────────────────────────────────────────────
-    //  仿真能力探针的**取证 + 接线**层。判定逻辑在零依赖的 SimulationProbe.cs（那份能单测）。
+    //  Capa de **recogida de pruebas + conexión** de la sonda de capacidades de simulación. La lógica de evaluación está en SimulationProbe.cs, sin dependencias (que sí puede probarse unitariamente).
     //
-    //  取证只做三件事：读注册表、看文件、看进程。**不写任何东西、不启动任何东西。**
+    //  La recogida de pruebas solo hace tres cosas: leer el registro, mirar archivos y mirar procesos. **No escribe nada ni inicia nada.**
     //
-    //  ⚠ 注册表必须 32/64 **两个视图都读**：西门子这些产品键落在 WOW6432Node（32 位视图）下，
-    //  而本引擎是 x64 进程 —— 只读默认视图会一个产品都看不到，然后得出"什么都没装"的
-    //  **反向错误结论**。本仓已经因为"只搜一层/只搜一处"踩过两次，这里写死两个视图。
+    //  ⚠ En el registro hay que **leer las dos vistas**, 32 y 64 bits: las claves de estos productos de Siemens están en WOW6432Node (vista de 32 bits),
+    //  y este motor es un proceso x64; si solo se lee la vista predeterminada no se ve ningún producto y se llega a la
+    //  **conclusión errónea opuesta** de que "no hay nada instalado". Este repositorio ya ha tropezado dos veces por "buscar solo en un nivel/en un sitio", así que aquí se fijan las dos vistas.
     // ───────────────────────────────────────────────────────────────────────────
     public static partial class McpServer
     {
         [McpServerTool(Name = "ProbeSimulationCapability"), Description(
-            "[L1][Diagnostics] READ-ONLY probe of the simulation stack on this machine. It separates the two "
-            + "products everyone confuses: classic S7-PLCSIM (version-locked to TIA — this is what the "
-            + "'Online > Simulation > Start simulation' button needs) and S7-PLCSIM Advanced (independent "
-            + "instances plus virtual-adapter download — that button never uses it, no matter which version "
-            + "is installed). Reports the installed classic PLCSIM versions, per TIA version whether 'Start "
-            + "simulation' can work, whether Advanced is installed AND drivable (API assemblies + runtime "
-            + "manager present), what to do next, and an explicit 'unknown' list when the evidence is "
-            + "incomplete. It NEVER downloads, installs, repairs or guesses licensing — installing anything "
-            + "is the user's decision.")]
+            "[L1][Diagnostics] Sonda de SOLO LECTURA de la pila de simulación de este equipo. Separa los dos "
+            + "productos que todo el mundo confunde: S7-PLCSIM clásico (ligado a la versión de TIA; es lo que necesita el botón "
+            + "'Online > Simulation > Start simulation') y S7-PLCSIM Advanced (instancias "
+            + "independientes más descarga mediante adaptador virtual; ese botón nunca lo usa, sea cual sea la versión "
+            + "instalada). Informa de las versiones de PLCSIM clásico instaladas, de si 'Start "
+            + "simulation' puede funcionar para cada versión de TIA, de si Advanced está instalado Y es controlable (ensamblados de API + "
+            + "gestor de runtime presentes), de qué hacer a continuación y de una lista explícita de 'unknown' cuando las pruebas están "
+            + "incompletas. NUNCA descarga, instala, repara ni supone licencias: instalar cualquier cosa "
+            + "es decisión del usuario.")]
         public static ResponseStringList ProbeSimulationCapability()
         {
             var evidence = CollectSimulationEvidence();
@@ -40,7 +40,7 @@ namespace TiaMcpServer.ModelContextProtocol
                 report.Verdict, string.Join(",", report.ClassicPlcsimVersions), report.AdvancedInstalled);
             return new ResponseStringList
             {
-                Message = $"判定：{report.Verdict}（只读探测：未安装、未修改任何东西）",
+                Message = $"Evaluación: {report.Verdict} (detección de solo lectura: no se ha instalado ni modificado nada)",
                 Items = SimulationProbe.Format(report),
                 Meta = new JsonObject
                 {
@@ -57,12 +57,12 @@ namespace TiaMcpServer.ModelContextProtocol
             };
         }
 
-        /// <summary>只读取证。任何一步失败都记进 CollectionErrors，绝不抛 —— 探针坏了也要给出"为什么坏"。</summary>
+        /// <summary>Recogida de pruebas de solo lectura. Cualquier fallo se anota en CollectionErrors y nunca se lanza: aunque la sonda falle, debe explicar "por qué ha fallado".</summary>
         internal static SimulationEvidence CollectSimulationEvidence()
         {
             var e = new SimulationEvidence();
 
-            // ── 1) 注册表产品键（两个视图都读）─────────────────────────────
+            // ── 1) Claves de producto del registro (se leen las dos vistas) ─────────────
             foreach (var view in new[] { RegistryView.Registry32, RegistryView.Registry64 })
             {
                 try
@@ -72,7 +72,7 @@ namespace TiaMcpServer.ModelContextProtocol
                     {
                         if (k == null)
                         {
-                            e.CollectionErrors.Add($"注册表 {view} 视图下没有 _InstalledSW（该视图可能确实没有）。");
+                            e.CollectionErrors.Add($"La vista {view} del registro no contiene _InstalledSW (puede que esa vista realmente no la tenga).");
                             continue;
                         }
                         foreach (var name in k.GetSubKeyNames())
@@ -81,7 +81,7 @@ namespace TiaMcpServer.ModelContextProtocol
                 }
                 catch (Exception ex)
                 {
-                    e.CollectionErrors.Add($"读注册表 {view} 视图失败：{ex.GetType().Name} {ex.Message}");
+                    e.CollectionErrors.Add($"Error al leer la vista {view} del registro: {ex.GetType().Name} {ex.Message}");
                 }
             }
 
@@ -89,7 +89,7 @@ namespace TiaMcpServer.ModelContextProtocol
             var pf86 = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86);
             var searchRoots = new[] { pf64, pf86 }.Where(p => !string.IsNullOrEmpty(p)).Distinct().ToList();
 
-            // ── 2) 经典 PLCSIM 的安装目录 ──────────────────────────────────
+            // ── 2) Directorios de instalación de PLCSIM clásico ─────────────────────
             foreach (var pf in searchRoots)
             {
                 try
@@ -105,11 +105,11 @@ namespace TiaMcpServer.ModelContextProtocol
                 }
                 catch (Exception ex)
                 {
-                    e.CollectionErrors.Add($"枚举 {pf}\\Siemens\\Automation 失败：{ex.GetType().Name} {ex.Message}");
+                    e.CollectionErrors.Add($"Error al enumerar {pf}\\Siemens\\Automation: {ex.GetType().Name} {ex.Message}");
                 }
             }
 
-            // ── 3) PLCSIM Advanced：应用目录 / API 程序集 / 运行时管理器 ────
+            // ── 3) PLCSIM Advanced: directorio de la aplicación / ensamblados de API / gestor de runtime ────
             foreach (var pf in searchRoots)
             {
                 try
@@ -135,11 +135,11 @@ namespace TiaMcpServer.ModelContextProtocol
                 }
                 catch (Exception ex)
                 {
-                    e.CollectionErrors.Add($"枚举 {pf}\\Common Files\\Siemens 失败：{ex.GetType().Name} {ex.Message}");
+                    e.CollectionErrors.Add($"Error al enumerar {pf}\\Common Files\\Siemens: {ex.GetType().Name} {ex.Message}");
                 }
             }
 
-            // ── 4) 正在跑的仿真进程（"装了"≠"在跑"）────────────────────────
+            // ── 4) Procesos de simulación en ejecución ("instalado" ≠ "en ejecución") ──────────
             try
             {
                 foreach (var p in Process.GetProcesses())
@@ -158,7 +158,7 @@ namespace TiaMcpServer.ModelContextProtocol
             }
             catch (Exception ex)
             {
-                e.CollectionErrors.Add($"枚举进程失败：{ex.GetType().Name} {ex.Message}");
+                e.CollectionErrors.Add($"Error al enumerar procesos: {ex.GetType().Name} {ex.Message}");
             }
 
             return e;

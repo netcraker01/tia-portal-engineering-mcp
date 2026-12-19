@@ -1,33 +1,33 @@
-# 完整项目生成运行手册
+# Manual de generación de proyectos completos
 
-本手册描述从空项目生成 PLC + WinCC Unified 工程的完整流程。所有文件均在交付包内。
+Este manual describe el proceso completo para generar un proyecto PLC + WinCC Unified desde un proyecto vacío. Todos los archivos están incluidos en el paquete.
 
-## 零、交付包自检（推荐先做）
+## 0. Comprobación del paquete (recomendada antes de empezar)
 
-在包根目录执行（无需启动 TIA）：
+Ejecuta lo siguiente desde la raíz del paquete, sin necesidad de iniciar TIA:
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\Validate-Bundle.ps1
 ```
 
-通过后再连 MCP；`-Strict` 可选。
+Conéctate a MCP después de superar la comprobación; `-Strict` es opcional.
 
-## 输入文件
+## Archivos de entrada
 
-| 文件 | 用途 |
+| Archivo | Finalidad |
 |---|---|
-| `tools/tiaportal-mcp/skill/SKILL.md` | 工具调用规则 |
-| `templates/project-blueprints/full_plc_hmi_project.json` | 项目蓝图 |
-| `templates/plc/README.md` | PLC 模板索引 |
-| `templates/hmi/README.md` | HMI 模板索引 |
-| `docs/basic-plc-template-library.md` | PLC 指令说明 |
-| `docs/HMI_Unified_画面生成规范与模板.md` | HMI 画面规范 |
-| `docs/hmi-plc-tag-binding-and-addressing.md` | HMI↔PLC 符号/绝对地址与红字排障 |
-| `docs/mcp-ide-and-tool-visibility.md` | MCP 与 IDE 无关、工具列表权威来源 |
-| `docs/optional-reference-materials.md` | 与仓库 `reference` 样板配合 |
-| `docs/plc-network-patterns-expanded.md` | PLC 网络与指令扩展写法 |
+| `tools/tiaportal-mcp/skill/SKILL.md` | Reglas de invocación de herramientas |
+| `templates/project-blueprints/full_plc_hmi_project.json` | Plano del proyecto |
+| `templates/plc/README.md` | Índice de plantillas PLC |
+| `templates/hmi/README.md` | Índice de plantillas HMI |
+| `docs/basic-plc-template-library.md` | Instrucciones PLC |
+| `docs/HMI_Unified_画面生成规范与模板.md` | Especificación de pantallas HMI |
+| `docs/hmi-plc-tag-binding-and-addressing.md` | Símbolos y direcciones absolutas HMI↔PLC y diagnóstico de indicadores en rojo |
+| `docs/mcp-ide-and-tool-visibility.md` | Independencia de MCP respecto al IDE y fuente autorizada de la lista de herramientas |
+| `docs/optional-reference-materials.md` | Uso de las muestras `reference` del repositorio |
+| `docs/plc-network-patterns-expanded.md` | Patrones ampliados de redes e instrucciones PLC |
 
-## 一、环境检查
+## 1. Comprobación del entorno
 
 ```text
 Bootstrap
@@ -35,14 +35,14 @@ Connect
 GetState
 ```
 
-检查项：
+Comprueba lo siguiente:
 
-- TIA Portal 可连接。
-- 用户具备 Openness 权限。
-- PublicAPI 与 TIA 版本匹配。
-- 当前会话没有未处理的错误。
+- Es posible conectar con TIA Portal.
+- El usuario tiene permisos de Openness.
+- PublicAPI coincide con la versión de TIA.
+- La sesión actual no tiene errores pendientes.
 
-## 二、创建项目与硬件
+## 2. Creación del proyecto y del hardware
 
 ```text
 CreateProject
@@ -53,15 +53,15 @@ GetProjectTree
 ValidateAutomationContext
 ```
 
-要求：
+Requisitos:
 
-- CPU 与 HMI 实例创建成功。
-- PROFINET 连接有读回证据。
-- PLC software path、HMI software path、PLC name 均来自 `GetProjectTree`。
+- Las instancias CPU y HMI se han creado correctamente.
+- Hay pruebas de lectura de la conexión PROFINET.
+- Las rutas del software PLC y HMI y el nombre del PLC proceden de `GetProjectTree`.
 
-## 三、生成 PLC
+## 3. Generación del PLC
 
-导入顺序：
+Orden de importación:
 
 ```text
 tagtable
@@ -74,7 +74,7 @@ externalSclExample
 compile
 ```
 
-模板来源：
+Origen de las plantillas:
 
 ```text
 templates/plc/plcbuild-json/*.json
@@ -82,16 +82,16 @@ templates/plc/lad-recipes/lad_call_recipes.json
 templates/plc/scl-examples/FC_InstructionGallery.scl
 ```
 
-执行要求：
+Requisitos de ejecución:
 
-1. 每个 `plcbuild-json` 模板先执行 `PlcBuildAndImport(dryRun=true)`。
-2. dryRun 通过后再执行 `dryRun=false`。
-3. 真实导入后执行 `CompileAndDiagnosePlc`。
-4. 编译错误为 0 后进入 HMI 生成。
+1. Ejecuta primero `PlcBuildAndImport(dryRun=true)` para cada plantilla `plcbuild-json`.
+2. Si la ejecución de prueba tiene éxito, ejecuta `dryRun=false`.
+3. Tras la importación real, ejecuta `CompileAndDiagnosePlc`.
+4. Cuando no haya errores de compilación, continúa con la generación de HMI.
 
-## 四、生成 HMI
+## 4. Generación de HMI
 
-画面：
+Pantallas:
 
 ```text
 Overview
@@ -103,7 +103,7 @@ TagDiagnostics
 Events
 ```
 
-执行顺序：
+Orden de ejecución:
 
 ```text
 GetHmiProgramInfo
@@ -116,35 +116,35 @@ BindUnifiedHmiTagDynamization
 EnsureUnifiedHmiButtonAction
 ```
 
-要求：
+Requisitos:
 
-- HMI 连接必须使用 `GetProjectTree` 读回的实际 PLC 软件节点，不手写目录显示名；工具会按 PLC 设备 `TypeIdentifier` 推断 S7-1200/1500/300/400 驱动，并写入 Partner、Station、Node。
-- HMI Tag 按蓝图 `tags[]` 同时传入 `plcTag` 与 `address`：`plcTag` 用于符号说明和读回诊断，`address` 绑定到 `DB_HMI_Interface` 的标准访问绝对地址（例如 `%DB200.DBX0.0`）。
-- `DB_HMI_Interface` 必须先导入并编译，且保持 `MemoryLayout=Standard`、`dbNumber=200`，否则 HMI 变量无法稳定连到 PLC 内部数据。
-- 画面尺寸与模板一致。
-- 按钮动作使用 `Down` / `Up`。
-- 动态化绑定在控件创建后执行。
+- La conexión HMI debe utilizar el nodo real de software PLC leído mediante `GetProjectTree`; no escribas a mano el nombre mostrado en el catálogo. La herramienta deduce el controlador S7-1200/1500/300/400 a partir de `TypeIdentifier` del dispositivo PLC y escribe Partner, Station y Node.
+- Para cada HMI Tag, pasa tanto `plcTag` como `address` según `tags[]` del plano: `plcTag` sirve para la descripción simbólica y el diagnóstico de lectura; `address` se vincula a la dirección absoluta de acceso estándar de `DB_HMI_Interface` (por ejemplo, `%DB200.DBX0.0`).
+- Primero se debe importar y compilar `DB_HMI_Interface`, manteniendo `MemoryLayout=Standard` y `dbNumber=200`; de lo contrario, las variables HMI no podrán conectarse de forma estable a los datos internos del PLC.
+- Las dimensiones de las pantallas coinciden con la plantilla.
+- Las acciones de los botones usan `Down` / `Up`.
+- La vinculación de dinamizaciones se realiza después de crear los controles.
 
-## 五、验收
+## 5. Validación
 
-必须满足：
+Se deben cumplir estos requisitos:
 
-- `GetProjectTree` 可读回 PLC 和 HMI。
-- PLC 编译错误为 0。
-- HMI 画面创建成功。
-- HMI 连接读回 `CommunicationDriver` 与实际 PLC 系列匹配，`Partner/Station/Node` 至少有一个可解释的实际 PLC/PN 接口值。
-- HMI Tag 读回 `Connection=HMI_Connection_1`，并且 `Address` 或 `LogicalAddress` 等于蓝图中的 `%DB200...` 地址。
-- `ApplyUnifiedHmiScreenDesignJson` 无不可解释失败。
-- 按钮动作通过 SyntaxCheck。
-- 动态化绑定返回成功或可读回。
-- `SaveProject` 成功。
+- `GetProjectTree` permite volver a leer PLC y HMI.
+- La compilación PLC no presenta errores.
+- Las pantallas HMI se han creado correctamente.
+- El `CommunicationDriver` leído de la conexión HMI coincide con la familia real del PLC y al menos uno de `Partner/Station/Node` contiene un valor identificable de la interfaz PLC/PN real.
+- La lectura del HMI Tag devuelve `Connection=HMI_Connection_1` y `Address` o `LogicalAddress` coincide con la dirección `%DB200...` del plano.
+- `ApplyUnifiedHmiScreenDesignJson` no presenta fallos sin explicación.
+- Las acciones de los botones superan SyntaxCheck.
+- La vinculación de dinamizaciones devuelve éxito o puede leerse de nuevo.
+- `SaveProject` se ejecuta correctamente.
 
-## 六、失败处理
+## 6. Tratamiento de fallos
 
-| 现象 | 处理 |
+| Síntoma | Solución |
 |---|---|
-| 找不到 software path | 重新执行 `GetProjectTree`，不要猜路径 |
-| PLC 导入失败 | 回到 dryRun 输出，检查生成 XML 和导入类型 |
-| HMI 控件找不到 | 先应用画面模板，再绑定动作和动态化 |
-| HMI Tag 红字 | 检查连接、PLC 符号、DB 成员和编译状态 |
-| 编译错误 | 导出诊断，修正 PLC 模板或导入顺序 |
+| No se encuentra la ruta del software | Vuelve a ejecutar `GetProjectTree`; no adivines la ruta |
+| Falla la importación PLC | Revisa la salida de dryRun, el XML generado y el tipo de importación |
+| No se encuentra un control HMI | Aplica primero la plantilla de pantalla y después vincula las acciones y dinamizaciones |
+| HMI Tag aparece en rojo | Comprueba la conexión, los símbolos PLC, los miembros del DB y el estado de compilación |
+| Error de compilación | Exporta los diagnósticos y corrige la plantilla PLC o el orden de importación |

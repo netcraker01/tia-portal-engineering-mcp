@@ -7,8 +7,8 @@ using System.Xml.Linq;
 namespace TiaMcpServer.ModelContextProtocol
 {
     /// <summary>
-    /// PLC Builder MCP 工具的 JSON 适配层。
-    /// 这里集中做字段校验和错误定位，避免工具层继续堆散乱解析逻辑。
+    /// Capa de adaptación JSON de las herramientas MCP de PLC Builder.
+    /// Aquí se centralizan la validación de campos y la localización de errores, para que la capa de herramientas no siga acumulando lógica de análisis dispersa.
     /// </summary>
     internal static class PlcBuilderToolJson
     {
@@ -62,7 +62,7 @@ namespace TiaMcpServer.ModelContextProtocol
             var dbNumber = ReadInt(root, "$.dbNumber", "dbNumber", "number");
             var membersNode = root["staticMembers"] as JsonArray ?? root["members"] as JsonArray;
             if (membersNode == null)
-                throw new ArgumentException("Missing required JSON array: $.staticMembers (or $.members)");
+                throw new ArgumentException("Falta el array JSON obligatorio: $.staticMembers (o $.members)");
 
             var members = membersNode
                 .Select((x, i) =>
@@ -150,7 +150,7 @@ namespace TiaMcpServer.ModelContextProtocol
 
             var nets = ReadArray(root, "networks", "$.networks");
             if (nets.Count == 0)
-                throw new ArgumentException("LAD FC 至少需要 1 个 networks[] 元素");
+                throw new ArgumentException("Un FC LAD necesita al menos 1 elemento en networks[]");
 
             var built = new System.Collections.Generic.List<PlcLadFcBlockXmlComposer.LadNetwork>();
             for (var i = 0; i < nets.Count; i++)
@@ -158,10 +158,10 @@ namespace TiaMcpServer.ModelContextProtocol
                 var n = AsObject(nets[i], "$.networks[" + i + "]");
                 var netTitle = ReadOptionalString(n, "titleZhCn", "title");
                 var netComment = ReadOptionalString(n, "commentZhCn", "comment");
-                // 每个 network 是一个 FC 调用：用 FlgNetCallXmlBuilder
+                // Cada network es una llamada a FC: se usa FlgNetCallXmlBuilder
                 var callJson = n["callJson"] as JsonObject ?? n["call"] as JsonObject;
                 if (callJson == null)
-                    throw new ArgumentException("$.networks[" + i + "] 缺少 callJson 对象");
+                    throw new ArgumentException("$.networks[" + i + "] no tiene el objeto callJson");
                 var callName = ReadString(callJson, "$.networks[" + i + "].callJson.callName", "callName", "name");
                 var parametersArray = callJson["parameters"] as JsonArray;
                 var parameters = parametersArray == null
@@ -273,7 +273,7 @@ namespace TiaMcpServer.ModelContextProtocol
                         builder.LocalVariable(ReadString(op, "$.operations[" + i + "].name", "name"));
                         break;
                     case "symbol":
-                        // 智能识别 scope："x" 全局 / x 局部
+                        // Reconocimiento automático del ámbito: "x" global / x local
                         if (indent > 0) builder.Blank(indent);
                         builder.Symbol(ReadString(op, "$.operations[" + i + "].name", "name"));
                         break;
@@ -282,34 +282,34 @@ namespace TiaMcpServer.ModelContextProtocol
                         builder.LiteralConstant(ReadString(op, "$.operations[" + i + "].value", "value", "literalValue"));
                         break;
                     case "line":
-                        // 自由表达式行：items[] 数组，每项可为：
-                        //   {sym:"name"}     局部 / 引号则全局，由 Symbol() 智能识别
-                        //   {token:"AND"}    关键字 / 运算符 token（前后自动加 Blank，除 ( ) , ; ）
-                        //   {lit:"FALSE"}    字面常量
-                        //   {raw:"("}        裸 token（不自动加 Blank）
-                        // 末尾自动追加 ; + newline（除非最后一项已是 ; 或 raw=";"）
+                        // Línea de expresión libre: array items[]; cada elemento puede ser:
+                        //   {sym:"name"}     local / entre comillas es global; lo reconoce automáticamente Symbol()
+                        //   {token:"AND"}    token de palabra clave / operador (añade Blank antes y después, salvo ( ) , ; )
+                        //   {lit:"FALSE"}    constante literal
+                        //   {raw:"("}        token sin procesar (no añade Blank automáticamente)
+                        // Al final se añade automáticamente ; + newline (salvo que el último elemento ya sea ; o raw=";")
                         if (indent > 0) builder.Blank(indent);
                         EmitLine(builder, op, i);
                         break;
                     default:
-                        throw new ArgumentException("Unsupported StructuredText operation at $.operations[" + i + "].op: " + kind);
+                        throw new ArgumentException("Operación StructuredText no admitida en $.operations[" + i + "].op: " + kind);
                 }
             }
 
             return builder;
         }
 
-        // SCL 自由表达式行：items[] 解析 + 自动 Blank（紧贴标点除外）
+        // Línea de expresión libre SCL: análisis de items[] + Blank automático (salvo signos de puntuación pegados)
         private static void EmitLine(StructuredTextXmlBuilder builder, JsonObject lineOp, int opIndex)
         {
             var items = lineOp["items"] as JsonArray
-                ?? throw new ArgumentException("$.operations[" + opIndex + "].items 缺失");
+                ?? throw new ArgumentException("Falta $.operations[" + opIndex + "].items");
             string? lastTokenText = null;
             for (var k = 0; k < items.Count; k++)
             {
                 var item = items[k] as JsonObject
-                    ?? throw new ArgumentException("$.operations[" + opIndex + "].items[" + k + "] 必须是对象");
-                bool tightBefore = false; // 当前项前是否需要紧贴（如 ) ; , ）
+                    ?? throw new ArgumentException("$.operations[" + opIndex + "].items[" + k + "] debe ser un objeto");
+                bool tightBefore = false; // Si el elemento actual debe ir pegado al anterior (p. ej. ) ; , )
 
                 if (item["sym"] is JsonNode symN)
                 {
@@ -333,15 +333,15 @@ namespace TiaMcpServer.ModelContextProtocol
                 }
                 else if (item["raw"] is JsonNode rawN)
                 {
-                    builder.Token(rawN.ToString()); // 不自动加 Blank
+                    builder.Token(rawN.ToString()); // No añade Blank automáticamente
                     lastTokenText = rawN.ToString();
                 }
                 else
                 {
-                    throw new ArgumentException("$.operations[" + opIndex + "].items[" + k + "] 需要 sym / token / lit / raw 之一");
+                    throw new ArgumentException("$.operations[" + opIndex + "].items[" + k + "] necesita uno de sym / token / lit / raw");
                 }
             }
-            // 末尾若不是 ; 则补 ;
+            // Si el final no es ; se añade ;
             if (lastTokenText != ";")
                 builder.Token(";");
             builder.NewLine();
@@ -405,7 +405,7 @@ namespace TiaMcpServer.ModelContextProtocol
             if (root["structuredText"] is JsonObject structuredText)
                 return BuildStructuredTextBuilder(structuredText).BuildInnerXml();
 
-            throw new ArgumentException("Missing required StructuredText content: $.structuredTextInnerXml or $.structuredText.operations");
+            throw new ArgumentException("Falta el contenido StructuredText obligatorio: $.structuredTextInnerXml o $.structuredText.operations");
         }
 
         private static JsonObject BuildResult(string mode, string xml, JsonObject summary)
@@ -420,7 +420,7 @@ namespace TiaMcpServer.ModelContextProtocol
             {
                 try
                 {
-                    // StructuredText inner XML 是供 Block Composer 嵌入的片段，允许多个同级节点。
+                    // El XML interior de StructuredText es un fragmento que Block Composer incrusta, por lo que admite varios nodos hermanos.
                     XDocument.Parse("<Fragment>" + xml + "</Fragment>");
                 }
                 catch
@@ -441,8 +441,8 @@ namespace TiaMcpServer.ModelContextProtocol
                 ["summary"] = summary,
                 ["safetyPolicy"] = new JsonObject
                 {
-                    ["tia"] = "离线 XML 生成：不连接 TIA Portal，不打开项目，不导入 PLC 对象。",
-                    ["write"] = "本工具只返回 XML 字符串，不写工程、不写交付包。"
+                    ["tia"] = "Generación de XML sin conexión: no se conecta a TIA Portal, no se abre el proyecto ni se importan objetos PLC.",
+                    ["write"] = "Esta herramienta solo devuelve una cadena XML; no escribe en el proyecto ni en el paquete de entrega."
                 }
             };
         }
@@ -450,7 +450,7 @@ namespace TiaMcpServer.ModelContextProtocol
         private static JsonObject ParseObject(string json, string path)
         {
             if (string.IsNullOrWhiteSpace(json))
-                throw new ArgumentException("Missing required JSON object: " + path);
+                throw new ArgumentException("Falta el objeto JSON obligatorio: " + path);
 
             var node = JsonNode.Parse(json);
             return AsObject(node, path);
@@ -458,19 +458,19 @@ namespace TiaMcpServer.ModelContextProtocol
 
         private static JsonObject AsObject(JsonNode? node, string path)
         {
-            return node as JsonObject ?? throw new ArgumentException("Expected JSON object at " + path);
+            return node as JsonObject ?? throw new ArgumentException("Se esperaba un objeto JSON en " + path);
         }
 
         private static JsonArray ReadArray(JsonObject root, string name, string path)
         {
-            return root[name] as JsonArray ?? throw new ArgumentException("Missing required JSON array: " + path);
+            return root[name] as JsonArray ?? throw new ArgumentException("Falta el array JSON obligatorio: " + path);
         }
 
         private static string ReadString(JsonObject root, string path, params string[] names)
         {
             var value = ReadOptionalString(root, names);
             if (string.IsNullOrWhiteSpace(value))
-                throw new ArgumentException("Missing required JSON string: " + path);
+                throw new ArgumentException("Falta la cadena JSON obligatoria: " + path);
             return value;
         }
 
@@ -489,7 +489,7 @@ namespace TiaMcpServer.ModelContextProtocol
         {
             var value = ReadOptionalInt(root, names);
             if (!value.HasValue)
-                throw new ArgumentException("Missing required JSON integer: " + path);
+                throw new ArgumentException("Falta el entero JSON obligatorio: " + path);
             return value.Value;
         }
 
@@ -522,7 +522,7 @@ namespace TiaMcpServer.ModelContextProtocol
                 return boolValue;
             if (bool.TryParse(node.ToString(), out var parsed))
                 return parsed;
-            throw new ArgumentException("Expected JSON boolean at property '" + name + "'.");
+            throw new ArgumentException("Se esperaba un booleano JSON en la propiedad '" + name + "'.");
         }
     }
 }

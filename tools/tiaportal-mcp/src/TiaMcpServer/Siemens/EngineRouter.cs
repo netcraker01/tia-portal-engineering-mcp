@@ -8,16 +8,16 @@ using System.Text.RegularExpressions;
 namespace TiaMcpServer.Siemens
 {
     /// <summary>
-    /// Version-aware self-routing (Siemens-free — safe to JIT before any Openness assembly
-    /// resolves). The bundle ships one exe per TIA major version because the IL is hard-bound
-    /// to that version's assembly identities, so running the V21 exe on a V20 machine crashes
-    /// at the first Siemens type load. Instead of crashing, Main asks this class to re-exec
-    /// the sibling exe that matches the effective TIA version, inheriting stdio so MCP/CLI
-    /// callers never notice (GitHub issue #8).
+    /// Autoenrutamiento según la versión (sin dependencias de Siemens: es seguro compilarlo con JIT antes de que se
+    /// resuelva cualquier ensamblado de Openness). El paquete incluye un exe por versión principal de TIA porque el IL está
+    /// vinculado a las identidades de ensamblado de esa versión, de modo que ejecutar el exe de V21 en un equipo V20 falla
+    /// al cargar el primer tipo de Siemens. En lugar de fallar, Main pide a esta clase que vuelva a ejecutar
+    /// el exe hermano que coincide con la versión efectiva de TIA, heredando stdio para que los llamadores MCP/CLI
+    /// no lo noten (incidencia de GitHub #8).
     /// </summary>
     public static class EngineRouter
     {
-        /// <summary>TIA major version this binary's IL is bound to.</summary>
+        /// <summary>Versión principal de TIA a la que está vinculado el IL de este binario.</summary>
         public const int CompiledTiaMajorVersion =
 #if TIA_V18
             18;
@@ -32,9 +32,9 @@ namespace TiaMcpServer.Siemens
         private const string RedirectGuardVar = "TIAMCP_NO_REDIRECT";
 
         /// <summary>
-        /// Locate the sibling exe built for <paramref name="version"/> next to this one.
-        /// Understands both bundle layouts: source-tree (bin\ / bin-v20\ Release\net48) and
-        /// plugin runtime (runtime\v20\ / runtime\v21\). Returns null when not found.
+        /// Localiza el exe hermano compilado para <paramref name="version"/> junto a este.
+        /// Entiende ambas estructuras del paquete: árbol de código fuente (bin\ / bin-v20\ Release\net48) y
+        /// entorno de ejecución del complemento (runtime\v20\ / runtime\v21\). Devuelve null si no lo encuentra.
         /// </summary>
         public static string? FindSiblingExe(int version)
         {
@@ -73,29 +73,29 @@ namespace TiaMcpServer.Siemens
             }
             catch
             {
-                // best-effort only; caller falls back to a warning
+                // Solo de mejor esfuerzo; el llamador recurre a una advertencia
             }
             return null;
         }
 
         /// <summary>
-        /// Re-exec the sibling exe for <paramref name="version"/> with identical args.
-        /// stdio handles are inherited, so MCP stdio and CLI output pass through unchanged.
-        /// Returns false when no sibling exists or the redirect guard is set (loop protection).
+        /// Vuelve a ejecutar el exe hermano para <paramref name="version"/> con los mismos argumentos.
+        /// Los identificadores de stdio se heredan, de modo que el stdio de MCP y la salida de CLI pasan sin cambios.
+        /// Devuelve false si no existe un exe hermano o si está activada la protección de redirección (protección contra bucles).
         /// </summary>
         public static bool TryRedirect(int version, string[] args, Action<string> log, out int exitCode)
         {
             exitCode = 0;
             if (Environment.GetEnvironmentVariable(RedirectGuardVar) == "1")
             {
-                log("EngineRouter: redirect guard set; staying in this exe.");
+                log("EngineRouter: protección de redirección activada; se permanece en este exe.");
                 return false;
             }
 
             string? sibling = FindSiblingExe(version);
             if (sibling == null) return false;
 
-            log($"EngineRouter: TIA V{version} requested but this exe is built for V{CompiledTiaMajorVersion}; rerouting to {sibling}");
+            log($"EngineRouter: se solicitó TIA V{version}, pero este exe está compilado para V{CompiledTiaMajorVersion}; se redirige a {sibling}");
             try
             {
                 var psi = new ProcessStartInfo
@@ -104,15 +104,15 @@ namespace TiaMcpServer.Siemens
                     Arguments = QuoteArgs(args),
                     UseShellExecute = false,
                 };
-                // ProcessStartInfo.EnvironmentVariables is a CASE-INSENSITIVE Hashtable on
-                // .NET Framework. Windows env vars are case-insensitive, so shells such as
-                // Git Bash / MSYS / some CI runners can export e.g. both HTTP_PROXY and
-                // http_proxy; the auto-populated copy then holds two keys that collide
-                // case-insensitively and the assignment below throws ArgumentException
-                // ("已添加项 / An item with the same key has already been added"), killing
-                // an otherwise-working redirect. Assign via the indexer only after
-                // removing any existing case-variant of the key, and keep this best-effort:
-                // a failed redirect must degrade to a log, never a fatal crash.
+                // ProcessStartInfo.EnvironmentVariables es una Hashtable que NO distingue mayúsculas en
+                // .NET Framework. Las variables de entorno de Windows no distinguen mayúsculas, por lo que shells como
+                // Git Bash / MSYS / algunos ejecutores de CI pueden exportar, p. ej., HTTP_PROXY y
+                // http_proxy; la copia rellenada automáticamente contiene entonces dos claves que colisionan
+                // sin distinguir mayúsculas y la asignación siguiente lanza ArgumentException
+                // (mensaje «ya se ha agregado un elemento con la misma clave», en cualquiera de sus variantes localizadas), lo que anula
+                // una redirección que, por lo demás, funcionaría. Asigna mediante el indexador solo después de
+                // eliminar cualquier variante de mayúsculas de la clave existente, y mantenlo como mejor esfuerzo:
+                // una redirección fallida debe degradarse a un registro, nunca a un fallo fatal.
                 psi.EnvironmentVariables.Remove(RedirectGuardVar);
                 psi.EnvironmentVariables[RedirectGuardVar] = "1";
                 using (var p = Process.Start(psi))
@@ -124,12 +124,12 @@ namespace TiaMcpServer.Siemens
             }
             catch (Exception ex)
             {
-                log($"EngineRouter: reroute to {sibling} failed ({ex.GetType().Name}: {ex.Message}); staying in this exe.");
+                log($"EngineRouter: la redirección a {sibling} falló ({ex.GetType().Name}: {ex.Message}); se permanece en este exe.");
                 return false;
             }
         }
 
-        /// <summary>Windows-correct argument re-quoting (spaces, quotes, trailing backslashes).</summary>
+        /// <summary>Reentrecomillado de argumentos correcto para Windows (espacios, comillas, barras invertidas finales).</summary>
         public static string QuoteArgs(string[] args)
         {
             var sb = new StringBuilder();

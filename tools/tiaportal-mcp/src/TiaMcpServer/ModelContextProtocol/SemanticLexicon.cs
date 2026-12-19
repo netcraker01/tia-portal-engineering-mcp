@@ -6,16 +6,16 @@ using System.Text.RegularExpressions;
 namespace TiaMcpServer.ModelContextProtocol
 {
     /// <summary>
-    /// 语义打分用的**可配置词表**。
+    /// Vocabulario configurable para la puntuación semántica.
     ///
-    /// 过去这些词表是写死在报告打分里的，而且混进了**特定行业**的术语（Gantry / Crane / 大车 / 小车 / 行走）——
-    /// 那等于把某一个行业的语境固化进了一个通用工具。这里改成：
-    ///   · 默认只放**中性、跨行业**的术语（轴/运动/速度/位置/伺服…、PID/给定/反馈…）；
-    ///   · 行业术语**不写进代码**，由使用者 / 用户分析阶段通过环境变量补充：
-    ///       `TIA_MCP_SEMANTIC_MOTION_EXTRA`、`TIA_MCP_SEMANTIC_PID_EXTRA`（逗号或分号分隔）。
-    ///     例如起重行业自加 "大车,小车,行走"、制药行业自加 "灌装,加塞" —— 都能在**不改工具**的前提下生效。
+    /// Antes se integraban directamente en la puntuación del informe, con términos propios de sectores como las grúas.
+    /// Eso imponía un contexto sectorial a una herramienta general. Ahora:
+    ///   · Los valores predeterminados solo incluyen términos neutros: eje, movimiento, velocidad, posición, servo, PID, consigna y realimentación.
+    ///   · Los términos sectoriales no se añaden al código, sino mediante las variables de entorno:
+    ///       `TIA_MCP_SEMANTIC_MOTION_EXTRA` y `TIA_MCP_SEMANTIC_PID_EXTRA` (separados por comas o punto y coma).
+    ///     Así se pueden añadir términos de grúas o de la industria farmacéutica sin modificar la herramienta.
     ///
-    /// 零依赖（只 System.*），所以能被离线套件喂真输入盯住。
+    /// Solo depende de System.*, lo que permite probar entradas reales con la suite sin conexión.
     /// </summary>
     internal static class SemanticLexicon
     {
@@ -43,7 +43,7 @@ namespace TiaMcpServer.ModelContextProtocol
         private static Regex Motion => _motion ??= Build(MotionDefaults, MotionExtraEnv);
         private static Regex Pid => _pid ??= Build(PidDefaults, PidExtraEnv);
 
-        /// <summary>清除缓存（供测试在改过环境变量后重建）。</summary>
+        /// <summary>Vacía la caché para que las pruebas la reconstruyan tras modificar variables de entorno.</summary>
         internal static void ResetCache()
         {
             _motion = null;
@@ -66,8 +66,8 @@ namespace TiaMcpServer.ModelContextProtocol
         }
 
         /// <summary>
-        /// 短 ASCII 术语（≤3 字母数字）加**词边界**，长术语按子串。
-        /// 不加边界时 "Ti" 会在 "Position" 里命中（P-o-s-i-**t-i**-on）——那种假阳性会把无关符号推高分。
+        /// Los términos ASCII cortos (hasta 3 caracteres alfanuméricos) exigen límites de palabra; los largos se buscan como subcadenas.
+        /// Sin esos límites, "Ti" coincide con "Position" y aumenta indebidamente la puntuación de símbolos irrelevantes.
         /// </summary>
         private static string TermPattern(string term)
         {

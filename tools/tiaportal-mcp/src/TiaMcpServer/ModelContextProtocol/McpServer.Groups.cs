@@ -7,30 +7,30 @@ using TiaMcpServer.Siemens;
 
 namespace TiaMcpServer.ModelContextProtocol
 {
-    // Block-group operations. Kept in a partial file so the McpServer god-file is not
-    // touched. Fills the long-standing gap "MCP cannot operate on block groups":
-    //   - CreatePlcBlockGroup: native create of (nested) program-block user groups.
-    //   - MoveBlockToGroup: organize an existing block into a group (export/delete/
-    //     import round-trip, because Openness has no block-reparent API).
+    // Operaciones sobre grupos de bloques, separadas para no ampliar el archivo principal McpServer.
+    // Permiten gestionar grupos desde MCP:
+    //   - CreatePlcBlockGroup: creación nativa de grupos de usuario, incluidos grupos anidados.
+    //   - MoveBlockToGroup: organización de bloques mediante exportación, eliminación e importación,
+    //     porque Openness no proporciona una API para cambiar su grupo padre.
     public static partial class McpServer
     {
-        [McpServerTool(Name = "CreatePlcBlockGroup"), Description("[L2][PLC-Software] Create a (nested) program-block group/folder, creating any missing parent groups along the path. Idempotent — returns ok if the group already exists. groupPath uses '/' separators relative to 'Program blocks' root, e.g. '01_手动控制/手动意图'. Requires: Connect + OpenProject. Use this to set up the 手动/手自动接口/自动 layer folders, then MoveBlockToGroup to organize blocks into them.")]
+        [McpServerTool(Name = "CreatePlcBlockGroup"), Description("[L2][PLC-Software] Crea un grupo o carpeta de bloques de programa, incluidos los grupos padre que falten. Es idempotente: devuelve ok si ya existe. groupPath usa '/' como separador relativo a la raíz 'Program blocks', por ejemplo, '01_手动控制/手动意图'. Requiere Connect + OpenProject. Permite crear carpetas por capas para control manual, interfaz manual/automática y control automático; después use MoveBlockToGroup para organizar los bloques.")]
         public static ResponseMessage CreatePlcBlockGroup(
-            [Description("softwarePath: PLC software path, e.g. 'PLC_1'")] string softwarePath,
-            [Description("groupPath: '/'-separated group path under Program blocks, e.g. '01_手动控制/手动意图'")] string groupPath)
+            [Description("softwarePath: ruta del software PLC, por ejemplo, 'PLC_1'")] string softwarePath,
+            [Description("groupPath: ruta del grupo bajo Program blocks, separada por '/', por ejemplo, '01_手动控制/手动意图'")] string groupPath)
         {
             try
             {
                 var group = Portal.EnsurePlcBlockGroup(softwarePath, groupPath, out var created);
                 if (group == null)
                 {
-                    throw new McpException($"Could not create block group '{groupPath}': PlcSoftware not found at '{softwarePath}'", McpErrorCode.InvalidParams);
+                    throw new McpException($"No se pudo crear el grupo de bloques '{groupPath}': no se encontró PlcSoftware en '{softwarePath}'", McpErrorCode.InvalidParams);
                 }
                 return new ResponseMessage
                 {
                     Message = created.Count > 0
-                        ? $"PLC block group '{groupPath}' ready (created: {string.Join(", ", created)})"
-                        : $"PLC block group '{groupPath}' already existed",
+                        ? $"Grupo de bloques PLC '{groupPath}' preparado (creados: {string.Join(", ", created)})"
+                        : $"El grupo de bloques PLC '{groupPath}' ya existía",
                     Meta = new JsonObject
                     {
                         ["timestamp"] = DateTime.Now,
@@ -41,20 +41,20 @@ namespace TiaMcpServer.ModelContextProtocol
             }
             catch (PortalException pex)
             {
-                throw McpError.WithRecovery(pex, $"Failed creating PLC block group '{groupPath}' [{pex.Code}]: {pex.Message}");
+                throw McpError.WithRecovery(pex, $"Error al crear el grupo de bloques PLC '{groupPath}' [{pex.Code}]: {pex.Message}");
             }
             catch (Exception ex) when (ex is not McpException)
             {
-                throw McpError.WithRecovery(ex, $"Unexpected error creating PLC block group '{groupPath}': {ex.Message}");
+                throw McpError.WithRecovery(ex, $"Error inesperado al crear el grupo de bloques PLC '{groupPath}': {ex.Message}");
             }
         }
 
-        [McpServerTool(Name = "MoveBlockToGroup"), Description("[L2][PLC-Software] Move/organize an existing block into a program-block group (found anywhere by exact name). Openness cannot reparent a block, so this exports the block, deletes it, and re-imports it into the target group (SIMATIC SD .s7dcl preferred, SimaticML XML fallback for STL/mixed-language). The block number and references are preserved. autoCreateGroup creates the target group path if missing. Requires: Connect + OpenProject + block consistent (compile first). After moving, call CompileAndDiagnosePlc to confirm 0 errors. Note: avoid moving OBs with event bindings via this round-trip.")]
+        [McpServerTool(Name = "MoveBlockToGroup"), Description("[L2][PLC-Software] Mueve un bloque existente a un grupo de bloques de programa; lo busca por nombre exacto en todos los grupos. Openness no permite cambiar el padre: exporta el bloque, lo elimina y lo vuelve a importar en el destino (preferentemente SIMATIC SD .s7dcl, o SimaticML XML para STL o lenguajes mixtos). Conserva el número y las referencias. autoCreateGroup crea la ruta de destino si falta. Requiere Connect + OpenProject y un bloque coherente (compile antes). Después ejecute CompileAndDiagnosePlc para confirmar 0 errores. Evite este procedimiento para OB con eventos asociados.")]
         public static ResponseMessage MoveBlockToGroup(
-            [Description("softwarePath: PLC software path, e.g. 'PLC_1'")] string softwarePath,
-            [Description("blockName: exact block name to move (searched across all groups)")] string blockName,
-            [Description("targetGroupPath: '/'-separated destination group under Program blocks, e.g. '02_手自动接口'")] string targetGroupPath,
-            [Description("autoCreateGroup: create the target group path if it does not exist. DEFAULT FALSE: the call fails and names the missing path")] bool autoCreateGroup  = false)
+            [Description("softwarePath: ruta del software PLC, por ejemplo, 'PLC_1'")] string softwarePath,
+            [Description("blockName: nombre exacto del bloque que se moverá; se busca en todos los grupos")] string blockName,
+            [Description("targetGroupPath: grupo de destino bajo Program blocks, separado por '/', por ejemplo, '02_手自动接口'")] string targetGroupPath,
+            [Description("autoCreateGroup: crea la ruta de destino si no existe. PREDETERMINADO FALSE: la llamada falla e indica la ruta ausente")] bool autoCreateGroup  = false)
         {
             try
             {
@@ -67,18 +67,18 @@ namespace TiaMcpServer.ModelContextProtocol
             }
             catch (PortalException pex)
             {
-                throw McpError.WithRecovery(pex, $"Failed moving block '{blockName}' to '{targetGroupPath}' [{pex.Code}]: {pex.Message}");
+                throw McpError.WithRecovery(pex, $"Error al mover el bloque '{blockName}' a '{targetGroupPath}' [{pex.Code}]: {pex.Message}");
             }
             catch (Exception ex) when (ex is not McpException)
             {
-                throw McpError.WithRecovery(ex, $"Unexpected error moving block '{blockName}' to '{targetGroupPath}': {ex.Message}");
+                throw McpError.WithRecovery(ex, $"Error inesperado al mover el bloque '{blockName}' a '{targetGroupPath}': {ex.Message}");
             }
         }
 
-        [McpServerTool(Name = "DeleteBlock"), Description("[L2][PLC-Software] Delete a PLC block by exact name (searched across all program-block groups). Idempotent for absent blocks: if the block is not found it reports not-found with success=true instead of erroring. Requires: Connect + OpenProject. After deleting, call CompileAndDiagnosePlc to confirm the project still compiles. Deletion is destructive and cannot be undone except by re-importing the block's exported source, so only delete blocks you own/created.")]
+        [McpServerTool(Name = "DeleteBlock"), Description("[L2][PLC-Software] Elimina un bloque PLC por nombre exacto, buscándolo en todos los grupos. Es idempotente si el bloque no existe: informa de su ausencia con success=true, sin generar un error. Requiere Connect + OpenProject. Después ejecute CompileAndDiagnosePlc para comprobar que el proyecto sigue compilando. La eliminación es destructiva y solo se puede revertir importando el código exportado del bloque; elimine únicamente bloques propios o creados por usted.")]
         public static ResponseMessage DeleteBlock(
-            [Description("softwarePath: PLC software path, e.g. 'PLC_1'")] string softwarePath,
-            [Description("blockName: exact block name to delete (searched across all groups)")] string blockName)
+            [Description("softwarePath: ruta del software PLC, por ejemplo, 'PLC_1'")] string softwarePath,
+            [Description("blockName: nombre exacto del bloque que se eliminará; se busca en todos los grupos")] string blockName)
         {
             try
             {
@@ -86,53 +86,53 @@ namespace TiaMcpServer.ModelContextProtocol
                 return new ResponseMessage
                 {
                     Message = deleted
-                        ? $"Block '{blockName}' deleted from '{softwarePath}'"
-                        : $"Block '{blockName}' was not found in '{softwarePath}' (nothing to delete)",
+                        ? $"Bloque '{blockName}' eliminado de '{softwarePath}'"
+                        : $"No se encontró el bloque '{blockName}' en '{softwarePath}' (no hay nada que eliminar)",
                     Meta = new JsonObject { ["timestamp"] = DateTime.Now, ["success"] = true, ["deleted"] = deleted }
                 };
             }
             catch (PortalException pex)
             {
-                throw McpError.WithRecovery(pex, $"Failed deleting block '{blockName}' [{pex.Code}]: {pex.Message}");
+                throw McpError.WithRecovery(pex, $"Error al eliminar el bloque '{blockName}' [{pex.Code}]: {pex.Message}");
             }
             catch (Exception ex) when (ex is not McpException)
             {
-                throw McpError.WithRecovery(ex, $"Unexpected error deleting block '{blockName}': {ex.Message}{McpHints.Recovery(ex)}");
+                throw McpError.WithRecovery(ex, $"Error inesperado al eliminar el bloque '{blockName}': {ex.Message}{McpHints.Recovery(ex)}");
             }
         }
 
-        [McpServerTool(Name = "SetBlockNumber"), Description("[L2][PLC-Software] Set the 'Number' (编号) attribute of a PLC block by exact name. The number must stay unique within the PLC software (pre-checked; a duplicate is rejected with a clear error). Returns the previous number. Requires: Connect + OpenProject. After changing, call CompileAndDiagnosePlc. WARNING: changing a block number can break cross-references if other code calls the block by (type, old number) — verify references afterwards.")]
+        [McpServerTool(Name = "SetBlockNumber"), Description("[L2][PLC-Software] Establece el atributo 'Number' de un bloque PLC por nombre exacto. El número debe ser único en el software PLC: se comprueba previamente y se rechazan duplicados. Devuelve el número anterior. Requiere Connect + OpenProject. Después ejecute CompileAndDiagnosePlc. ADVERTENCIA: cambiar el número puede romper referencias que invoquen el bloque por tipo y número anterior; compruébelas después.")]
         public static ResponseMessage SetBlockNumber(
-            [Description("softwarePath: PLC software path, e.g. 'PLC_1'")] string softwarePath,
-            [Description("blockName: exact block name whose number to change")] string blockName,
-            [Description("number: new block number (int, must be unique within the PLC)")] int number)
+            [Description("softwarePath: ruta del software PLC, por ejemplo, 'PLC_1'")] string softwarePath,
+            [Description("blockName: nombre exacto del bloque cuyo número se cambiará")] string blockName,
+            [Description("number: nuevo número de bloque (int, debe ser único en el PLC)")] int number)
         {
             try
             {
                 var previous = Portal.SetBlockNumber(softwarePath, blockName, number);
                 return new ResponseMessage
                 {
-                    Message = $"Block '{blockName}' number changed from {previous} to {number}",
+                    Message = $"Número del bloque '{blockName}' cambiado de {previous} a {number}",
                     Meta = new JsonObject { ["timestamp"] = DateTime.Now, ["success"] = true, ["previousNumber"] = previous, ["newNumber"] = number }
                 };
             }
             catch (PortalException pex)
             {
-                throw McpError.WithRecovery(pex, $"Failed setting number on block '{blockName}' [{pex.Code}]: {pex.Message}");
+                throw McpError.WithRecovery(pex, $"Error al establecer el número del bloque '{blockName}' [{pex.Code}]: {pex.Message}");
             }
             catch (Exception ex) when (ex is not McpException)
             {
-                throw McpError.WithRecovery(ex, $"Unexpected error setting number on block '{blockName}': {ex.Message}{McpHints.Recovery(ex)}");
+                throw McpError.WithRecovery(ex, $"Error inesperado al establecer el número del bloque '{blockName}': {ex.Message}{McpHints.Recovery(ex)}");
             }
         }
 
-        [McpServerTool(Name = "MoveBlocksToGroup"), Description("[L2][PLC-Software] Bulk-organize PLC blocks into a program-block group. Moves EVERY block matching the optional nameRegex / blockType filter (blockType e.g. 'FB','FC','DB','OB') into targetGroupPath. Openness cannot reparent a block, so each is exported, deleted, and re-imported into the target group (SIMATIC SD .s7dcl preferred, SimaticML XML fallback). Per-item failures are reported, not fatal. autoCreateGroup creates the target path if missing. Requires: Connect + OpenProject + blocks consistent. After moving, call CompileAndDiagnosePlc to confirm 0 errors.")]
+        [McpServerTool(Name = "MoveBlocksToGroup"), Description("[L2][PLC-Software] Organiza bloques PLC en lote. Mueve a targetGroupPath TODOS los bloques que coincidan con los filtros opcionales nameRegex / blockType (por ejemplo, 'FB','FC','DB','OB'). Openness no permite cambiar el padre: cada bloque se exporta, elimina e importa en el destino (preferentemente SIMATIC SD .s7dcl, con SimaticML XML como alternativa). Los fallos individuales se notifican sin abortar el lote. autoCreateGroup crea la ruta si falta. Requiere Connect + OpenProject y bloques coherentes. Después ejecute CompileAndDiagnosePlc para confirmar 0 errores.")]
         public static ResponseMessage MoveBlocksToGroup(
-            [Description("softwarePath: PLC software path, e.g. 'PLC_1'")] string softwarePath,
-            [Description("targetGroupPath: '/' separated destination group under Program blocks, e.g. '02_手自动接口'")] string targetGroupPath,
-            [Description("nameRegex: optional case-insensitive regex to filter block names (empty = all)")] string nameRegex = "",
-            [Description("blockType: optional case-insensitive substring of the block's class name to filter, e.g. 'FB' (empty = all)")] string blockType = "",
-            [Description("autoCreateGroup: create the target group path if it does not exist. DEFAULT FALSE: the call fails and names the missing path")] bool autoCreateGroup  = false)
+            [Description("softwarePath: ruta del software PLC, por ejemplo, 'PLC_1'")] string softwarePath,
+            [Description("targetGroupPath: grupo de destino bajo Program blocks, separado por '/', por ejemplo, '02_手自动接口'")] string targetGroupPath,
+            [Description("nameRegex: expresión regular opcional sin distinción de mayúsculas para filtrar nombres; vacío selecciona todos")] string nameRegex = "",
+            [Description("blockType: subcadena opcional del nombre de clase, sin distinción de mayúsculas, por ejemplo, 'FB'; vacío selecciona todos")] string blockType = "",
+            [Description("autoCreateGroup: crea la ruta de destino si no existe. PREDETERMINADO FALSE: la llamada falla e indica la ruta ausente")] bool autoCreateGroup  = false)
         {
             try
             {
@@ -145,19 +145,19 @@ namespace TiaMcpServer.ModelContextProtocol
             }
             catch (PortalException pex)
             {
-                throw McpError.WithRecovery(pex, $"Failed moving blocks to '{targetGroupPath}' [{pex.Code}]: {pex.Message}");
+                throw McpError.WithRecovery(pex, $"Error al mover bloques a '{targetGroupPath}' [{pex.Code}]: {pex.Message}");
             }
             catch (Exception ex) when (ex is not McpException)
             {
-                throw McpError.WithRecovery(ex, $"Unexpected error moving blocks to '{targetGroupPath}': {ex.Message}{McpHints.Recovery(ex)}");
+                throw McpError.WithRecovery(ex, $"Error inesperado al mover bloques a '{targetGroupPath}': {ex.Message}{McpHints.Recovery(ex)}");
             }
         }
 
-        [McpServerTool(Name = "AutoClassifyBlocks"), Description("[L2][PLC-Software] Auto-organize ALL PLC blocks into subtype folders (FB/FC/DB/OB/Other). Each block is routed to a folder matching its subtype. If your project already has subtype folders with custom names, pass folderMappingJson e.g. {\"FB\":\"功能块\",\"FC\":\"函数\",\"DB\":\"数据块\",\"OB\":\"组织块\"} to map subtype->folder. Folders are created when missing (autoCreate=true). Uses the same export/delete/import round-trip; per-item failures reported, not fatal. Requires: Connect + OpenProject. After, run CompileAndDiagnosePlc.")]
+        [McpServerTool(Name = "AutoClassifyBlocks"), Description("[L2][PLC-Software] Organiza automáticamente TODOS los bloques PLC en carpetas por subtipo (FB/FC/DB/OB/Other). Si el proyecto ya usa nombres de carpeta personalizados, proporcione folderMappingJson, por ejemplo, {\"FB\":\"功能块\",\"FC\":\"函数\",\"DB\":\"数据块\",\"OB\":\"组织块\"}, para asociar subtipo y carpeta. Crea las carpetas ausentes si autoCreate=true. Usa exportación, eliminación e importación; los fallos individuales se notifican sin abortar. Requiere Connect + OpenProject. Después ejecute CompileAndDiagnosePlc.")]
         public static ResponseMessage AutoClassifyBlocks(
-            [Description("softwarePath: PLC software path, e.g. 'PLC_1'")] string softwarePath,
-            [Description("folderMappingJson: optional JSON object mapping subtype -> folder name, e.g. \"{\\\"FB\\\":\\\"功能块\\\",\\\"FC\\\":\\\"函数\\\"}\". Empty = use subtype abbreviation as folder name")] string folderMappingJson = "",
-            [Description("autoCreate: create the subtype folders if they do not exist. DEFAULT FALSE: nothing is created silently")] bool autoCreate  = false)
+            [Description("softwarePath: ruta del software PLC, por ejemplo, 'PLC_1'")] string softwarePath,
+            [Description("folderMappingJson: objeto JSON opcional que asocia subtipo y nombre de carpeta, por ejemplo, \"{\\\"FB\\\":\\\"功能块\\\",\\\"FC\\\":\\\"函数\\\"}\". Vacío usa la abreviatura del subtipo")] string folderMappingJson = "",
+            [Description("autoCreate: crea las carpetas de subtipo que falten. PREDETERMINADO FALSE: no crea nada sin indicarlo")] bool autoCreate  = false)
         {
             try
             {
@@ -170,11 +170,11 @@ namespace TiaMcpServer.ModelContextProtocol
             }
             catch (PortalException pex)
             {
-                throw McpError.WithRecovery(pex, $"Failed auto-classifying blocks [{pex.Code}]: {pex.Message}");
+                throw McpError.WithRecovery(pex, $"Error al clasificar automáticamente los bloques [{pex.Code}]: {pex.Message}");
             }
             catch (Exception ex) when (ex is not McpException)
             {
-                throw McpError.WithRecovery(ex, $"Unexpected error auto-classifying blocks: {ex.Message}{McpHints.Recovery(ex)}");
+                throw McpError.WithRecovery(ex, $"Error inesperado al clasificar automáticamente los bloques: {ex.Message}{McpHints.Recovery(ex)}");
             }
         }
     }

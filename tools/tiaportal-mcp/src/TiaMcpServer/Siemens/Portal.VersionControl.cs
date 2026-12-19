@@ -16,31 +16,31 @@ using System.Linq;
 namespace TiaMcpServer.Siemens
 {
     /// <summary>
-    /// Partial: TIA Portal 的版本控制接口（VCI），从 Openness 走而不是从界面点。
+    /// Partial: interfaz de control de versiones (VCI) de TIA Portal, usada a través de Openness en lugar de desde la interfaz gráfica.
     ///
-    /// 为什么需要它：TIA 工程是一个二进制大块，Git 无法 diff。VCI 把它拆开：一个 *workspace*
-    /// 就是磁盘上一个普通文件夹，每个被映射的对象一个文本文件（.s7dcl / .xml），可 diff、可提交。
-    /// Openness 能建 workspace 并在两个方向同步，于是「导出 → 提交 → 评审 → 还原」整条链路可以无人值守。
+    /// Por qué hace falta: un proyecto de TIA es un gran bloque binario y Git no puede hacer diff de él. VCI lo descompone: un *workspace*
+    /// es una carpeta normal en disco, con un archivo de texto (.s7dcl / .xml) por cada objeto mapeado, que se puede comparar y confirmar (commit).
+    /// Openness puede crear workspaces y sincronizar en ambos sentidos, de modo que toda la cadena «exportar → confirmar → revisar → restaurar» puede ejecutarse sin supervisión.
     ///
-    /// 🔴 **V20+ 专属**：本仓 V18 构建的 `Siemens.Engineering.dll` **没有** VCI 的完整 API
-    /// （实测：V18 缺 `MappedObject` / `MappedObjects` / `GetSupportedFileFormats` / `ExportObject` /
-    /// `ConnectObject` / `FileNameWithoutExtension`；V20 全部具备）。所以整个文件用 `#if !TIA_V18` 守卫，
-    /// 与仓内 23 个 Unified 工具同一约定。
+    /// 🔴 **Exclusivo de V20+**: el `Siemens.Engineering.dll` de la compilación V18 de este repositorio **no tiene** la API completa de VCI
+    /// (comprobado: V18 carece de `MappedObject` / `MappedObjects` / `GetSupportedFileFormats` / `ExportObject` /
+    /// `ConnectObject` / `FileNameWithoutExtension`; V20 los tiene todos). Por eso todo el archivo está protegido con `#if !TIA_V18`,
+    /// con la misma convención que las 23 herramientas Unified del repositorio.
     ///
-    /// ✅ **V20 运行期已实测（2026-09-23）**：隔离实例 + 新建空工程上，`GetVersionControlWorkspaces`
-    /// 直接**成功返回**（"0 个 workspace"，而不是"无 VersionControlInterface"）；随后
-    /// 建 workspace → 列出（`mappedObjects=0 | language=zh-CN`）→ 状态 → dryRun 同步/映射 全链通过。
-    /// 故上游那句"VCI requires TIA Portal V21 or later" **不成立**（它只是 target V21，没在 V20 验过），
-    /// 勿据此把本族收窄回 V21。
+    /// ✅ **Comprobado en ejecución con V20 (2026-09-23)**: en una instancia aislada con un proyecto vacío recién creado, `GetVersionControlWorkspaces`
+    /// **se devuelve con éxito** directamente ("0 workspaces", en lugar de "sin VersionControlInterface"); después,
+    /// crear workspace → listar (`mappedObjects=0 | language=zh-CN`) → estado → sincronizar/mapear con dryRun: toda la cadena pasa.
+    /// Por tanto la frase del proyecto original "VCI requires TIA Portal V21 or later" **no es cierta** (solo apuntaba a V21 y no se verificó en V20),
+    /// y no debe usarse para restringir esta familia de nuevo a V21.
     ///
-    /// ⚠️ 本仓适配：上游那份**不包** `_sta.Run`（其线程模型不同），本仓所有 Openness 访问必须在
-    /// PortalSta 线程内完成、且**不得把 RCW 传出**。所以这里每个对外方法整体包 `_sta.Run`，只返回普通数据。
+    /// ⚠️ Adaptación de este repositorio: la versión original **no envuelve** en `_sta.Run` (su modelo de hilos es distinto); en este repositorio todo acceso a Openness debe
+    /// hacerse dentro del hilo PortalSta y **no debe sacar RCW fuera**. Por eso aquí cada método público se envuelve por completo en `_sta.Run` y solo devuelve datos normales.
     /// </summary>
     public partial class Portal
     {
-        // VCI 服务与经它得到的代理对象必须整会话保活：Openness 在服务实例被回收后会顺带作废
-        // 经它取得的对象，于是「上一次调用拿到的 workspace 这次用就抛 Access to a disposed object」。
-        // 只在 _sta.Run 内访问（恒为同一个 PortalSta 线程），故不违反「RCW 不外泄」。
+        // El servicio VCI y los objetos proxy obtenidos a través de él deben mantenerse vivos durante toda la sesión: cuando se recolecta la instancia del servicio,
+        // Openness invalida también los objetos obtenidos mediante ella, de modo que «el workspace obtenido en la llamada anterior lanza Access to a disposed object al usarlo ahora».
+        // Solo se accede dentro de _sta.Run (siempre el mismo hilo PortalSta), por lo que no se viola «los RCW no se filtran».
         private static object? _vciOwnerProject;
         private static VersionControlInterface? _vciCached;
         private static readonly List<object> _vciKeepAlive = new List<object>();
@@ -51,7 +51,7 @@ namespace TiaMcpServer.Siemens
             return o!;
         }
 
-        /// <summary>取（并缓存）本工程的 VCI 服务。**必须在 _sta.Run 内调用。**</summary>
+        /// <summary>Obtiene (y almacena en caché) el servicio VCI de este proyecto. **Debe llamarse dentro de _sta.Run.**</summary>
         private VersionControlInterface RequireVciOnSta()
         {
             if (IsProjectNull())
@@ -60,7 +60,7 @@ namespace TiaMcpServer.Siemens
                 _vciCached = null;
                 _vciKeepAlive.Clear();
                 throw new PortalException(PortalErrorCode.InvalidState,
-                    "No project is open. Connect, then AttachToOpenProject / OpenProject first.");
+                    "No hay ningún proyecto abierto. Primero usa Connect y después AttachToOpenProject / OpenProject.");
             }
 
             var project = _project;
@@ -70,8 +70,8 @@ namespace TiaMcpServer.Siemens
             var vci = (project as IEngineeringServiceProvider)?.GetService<VersionControlInterface>();
             if (vci == null)
                 throw new PortalException(PortalErrorCode.InvalidState,
-                    "This project exposes no VersionControlInterface (VCI). The running TIA Portal does not "
-                    + "provide VCI for this project — VCI is a licensed option and needs a build that ships it.");
+                    "Este proyecto no expone ninguna VersionControlInterface (VCI). El TIA Portal en ejecución no "
+                    + "ofrece VCI para este proyecto: VCI es una opción con licencia y requiere una compilación que la incluya.");
 
             _vciKeepAlive.Clear();
             _vciOwnerProject = project;
@@ -80,7 +80,7 @@ namespace TiaMcpServer.Siemens
             return vci;
         }
 
-        /// <summary>所有 workspace，含嵌套用户组。刻意不用 yield —— 迭代器会让中间的组在 MoveNext 之间被回收。</summary>
+        /// <summary>Todos los workspaces, incluidos los grupos de usuario anidados. Se evita deliberadamente yield: un iterador haría que los grupos intermedios se recolecten entre llamadas a MoveNext.</summary>
         private static List<Workspace> AllVciWorkspaces(VersionControlInterface vci)
         {
             var found = new List<Workspace>();
@@ -100,17 +100,17 @@ namespace TiaMcpServer.Siemens
             var all = AllVciWorkspaces(vci);
             if (all.Count == 0)
                 throw new PortalException(PortalErrorCode.NotFound,
-                    "This project has no version control workspace yet. Create one with "
-                    + "CreateVersionControlWorkspace, then map objects into it with ConnectProjectToWorkspace.");
+                    "Este proyecto aún no tiene ningún workspace de control de versiones. Crea uno con "
+                    + "CreateVersionControlWorkspace y después mapea objetos en él con ConnectProjectToWorkspace.");
             if (string.IsNullOrWhiteSpace(name)) return all[0];
             var hit = all.FirstOrDefault(w => string.Equals(w.Name, name.Trim(), StringComparison.OrdinalIgnoreCase));
             if (hit == null)
                 throw new PortalException(PortalErrorCode.NotFound,
-                    "No workspace named '" + name + "'. Available: " + string.Join(", ", all.Select(w => w.Name)));
+                    "No hay ningún workspace llamado '" + name + "'. Disponibles: " + string.Join(", ", all.Select(w => w.Name)));
             return hit;
         }
 
-        // ── 对外方法（全部 _sta.Run，返回普通数据）──────────────────────────
+        // ── Métodos públicos (todos con _sta.Run, devuelven datos normales) ──────────────
 
         public (List<string> Lines, string Message) ListVciWorkspaces()
         {
@@ -130,9 +130,9 @@ namespace TiaMcpServer.Siemens
                         w.Name, root, mapped, lang));
                 }
                 return (lines, lines.Count == 0
-                    ? "No version control workspace exists in this project yet. Create one with "
-                      + "CreateVersionControlWorkspace, then map objects into it with ConnectProjectToWorkspace."
-                    : lines.Count + " version control workspace(s).");
+                    ? "Todavía no existe ningún workspace de control de versiones en este proyecto. Crea uno con "
+                      + "CreateVersionControlWorkspace y después mapea objetos en él con ConnectProjectToWorkspace."
+                    : lines.Count + " workspace(s) de control de versiones.");
             });
         }
 
@@ -141,27 +141,27 @@ namespace TiaMcpServer.Siemens
             return _sta.Run(() =>
             {
                 if (string.IsNullOrWhiteSpace(workspaceName))
-                    throw new PortalException(PortalErrorCode.InvalidParams, "CreateVersionControlWorkspace: workspaceName is required.");
+                    throw new PortalException(PortalErrorCode.InvalidParams, "CreateVersionControlWorkspace: workspaceName es obligatorio.");
                 if (string.IsNullOrWhiteSpace(folderPath))
-                    throw new PortalException(PortalErrorCode.InvalidParams, "CreateVersionControlWorkspace: folderPath is required.");
+                    throw new PortalException(PortalErrorCode.InvalidParams, "CreateVersionControlWorkspace: folderPath es obligatorio.");
 
                 var dir = new DirectoryInfo(folderPath.Trim());
                 if (!dir.Exists)
                     throw new PortalException(PortalErrorCode.NotFound,
-                        "CreateVersionControlWorkspace: folderPath does not exist: " + dir.FullName + ". Create the folder (or clone the repo) first.");
+                        "CreateVersionControlWorkspace: folderPath no existe: " + dir.FullName + ". Crea primero la carpeta (o clona el repositorio).");
 
                 var vci = RequireVciOnSta();
                 var existing = AllVciWorkspaces(vci)
                     .FirstOrDefault(w => string.Equals(w.Name, workspaceName.Trim(), StringComparison.OrdinalIgnoreCase));
                 if (existing != null)
                     throw new PortalException(PortalErrorCode.InvalidState,
-                        "A workspace named '" + workspaceName + "' already exists. Use GetVersionControlWorkspaces to inspect it.");
+                        "Ya existe un workspace llamado '" + workspaceName + "'. Usa GetVersionControlWorkspaces para inspeccionarlo.");
 
                 var group = KeepVci(vci.WorkspaceGroup);
                 var ws = KeepVci(KeepVci(group.Workspaces).Create(workspaceName.Trim(), dir));
-                return "Created workspace '" + ws.Name + "' at " + dir.FullName
-                     + ". Next: ConnectProjectToWorkspace to map the project's objects into it, then "
-                     + "SyncVersionControlWorkspace to write them out.";
+                return "Workspace '" + ws.Name + "' creado en " + dir.FullName
+                     + ". Siguiente: ConnectProjectToWorkspace para mapear en él los objetos del proyecto y después "
+                     + "SyncVersionControlWorkspace para escribirlos.";
             });
         }
 
@@ -178,8 +178,8 @@ namespace TiaMcpServer.Siemens
                 {
                     total++;
                     string status;
-                    // GetStatus() 返回 IndividualObjectCompareResult；对它 ToString() 只会得到类型名，
-                    // 真正的判定在 CompareState（Equal / Unequal / WorkspaceFileMissing）。
+                    // GetStatus() devuelve IndividualObjectCompareResult; su ToString() solo da el nombre del tipo,
+                    // el veredicto real está en CompareState (Equal / Unequal / WorkspaceFileMissing).
                     try { status = mo.GetStatus().CompareState.ToString(); }
                     catch (Exception ex) { status = "Unknown(" + ex.Message + ")"; }
                     bool inSync = string.Equals(status, "Equal", StringComparison.OrdinalIgnoreCase);
@@ -202,11 +202,11 @@ namespace TiaMcpServer.Siemens
                 }
 
                 return (lines, string.Format(
-                    "Workspace '{0}': {1} mapped object(s), {2} differ from the workspace files.{3}",
+                    "Workspace '{0}': {1} objeto(s) mapeado(s), {2} difieren de los archivos del workspace.{3}",
                     ws.Name, total, differing,
                     differing == 0
-                        ? " Project and workspace are in sync — nothing to commit."
-                        : " Call SyncVersionControlWorkspace(direction='ProjectToWorkspace') to write the changes out, then commit."));
+                        ? " El proyecto y el workspace están sincronizados: no hay nada que confirmar (commit)."
+                        : " Llama a SyncVersionControlWorkspace(direction='ProjectToWorkspace') para escribir los cambios y después confirma (commit)."));
             });
         }
 
@@ -221,15 +221,15 @@ namespace TiaMcpServer.Siemens
                 else if (d.Equals("WorkspaceToProject", StringComparison.OrdinalIgnoreCase)) mode = SynchronizationMode.WorkspaceToProject;
                 else
                     throw new PortalException(PortalErrorCode.InvalidParams,
-                        "direction must be 'ProjectToWorkspace' (export for commit) or "
-                        + "'WorkspaceToProject' (import to restore); got '" + direction + "'.");
+                        "direction debe ser 'ProjectToWorkspace' (exportar para confirmar) o "
+                        + "'WorkspaceToProject' (importar para restaurar); se recibió '" + direction + "'.");
 
                 var vci = RequireVciOnSta();
                 var ws = FindVciWorkspace(vci, workspaceName);
 
-                // Openness 拒绝同步 compare status = Equal 的映射（"Synchronize cannot be called on a
-                // workspace mapping that has a compare status of equal"），所以「强制全部」不存在；
-                // Equal 一律跳过，changedOnly 只决定状态未知的对象要不要attempt。
+                // Openness rechaza sincronizar los mapeos con compare status = Equal ("Synchronize cannot be called on a
+                // workspace mapping that has a compare status of equal"), por lo que no existe «forzar todo»;
+                // los Equal siempre se omiten, y changedOnly solo decide si se intenta con los objetos de estado desconocido.
                 var targets = new List<MappedObject>();
                 int skippedEqual = 0;
                 foreach (var mo in KeepVci(ws.MappedObjects))
@@ -246,7 +246,7 @@ namespace TiaMcpServer.Siemens
 
                 if (targets.Count == 0)
                     return (new List<string>(),
-                        "Workspace '" + ws.Name + "': nothing to synchronize — every mapped object is already in sync.", true);
+                        "Workspace '" + ws.Name + "': no hay nada que sincronizar; todos los objetos mapeados ya están sincronizados.", true);
 
                 string SafeName(MappedObject mo)
                 {
@@ -256,31 +256,31 @@ namespace TiaMcpServer.Siemens
                 var lines = new List<string>();
                 if (dryRun)
                 {
-                    foreach (var mo in targets) lines.Add(SafeName(mo) + " | would sync " + mode);
+                    foreach (var mo in targets) lines.Add(SafeName(mo) + " | se sincronizaría " + mode);
                     return (lines, string.Format(
-                        "DRY RUN — nothing was written. {0} object(s) would be synchronized {1} in workspace '{2}' (folder {3}). "
-                        + "Call again with dryRun=false to do it.",
+                        "SIMULACIÓN (dryRun): no se ha escrito nada. {0} objeto(s) se sincronizarían ({1}) en el workspace '{2}' (carpeta {3}). "
+                        + "Vuelve a llamar con dryRun=false para ejecutarlo.",
                         targets.Count, mode, ws.Name, wsRoot), true);
                 }
 
                 int ok = 0, failed = 0;
                 foreach (var mo in targets)
                 {
-                    try { mo.Synchronize(mode); ok++; lines.Add(SafeName(mo) + " | synchronized"); }
-                    catch (Exception ex) { failed++; lines.Add(SafeName(mo) + " | FAILED: " + ex.Message); }
+                    try { mo.Synchronize(mode); ok++; lines.Add(SafeName(mo) + " | sincronizado"); }
+                    catch (Exception ex) { failed++; lines.Add(SafeName(mo) + " | ERROR: " + ex.Message); }
                 }
 
                 return (lines, string.Format(
-                    "Workspace '{0}' ({1}): {2} synchronized, {3} failed, {6} already equal (skipped). Folder: {4}.{5}",
+                    "Workspace '{0}' ({1}): {2} sincronizado(s), {3} con error, {6} ya iguales (omitidos). Carpeta: {4}.{5}",
                     ws.Name, mode, ok, failed, wsRoot,
                     mode == SynchronizationMode.ProjectToWorkspace
-                        ? " The text files are updated — `git add -A && git commit` from that folder."
-                        : " The project now holds the workspace's version — compile and save to persist it.",
+                        ? " Los archivos de texto están actualizados: ejecuta `git add -A && git commit` desde esa carpeta."
+                        : " El proyecto contiene ahora la versión del workspace: compila y guarda para conservarla.",
                     skippedEqual), failed == 0);
             });
         }
 
-        // ── 整工程自动映射 ────────────────────────────────────────────────
+        // ── Mapeo automático de todo el proyecto ──────────────────────────────────
 
         private sealed class VcNode
         {
@@ -312,7 +312,7 @@ namespace TiaMcpServer.Siemens
             return new string(s.Trim().Select(c => bad.Contains(c) ? '_' : c).ToArray());
         }
 
-        /// <summary>在 VCI 给的格式里挑最利于 Git 的（优先 s7dcl → simatic → xml）。</summary>
+        /// <summary>Elige, entre los formatos que ofrece VCI, el más adecuado para Git (prioridad: s7dcl → simatic → xml).</summary>
         private static string? PreferredVciFormat(IList<string> formats)
         {
             return formats.FirstOrDefault(f => f.IndexOf("s7dcl", StringComparison.OrdinalIgnoreCase) >= 0)
@@ -322,8 +322,8 @@ namespace TiaMcpServer.Siemens
         }
 
         /// <summary>
-        /// 节点的强类型子节点。刻意不用通用反射桥（GetComposition）：它返回的是会被 Openness 立刻
-        /// 回收的临时代理，经它拿到的对象第一次用就抛 "Access to a disposed object"。强类型组合是稳的。
+        /// Subnodos fuertemente tipados de un nodo. Se evita deliberadamente el puente de reflexión genérico (GetComposition): devuelve
+        /// proxies temporales que Openness recolecta de inmediato, y los objetos obtenidos con él lanzan "Access to a disposed object" al usarlos por primera vez. Las composiciones fuertemente tipadas son estables.
         /// </summary>
         private static List<VcNode> VciTypedChildren(VcNode node)
         {
@@ -388,15 +388,15 @@ namespace TiaMcpServer.Siemens
             return _sta.Run(() =>
             {
                 if (IsProjectNull())
-                    throw new PortalException(PortalErrorCode.InvalidState, "ConnectProjectToWorkspace: no project is open.");
+                    throw new PortalException(PortalErrorCode.InvalidState, "ConnectProjectToWorkspace: no hay ningún proyecto abierto.");
 
                 var ws = FindVciWorkspace(RequireVciOnSta(), workspaceName);
                 string wsName = ws.Name;
                 string wsRootPath;
                 try { wsRootPath = ws.RootPath?.FullName ?? "?"; } catch { wsRootPath = "?"; }
 
-                // 一次抛异常的 Openness 调用会**作废**涉及的对象：一次 "The Object is not supported" 之后
-                // workspace 句柄本身就死了。而「问一个不支持的对象」正是遍历的常态，所以每次失败后重取句柄。
+                // Una llamada de Openness que lanza una excepción **invalida** los objetos implicados: tras un "The Object is not supported"
+                // el propio identificador del workspace queda inutilizable. Y «preguntar por un objeto no admitido» es lo normal durante el recorrido, así que tras cada fallo se vuelve a obtener el identificador.
                 Workspace ReAcquire()
                 {
                     _vciCached = null;
@@ -440,7 +440,7 @@ namespace TiaMcpServer.Siemens
                     catch (Exception ex)
                     {
                         formats = new List<string>();
-                        if (walkTrace) _logger?.LogInformation("[VCI-walk]     query threw: {0}", FlattenVci(ex.Message));
+                        if (walkTrace) _logger?.LogInformation("[VCI-walk]     la consulta lanzó una excepción: {0}", FlattenVci(ex.Message));
                         ws = ReAcquire();
                     }
 
@@ -456,25 +456,25 @@ namespace TiaMcpServer.Siemens
                         if (existing != null)
                         {
                             already++;
-                            lines.Add(node.Label + " | already mapped");
+                            lines.Add(node.Label + " | ya mapeado");
                             continue;
                         }
 
                         if (dryRun)
                         {
                             mapped++;
-                            lines.Add(node.Label + " | would map | format=" + fmt
-                                      + " | dir=" + (string.IsNullOrEmpty(node.RelDir) ? "<root>" : node.RelDir));
+                            lines.Add(node.Label + " | se mapearía | format=" + fmt
+                                      + " | dir=" + (string.IsNullOrEmpty(node.RelDir) ? "<raíz>" : node.RelDir));
                         }
                         else
                         {
                             try
                             {
-                                // ExportObject —— 不是 ConnectObject —— 才是「映射」这个动作：它写出文本文件
-                                // 并建立映射。ConnectObject 只是把对象绑到**已存在**的文件（否则 "Missing
-                                // Mandatory files"），且拒绝相对路径。子目录在本版本会被拒
-                                // （"Relative Directory Path is Invalid"），故回退到 workspace 根下的扁平布局，
-                                // 把工程路径折进文件名以免撞名。
+                                // La acción de «mapear» es ExportObject, no ConnectObject: escribe el archivo de texto
+                                // y establece el mapeo. ConnectObject solo enlaza el objeto con un archivo **ya existente** (si no, "Missing
+                                // Mandatory files") y rechaza las rutas relativas. En esta versión se rechazan los subdirectorios
+                                // ("Relative Directory Path is Invalid"), por lo que se recurre a una disposición plana bajo la raíz del workspace,
+                                // incorporando la ruta del proyecto al nombre de archivo para evitar colisiones de nombres.
                                 string rel = node.RelDir ?? "";
                                 bool flat = false;
                                 if (!string.IsNullOrEmpty(rel))
@@ -487,7 +487,7 @@ namespace TiaMcpServer.Siemens
                                     }
                                     catch (Exception subEx)
                                     {
-                                        if (walkTrace) _logger?.LogInformation("[VCI-walk]     subdir refused ({0}) -> flat", FlattenVci(subEx.Message));
+                                        if (walkTrace) _logger?.LogInformation("[VCI-walk]     subdirectorio rechazado ({0}) -> disposición plana", FlattenVci(subEx.Message));
                                         ws = ReAcquire();
                                         flat = true;
                                     }
@@ -503,24 +503,24 @@ namespace TiaMcpServer.Siemens
                                     name = flatName;
                                 }
                                 mapped++;
-                                lines.Add(node.Label + " | mapped | format=" + fmt
-                                          + " | dir=" + (string.IsNullOrEmpty(node.RelDir) ? "<root>" : node.RelDir));
+                                lines.Add(node.Label + " | mapeado | format=" + fmt
+                                          + " | dir=" + (string.IsNullOrEmpty(node.RelDir) ? "<raíz>" : node.RelDir));
                             }
                             catch (Exception ex)
                             {
                                 failed++;
-                                lines.Add(node.Label + " | FAILED: " + FlattenVci(ex.Message)
-                                          + (ex.InnerException != null ? " || inner: " + FlattenVci(ex.InnerException.Message) : ""));
+                                lines.Add(node.Label + " | ERROR: " + FlattenVci(ex.Message)
+                                          + (ex.InnerException != null ? " || interna: " + FlattenVci(ex.InnerException.Message) : ""));
                                 ws = ReAcquire();
                             }
                         }
-                        continue;   // coarse-first：已映射的对象连带覆盖其子树
+                        continue;   // primero lo más grueso: el objeto mapeado cubre también todo su subárbol
                     }
 
                     if (!node.Descendable)
                     {
                         unsupported++;
-                        lines.Add(node.Label + " | not supported by VCI (" + node.Obj.GetType().Name + ")");
+                        lines.Add(node.Label + " | no admitido por VCI (" + node.Obj.GetType().Name + ")");
                         continue;
                     }
 
@@ -529,23 +529,23 @@ namespace TiaMcpServer.Siemens
                     catch (Exception ex)
                     {
                         kids = new List<VcNode>();
-                        lines.Add(node.Label + " | could not enumerate children: " + FlattenVci(ex.Message));
+                        lines.Add(node.Label + " | no se pudieron enumerar los hijos: " + FlattenVci(ex.Message));
                     }
                     foreach (var kid in kids) stack.Push(kid);
                 }
 
                 string head = dryRun
-                    ? string.Format("DRY RUN - nothing was mapped. {0} object(s) would be mapped into workspace '{1}' ({2}); "
-                                    + "{3} already mapped, {4} not supported by VCI, {5} tree nodes visited.{6} "
-                                    + "Call again with dryRun=false to map them.",
+                    ? string.Format("SIMULACIÓN (dryRun): no se ha mapeado nada. {0} objeto(s) se mapearían en el workspace '{1}' ({2}); "
+                                    + "{3} ya mapeado(s), {4} no admitido(s) por VCI, {5} nodos del árbol visitados.{6} "
+                                    + "Vuelve a llamar con dryRun=false para mapearlos.",
                                     mapped, wsName, wsRootPath, already, unsupported, visited,
-                                    truncated ? " ** stopped at maxObjects - raise maxObjects for full coverage **" : "")
-                    : string.Format("Workspace '{0}' ({1}): {2} newly mapped, {3} already mapped, {4} failed, "
-                                    + "{5} not supported by VCI, {6} tree nodes visited.{7} "
-                                    + "Next: SyncVersionControlWorkspace(direction='ProjectToWorkspace', dryRun=false), then git commit. "
-                                    + "Save the project to persist the mappings.",
+                                    truncated ? " ** detenido en maxObjects: aumenta maxObjects para una cobertura completa **" : "")
+                    : string.Format("Workspace '{0}' ({1}): {2} recién mapeado(s), {3} ya mapeado(s), {4} con error, "
+                                    + "{5} no admitido(s) por VCI, {6} nodos del árbol visitados.{7} "
+                                    + "Siguiente: SyncVersionControlWorkspace(direction='ProjectToWorkspace', dryRun=false) y después git commit. "
+                                    + "Guarda el proyecto para conservar los mapeos.",
                                     wsName, wsRootPath, mapped, already, failed, unsupported, visited,
-                                    truncated ? " ** stopped at maxObjects - raise maxObjects for full coverage **" : "");
+                                    truncated ? " ** detenido en maxObjects: aumenta maxObjects para una cobertura completa **" : "");
 
                 return (lines, head, failed == 0);
             });

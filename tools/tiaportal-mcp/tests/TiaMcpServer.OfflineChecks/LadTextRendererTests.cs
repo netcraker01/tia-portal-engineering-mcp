@@ -4,40 +4,40 @@ using TiaMcpServer.ModelContextProtocol;
 namespace TiaMcpServer.OfflineChecks
 {
     /// <summary>
-    /// LadTextRenderer 把导出的 SimaticML 还原成人能读的文本。它错了不会抛异常，
-    /// 只会让人看到"不存在的逻辑"或"空白的网络" —— 所以错误路径与正常路径都要盯。
+    /// LadTextRenderer convierte SimaticML exportado en texto legible. Un error puede mostrar
+    /// lógica inexistente o redes vacías sin lanzar excepciones; se prueban ambas rutas.
     /// </summary>
     internal static class LadTextRendererTests
     {
         public static void Run()
         {
-            // ---- 解析失败必须明说，不能假装是空块 ----
-            T.Contains("invalid xml -> explicit parse error",
+            // ---- Un error de análisis debe indicarse explícitamente ----
+            T.Contains("XML no válido -> error de análisis explícito",
                        LadTextRenderer.Render("this is not xml"),
                        "Could not parse block XML");
 
-            // ---- 没有程序段：如实说"没有"，而不是返回空串 ----
-            T.Contains("no CompileUnit -> says so",
+            // ---- La ausencia de segmentos debe indicarse, no devolver una cadena vacía ----
+            T.Contains("sin CompileUnit -> se indica",
                        LadTextRenderer.Render("<Document><Foo/></Document>"),
                        "No LAD/SCL networks found");
 
-            // ---- 一个 SCL 程序段 ----
+            // ---- Un segmento SCL ----
             var scl = RenderUnits("SCL");
-            T.Contains("unit header numbered", scl, "── 程序段 1");
-            T.Contains("language tag shown", scl, "[SCL]");
-            T.Contains("empty SCL body reported", scl, "(无代码或纯声明)");
-            T.NotContains("a real unit is NOT reported as 'no networks'", scl, "No LAD/SCL networks found");
+            T.Contains("cabecera del segmento numerada", scl, "── 程序段 1");
+            T.Contains("etiqueta de lenguaje visible", scl, "[SCL]");
+            T.Contains("cuerpo SCL vacío indicado", scl, "(无代码或纯声明)");
+            T.NotContains("un segmento existente NO se indica como ausencia de redes", scl, "No LAD/SCL networks found");
 
-            // ---- 多个程序段要分别编号（漏了会让人以为只有一段）----
-            T.Contains("second unit numbered 2", RenderUnits("SCL", "SCL"), "── 程序段 2");
+            // ---- Cada segmento debe numerarse por separado ----
+            T.Contains("segundo segmento numerado como 2", RenderUnits("SCL", "SCL"), "── 程序段 2");
 
-            // ---- 不认识的语言要明说，不能静默略过 ----
-            T.Contains("unsupported language reported",
+            // ---- Los lenguajes desconocidos deben indicarse explícitamente ----
+            T.Contains("lenguaje no compatible indicado",
                        RenderUnits("GRAPH"),
                        "(无 FlgNet / 不支持的语言)");
 
-            // ---- 反向哨兵：解析成功的文档不该带错误前缀 ----
-            T.NotContains("valid doc has no parse-error prefix", scl, "Could not parse block XML");
+            // ---- Un documento analizado correctamente no debe llevar el prefijo de error ----
+            T.NotContains("documento válido sin prefijo de error de análisis", scl, "Could not parse block XML");
         }
 
         private static string RenderUnits(params string[] languages)

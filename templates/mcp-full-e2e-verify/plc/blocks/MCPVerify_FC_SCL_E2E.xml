@@ -23,7 +23,7 @@
           <MultilingualTextItem ID="2" CompositionName="Items">
             <AttributeList>
               <Culture>zh-CN</Culture>
-              <Text>MCP 交付包：SCL 语法探针（IF/CASE/FOR/WHILE/REPEAT/转换等）</Text>
+          <Text>Paquete MCP: prueba de sintaxis SCL (IF/CASE/FOR/WHILE/REPEAT/conversiones, etc.)</Text>
             </AttributeList>
           </MultilingualTextItem>
         </ObjectList>

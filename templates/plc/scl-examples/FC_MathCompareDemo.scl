@@ -1,45 +1,46 @@
 ﻿// ============================================================================
-//  FC_MathCompareDemo —— 偏差运算 / 比较 / 限幅 / 质量位示例（FC）
+//  FC_MathCompareDemo — ejemplo de desviación, comparación, limitación y calidad (FC)
 //  ---------------------------------------------------------------------------
-//  功能：计算设定值与实际值的偏差及绝对偏差，按死区判断是否在公差内，
-//        输出限幅后的偏差值，并给出高于/低于设定值及偏差百分比，便于调节与显示。
-//  适用：S7-1200 / S7-1500（优化访问）。闭环调节前处理 / 偏差监视骨架。
-//  作者：TIA MCP 示例库     版本：0.2
+//  Función: calcula la desviación respecto a la consigna y su valor absoluto,
+//  comprueba la tolerancia según la zona muerta y entrega la desviación limitada,
+//  la posición respecto a la consigna y el porcentaje para regulación y visualización.
+//  Aplicación: S7-1200 / S7-1500 (acceso optimizado). Base para supervisión de desviación.
+//  Autor: biblioteca de ejemplos TIA MCP     Versión: 0.2
 // ============================================================================
 FUNCTION "FC_MathCompareDemo" : Void
 { S7_Optimized_Access := 'TRUE' }
 VERSION : 0.2
    VAR_INPUT
-      Setpoint : Real;   // 设定值
-      Actual   : Real;   // 实际值
-      Deadband : Real;   // 死区（绝对偏差 <= 死区视为在公差内）
-      OutMin   : Real;   // 偏差输出下限
-      OutMax   : Real;   // 偏差输出上限
+      Setpoint : Real;   // Consigna
+      Actual   : Real;   // Valor real
+      Deadband : Real;   // Zona muerta (desviación absoluta <= zona muerta significa dentro de tolerancia)
+      OutMin   : Real;   // Límite inferior de la salida de desviación
+      OutMax   : Real;   // Límite superior de la salida de desviación
    END_VAR
 
    VAR_OUTPUT
-      ErrorValue   : Real;   // 偏差 = 设定值 - 实际值
-      AbsError     : Real;   // 绝对偏差
-      OutputValue  : Real;   // 限幅后的偏差值（可作为调节量）
-      InTolerance  : Bool;   // 在公差内（绝对偏差 <= 死区）
-      AboveSetpoint: Bool;   // 实际值高于设定值
-      DeviationPct : Real;   // 相对设定值的偏差百分比（设定值为 0 时记 0）
+      ErrorValue   : Real;   // Desviación = consigna - valor real
+      AbsError     : Real;   // Desviación absoluta
+      OutputValue  : Real;   // Desviación limitada, utilizable como variable de control
+      InTolerance  : Bool;   // Dentro de tolerancia (desviación absoluta <= zona muerta)
+      AboveSetpoint: Bool;   // El valor real supera la consigna
+      DeviationPct : Real;   // Porcentaje de desviación respecto a la consigna (0 si la consigna es 0)
    END_VAR
 
 BEGIN
-   // --- 偏差与绝对偏差 ----------------------------------------------------
+   // --- Desviación y desviación absoluta ----------------------------------
    ErrorValue := Setpoint - Actual;
    AbsError   := ABS(ErrorValue);
 
-   // --- 限幅输出与公差判断 ------------------------------------------------
+   // --- Salida limitada y comprobación de tolerancia -----------------------
    OutputValue := LIMIT(MN := OutMin, IN := ErrorValue, MX := OutMax);
    InTolerance := AbsError <= Deadband;
 
-   // --- 方向与偏差百分比（供 HMI 显示） -----------------------------------
+   // --- Dirección y porcentaje de desviación para HMI ----------------------
    AboveSetpoint := Actual > Setpoint;
    IF Setpoint <> 0.0 THEN
       DeviationPct := AbsError / ABS(Setpoint) * 100.0;
    ELSE
-      DeviationPct := 0.0;                       // 设定值为 0 时不计算百分比
+      DeviationPct := 0.0;                       // No calcular porcentaje si la consigna es 0
    END_IF;
 END_FUNCTION

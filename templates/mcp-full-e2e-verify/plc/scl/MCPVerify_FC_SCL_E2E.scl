@@ -23,6 +23,6 @@ VERSION : 0.1
 
 
 BEGIN
-	// 与模板中 MCPVerify_FC_SCL_E2E.xml（FC903）接口一致；逻辑以导入的 Openness XML 为准。
-	// 本 .scl 仅作文档/外部源参考；优先使用 ImportBlock(XML) 导入块。
+// La interfaz coincide con MCPVerify_FC_SCL_E2E.xml (FC903); prevalece la lógica del XML Openness importado.
+// Este .scl es solo una referencia documental o de fuente externa; para importar el bloque, use preferentemente ImportBlock(XML).
 END_FUNCTION

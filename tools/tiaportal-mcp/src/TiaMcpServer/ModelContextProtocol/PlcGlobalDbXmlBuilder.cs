@@ -11,8 +11,8 @@ using System.Xml.Linq;
 namespace TiaMcpServer.ModelContextProtocol
 {
     /// <summary>
-    /// PLC 全局 DB XML 构造器。
-    /// 第一版覆盖 Static 成员、数据类型、ExternalWritable、中文注释和 StartValue。
+    /// Constructor XML de DB global PLC.
+    /// La primera versión cubre miembros Static, tipos de datos, ExternalWritable, comentarios en chino y StartValue.
     /// </summary>
     public static class PlcGlobalDbXmlBuilder
     {
@@ -21,13 +21,13 @@ namespace TiaMcpServer.ModelContextProtocol
         public static XDocument BuildDocument(string dbName, int dbNumber, IEnumerable<PlcDbMemberDefinition> staticMembers)
         {
             if (string.IsNullOrWhiteSpace(dbName))
-                throw new ArgumentException("DB 名称不能为空。", nameof(dbName));
+                throw new ArgumentException("El nombre del DB no puede estar vacío.", nameof(dbName));
             if (dbNumber <= 0)
-                throw new ArgumentException("DB 编号必须大于 0。", nameof(dbNumber));
+                throw new ArgumentException("El número del DB debe ser mayor que 0.", nameof(dbNumber));
 
             var members = staticMembers?.ToArray() ?? throw new ArgumentNullException(nameof(staticMembers));
             if (members.Length == 0)
-                throw new ArgumentException("全局 DB 至少需要 1 个 Static 成员。", nameof(staticMembers));
+                throw new ArgumentException("El DB global requiere al menos un miembro Static.", nameof(staticMembers));
             ValidateMembers(members);
 
             return new XDocument(
@@ -92,8 +92,8 @@ namespace TiaMcpServer.ModelContextProtocol
                 ["generatedPath"] = generatedPath,
                 ["safetyPolicy"] = new JsonObject
                 {
-                    ["tia"] = "离线生成和解析 GlobalDB XML，不连接 TIA Portal，不导入 PLC DB。",
-                    ["write"] = "只写 reports 目录下的生成样本和探针报告，不修改 TMP_EXPORT 或交付包。"
+                    ["tia"] = "Genera y analiza XML GlobalDB sin conexión; no conecta con TIA Portal ni importa DB PLC.",
+                    ["write"] = "Solo escribe muestras e informes de sondeo en reports; no modifica TMP_EXPORT ni paquetes de entrega."
                 },
                 ["golden"] = golden,
                 ["generated"] = generated,
@@ -124,7 +124,7 @@ namespace TiaMcpServer.ModelContextProtocol
             if (!File.Exists(path))
             {
                 root["ok"] = false;
-                root["error"] = "文件不存在。";
+                root["error"] = "El archivo no existe.";
                 return root;
             }
 
@@ -242,29 +242,29 @@ namespace TiaMcpServer.ModelContextProtocol
         private static string BuildProbeMarkdown(JsonObject root, string jsonPath)
         {
             var md = new StringBuilder();
-            md.AppendLine("# PLC Global DB Builder Probe");
+            md.AppendLine("# Sondeo del constructor de DB global PLC");
             md.AppendLine();
-            md.AppendLine("Generated: " + root["timestamp"]);
+            md.AppendLine("Generado: " + root["timestamp"]);
             md.AppendLine("JSON: " + jsonPath);
             md.AppendLine();
-            md.AppendLine("## Safety");
-            md.AppendLine("- 离线生成和解析 GlobalDB XML，不连接 TIA Portal，不导入 PLC DB。");
-            md.AppendLine("- 只写 reports 目录下的生成样本和探针报告，不修改 TMP_EXPORT 或交付包。");
+            md.AppendLine("## Seguridad");
+            md.AppendLine("- Genera y analiza XML GlobalDB sin conexión; no conecta con TIA Portal ni importa DB PLC.");
+            md.AppendLine("- Solo escribe muestras e informes de sondeo en reports; no modifica TMP_EXPORT ni paquetes de entrega.");
             md.AppendLine();
-            md.AppendLine("## Summary");
+            md.AppendLine("## Resumen");
             md.AppendLine("- OK: " + root["ok"]);
-            md.AppendLine("- Semantic equal to golden first members: " + root["semanticEqual"]);
-            md.AppendLine("- Golden: " + root["goldenPath"]);
-            md.AppendLine("- Generated: " + root["generatedPath"]);
+            md.AppendLine("- Equivalencia semántica con los primeros miembros de referencia: " + root["semanticEqual"]);
+            md.AppendLine("- Referencia: " + root["goldenPath"]);
+            md.AppendLine("- Generado: " + root["generatedPath"]);
             md.AppendLine();
             if (root["generated"] is JsonObject generated && generated["members"] is JsonArray members)
             {
-                md.AppendLine("## Generated Members");
+                md.AppendLine("## Miembros generados");
                 foreach (var member in members.OfType<JsonObject>().Take(30))
                 {
                     md.AppendLine("- " + member["name"] + ": " + member["datatype"] +
                                   ", StartValue=" + (string.IsNullOrWhiteSpace(member["startValue"]?.ToString()) ? "<none>" : member["startValue"]) +
-                                  ", 注释=" + (string.IsNullOrWhiteSpace(member["commentZhCn"]?.ToString()) ? "<none>" : member["commentZhCn"]));
+                                  ", comentario=" + (string.IsNullOrWhiteSpace(member["commentZhCn"]?.ToString()) ? "<ninguno>" : member["commentZhCn"]));
                 }
             }
 
@@ -278,14 +278,14 @@ namespace TiaMcpServer.ModelContextProtocol
                 .Select(x => x.Key)
                 .ToArray();
             if (duplicates.Length > 0)
-                throw new ArgumentException("DB 成员名重复: " + string.Join(", ", duplicates));
+                throw new ArgumentException("Nombres de miembros DB duplicados: " + string.Join(", ", duplicates));
 
             foreach (var member in members)
             {
                 if (string.IsNullOrWhiteSpace(member.Name))
-                    throw new ArgumentException("DB 成员名不能为空。");
+                    throw new ArgumentException("El nombre del miembro DB no puede estar vacío.");
                 if (string.IsNullOrWhiteSpace(member.Datatype))
-                    throw new ArgumentException("DB 成员数据类型不能为空: " + member.Name);
+                    throw new ArgumentException("El tipo de datos del miembro DB no puede estar vacío: " + member.Name);
             }
         }
 

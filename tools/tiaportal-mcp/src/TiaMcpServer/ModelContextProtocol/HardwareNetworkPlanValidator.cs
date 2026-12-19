@@ -6,8 +6,8 @@ using System.Text.Json.Nodes;
 namespace TiaMcpServer.ModelContextProtocol
 {
     /// <summary>
-    /// 硬件/网络计划的离线校验器。
-    /// 目的：在真正写入 TIA 项目前，先拦住猜测路径、非法 IP 和不明确的 CPU 属性写入。
+    /// Validador sin conexión de planes de hardware y red.
+    /// Antes de escribir en el proyecto TIA, detecta rutas supuestas, direcciones IP inválidas y escrituras ambiguas de atributos de CPU.
     /// </summary>
     public static class HardwareNetworkPlanValidator
     {
@@ -23,12 +23,12 @@ namespace TiaMcpServer.ModelContextProtocol
             }
             catch (Exception ex)
             {
-                errors.Add("Invalid JSON: " + ex.Message);
+                errors.Add("JSON inválido: " + ex.Message);
             }
 
             var operations = root?["operations"] as JsonArray;
             if (root != null && operations == null)
-                errors.Add("Missing operations array.");
+                errors.Add("Falta el array operations.");
 
             if (operations != null)
             {
@@ -36,14 +36,14 @@ namespace TiaMcpServer.ModelContextProtocol
                 {
                     if (operations[i] is not JsonObject op)
                     {
-                        errors.Add($"operations[{i}] must be an object.");
+                        errors.Add($"operations[{i}] debe ser un objeto.");
                         continue;
                     }
 
                     var type = op["type"]?.ToString() ?? string.Empty;
                     if (string.IsNullOrWhiteSpace(type))
                     {
-                        errors.Add($"operations[{i}].type is required.");
+                        errors.Add($"operations[{i}].type es obligatorio.");
                         continue;
                     }
 
@@ -59,7 +59,7 @@ namespace TiaMcpServer.ModelContextProtocol
                             ValidateCpuSettings(op, i, errors, warnings);
                             break;
                         default:
-                            errors.Add($"operations[{i}].type '{type}' is not supported. Use EnsureSubnet, AttachDeviceNodeToSubnet, or SetCpuCommonSettings.");
+                            errors.Add($"operations[{i}].type '{type}' no es compatible. Usa EnsureSubnet, AttachDeviceNodeToSubnet o SetCpuCommonSettings.");
                             break;
                     }
                 }
@@ -85,7 +85,7 @@ namespace TiaMcpServer.ModelContextProtocol
 
             var subnetType = op["subnetType"]?.ToString() ?? string.Empty;
             if (!IsSupportedSubnetType(subnetType))
-                errors.Add($"operations[{index}].subnetType must be IndustrialEthernet/PROFINET/PN/IE.");
+                errors.Add($"operations[{index}].subnetType debe ser IndustrialEthernet/PROFINET/PN/IE.");
 
             ValidateOptionalNetworkFields(op, index, errors, warnings);
         }
@@ -97,7 +97,7 @@ namespace TiaMcpServer.ModelContextProtocol
 
             var node = op["interfaceIndex"];
             if (node == null || !int.TryParse(node.ToString(), out var interfaceIndex) || interfaceIndex < 0)
-                errors.Add($"operations[{index}].interfaceIndex must be a zero-based non-negative integer from network-node discovery readback.");
+                errors.Add($"operations[{index}].interfaceIndex debe ser un entero no negativo con índice desde cero obtenido de la lectura de nodos de red.");
 
             if (op.ContainsKey("anchorDeviceItemPath"))
                 RequireResolvedPath(op, "anchorDeviceItemPath", index, errors);
@@ -111,14 +111,14 @@ namespace TiaMcpServer.ModelContextProtocol
             var settings = op["settings"] as JsonObject;
             var exact = settings?["exactAttributes"] as JsonObject;
             if (exact == null || exact.Count == 0)
-                errors.Add($"operations[{index}].settings.exactAttributes is required. Attribute names must come from GetDeviceItemInfo/GetDeviceItemNetworkInfo readback.");
+                errors.Add($"operations[{index}].settings.exactAttributes es obligatorio. Los nombres de atributos deben proceder de la lectura de GetDeviceItemInfo/GetDeviceItemNetworkInfo.");
 
             if (settings != null)
             {
                 foreach (var key in settings.Select(kv => kv.Key))
                 {
                     if (!string.Equals(key, "exactAttributes", StringComparison.Ordinal))
-                        errors.Add($"operations[{index}].settings.{key} is not accepted. Use exactAttributes only.");
+                        errors.Add($"operations[{index}].settings.{key} no se admite. Usa únicamente exactAttributes.");
                 }
             }
 
@@ -127,9 +127,9 @@ namespace TiaMcpServer.ModelContextProtocol
                 foreach (var kv in exact)
                 {
                     if (LooksLikeAlias(kv.Key))
-                        errors.Add($"operations[{index}].settings.exactAttributes.{kv.Key} looks like an alias. Use the exact TIA attribute name from readback.");
+                        errors.Add($"operations[{index}].settings.exactAttributes.{kv.Key} parece un alias. Usa el nombre exacto del atributo TIA obtenido de la lectura.");
                     if (string.IsNullOrWhiteSpace(kv.Value?.ToString()))
-                        warnings.Add($"operations[{index}].settings.exactAttributes.{kv.Key} has an empty value.");
+                        warnings.Add($"operations[{index}].settings.exactAttributes.{kv.Key} tiene un valor vacío.");
                 }
             }
         }
@@ -141,10 +141,10 @@ namespace TiaMcpServer.ModelContextProtocol
 
             var mask = op["mask"]?.ToString();
             if (!string.IsNullOrWhiteSpace(mask) && !IsValidSubnetMask(mask!))
-                errors.Add($"operations[{index}].mask is not a valid IPv4 subnet mask.");
+                errors.Add($"operations[{index}].mask no es una máscara de subred IPv4 válida.");
 
             if (!string.IsNullOrWhiteSpace(op["gateway"]?.ToString()) && string.IsNullOrWhiteSpace(op["ip"]?.ToString()))
-                warnings.Add($"operations[{index}].gateway was supplied without ip; verify the target attribute model before applying.");
+                warnings.Add($"operations[{index}].gateway se proporcionó sin ip; verifica el modelo de atributos de destino antes de aplicarlo.");
         }
 
         private static void ValidateIp(JsonObject op, string propertyName, int index, JsonArray errors)
@@ -154,13 +154,13 @@ namespace TiaMcpServer.ModelContextProtocol
                 return;
 
             if (!IPAddress.TryParse(value, out var ip) || ip.AddressFamily != System.Net.Sockets.AddressFamily.InterNetwork)
-                errors.Add($"operations[{index}].{propertyName} is not a valid IPv4 address.");
+                errors.Add($"operations[{index}].{propertyName} no es una dirección IPv4 válida.");
         }
 
         private static void RequireNonEmpty(JsonObject op, string propertyName, int index, JsonArray errors)
         {
             if (string.IsNullOrWhiteSpace(op[propertyName]?.ToString()))
-                errors.Add($"operations[{index}].{propertyName} is required.");
+                errors.Add($"operations[{index}].{propertyName} es obligatorio.");
         }
 
         private static void RequireResolvedPath(JsonObject op, string propertyName, int index, JsonArray errors)
@@ -168,12 +168,12 @@ namespace TiaMcpServer.ModelContextProtocol
             var value = op[propertyName]?.ToString() ?? string.Empty;
             if (string.IsNullOrWhiteSpace(value))
             {
-                errors.Add($"operations[{index}].{propertyName} is required.");
+                errors.Add($"operations[{index}].{propertyName} es obligatorio.");
                 return;
             }
 
             if (LooksGuessed(value))
-                errors.Add($"operations[{index}].{propertyName} looks guessed. Resolve it from GetProjectTree/GetDeviceItemTree first.");
+                errors.Add($"operations[{index}].{propertyName} parece una ruta supuesta. Resuélvela primero mediante GetProjectTree/GetDeviceItemTree.");
         }
 
         private static bool LooksGuessed(string value)

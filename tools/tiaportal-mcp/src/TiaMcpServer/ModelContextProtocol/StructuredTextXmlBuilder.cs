@@ -12,8 +12,8 @@ using System.Xml.Linq;
 namespace TiaMcpServer.ModelContextProtocol
 {
     /// <summary>
-    /// SCL StructuredText/v4 XML 片段构造器。
-    /// 第一版只覆盖 IF/ELSE、赋值、局部变量、常量和换行缩进，先服务最小可验证用例。
+    /// Constructor de fragmentos XML SCL StructuredText/v4.
+    /// La primera versión solo cubre IF/ELSE, asignaciones, variables locales, constantes y saltos de línea con sangría, para atender primero los casos mínimos verificables.
     /// </summary>
     public sealed class StructuredTextXmlBuilder
     {
@@ -49,20 +49,20 @@ namespace TiaMcpServer.ModelContextProtocol
         public StructuredTextXmlBuilder LocalVariable(string name)
         {
             if (string.IsNullOrWhiteSpace(name))
-                throw new ArgumentException("SCL 局部变量名不能为空。", nameof(name));
+                throw new ArgumentException("El nombre de la variable local SCL no puede estar vacío.", nameof(name));
             return LocalVariable(new[] { name });
         }
 
-        // 局部变量多段路径：用于多实例 FB 输出 (#trig.Q) / 局部 STRUCT 成员等。
-        // V21 schema 要求 Symbol 中各 Component 之间用 <Token Text="."/> 分隔。
+        // Ruta de varios segmentos de una variable local: sirve para salidas de FB multiinstancia (#trig.Q), miembros de STRUCT locales, etc.
+        // El esquema de V21 exige separar los Component de un Symbol con <Token Text="."/>.
         public StructuredTextXmlBuilder LocalVariable(params string[] components)
         {
             if (components == null || components.Length == 0)
-                throw new ArgumentException("SCL 局部变量名不能为空。", nameof(components));
+                throw new ArgumentException("El nombre de la variable local SCL no puede estar vacío.", nameof(components));
             foreach (var c in components)
             {
                 if (string.IsNullOrWhiteSpace(c))
-                    throw new ArgumentException("SCL 局部变量路径段不能为空。", nameof(components));
+                    throw new ArgumentException("Un segmento de la ruta de la variable local SCL no puede estar vacío.", nameof(components));
                 EnsureLocalSymbolSegment(c);
             }
 
@@ -79,16 +79,16 @@ namespace TiaMcpServer.ModelContextProtocol
             return this;
         }
 
-        // 全局变量访问：支持单段（"I_Start"）或多段路径（"DB_Motor.Speed" → ["DB_Motor","Speed"]）。
-        // V21 schema 要求 Symbol 中各 Component 之间用 <Token Text="."/> 分隔；单段全局通常带
-        // <BooleanAttribute Name="HasQuotes">true</BooleanAttribute> 标记是 quoted 写法。
+        // Acceso a variable global: admite un solo segmento ("I_Start") o una ruta de varios segmentos ("DB_Motor.Speed" → ["DB_Motor","Speed"]).
+        // El esquema de V21 exige separar los Component de un Symbol con <Token Text="."/>; las globales de un solo segmento suelen llevar
+        // <BooleanAttribute Name="HasQuotes">true</BooleanAttribute> para indicar que se escriben entre comillas.
         public StructuredTextXmlBuilder GlobalVariable(params string[] components)
         {
             if (components == null || components.Length == 0)
-                throw new ArgumentException("SCL 全局变量名不能为空。", nameof(components));
+                throw new ArgumentException("El nombre de la variable global SCL no puede estar vacío.", nameof(components));
             foreach (var c in components)
                 if (string.IsNullOrWhiteSpace(c))
-                    throw new ArgumentException("SCL 全局变量路径段不能为空。", nameof(components));
+                    throw new ArgumentException("Un segmento de la ruta de la variable global SCL no puede estar vacío.", nameof(components));
 
             _xml.Append("<Access Scope=\"GlobalVariable\" UId=\"").Append(Next()).AppendLine("\">");
             _xml.Append("<Symbol UId=\"").Append(Next()).AppendLine("\">");
@@ -98,7 +98,7 @@ namespace TiaMcpServer.ModelContextProtocol
                     _xml.Append("<Token Text=\".\" UId=\"").Append(Next()).AppendLine("\" />");
                 if (i == 0 && components.Length == 1)
                 {
-                    // 单段全局：含 HasQuotes 标记
+                    // Global de un solo segmento: incluye el marcador HasQuotes
                     _xml.Append("<Component Name=\"").Append(Escape(components[i])).Append("\" UId=\"").Append(Next()).AppendLine("\">");
                     _xml.Append("<BooleanAttribute Name=\"HasQuotes\" UId=\"").Append(Next()).AppendLine("\">true</BooleanAttribute>");
                     _xml.AppendLine("</Component>");
@@ -113,22 +113,22 @@ namespace TiaMcpServer.ModelContextProtocol
             return this;
         }
 
-        // 智能 Symbol：根据 TIA 约定自动决定 scope。支持的输入形式：
-        //   "I_Start"           → 全局变量, 单段
-        //   "DB.member"         → 全局变量, 多段（整体被引号包裹）
-        //   "DB".member         → 全局变量, 多段（仅 DB 名带引号；TIA SCL 文本常见）
-        //   "DB.m1".m2          → 全局变量, 多段（部分带引号）
-        //   var / #var          → 局部变量, 单段
-        //   #trig.Q / var.m     → 局部变量, 多段
-        // 规则：只要原输入含有 "，就视为全局；点号一律按段拆。
+        // Symbol inteligente: decide el scope automáticamente según las convenciones de TIA. Formas de entrada admitidas:
+        //   "I_Start"           → variable global, un segmento
+        //   "DB.member"         → variable global, varios segmentos (todo entre comillas)
+        //   "DB".member         → variable global, varios segmentos (solo el nombre del DB entre comillas; habitual en texto SCL de TIA)
+        //   "DB.m1".m2          → variable global, varios segmentos (parcialmente entre comillas)
+        //   var / #var          → variable local, un segmento
+        //   #trig.Q / var.m     → variable local, varios segmentos
+        // Regla: si la entrada original contiene ", se considera global; los puntos siempre separan segmentos.
         public StructuredTextXmlBuilder Symbol(string nameSpec)
         {
             if (string.IsNullOrWhiteSpace(nameSpec))
-                throw new ArgumentException("SCL 变量名不能为空。", nameof(nameSpec));
+                throw new ArgumentException("El nombre de la variable SCL no puede estar vacío.", nameof(nameSpec));
             var trimmed = nameSpec.Trim();
             if (trimmed.StartsWith("#")) trimmed = trimmed.Substring(1);
             var hasQuote = trimmed.Contains('"');
-            // 去除所有引号，再按 . 分段
+            // Se eliminan todas las comillas y después se divide por .
             var stripped = trimmed.Replace("\"", "");
             var parts = stripped.Split('.');
             if (hasQuote) return GlobalVariable(parts);
@@ -136,9 +136,9 @@ namespace TiaMcpServer.ModelContextProtocol
             return LocalVariable(stripped);
         }
 
-        // 护栏：局部变量段必须是合法 SCL 标识符。condition / source / line 的 {sym} 全部经此校验，
-        // 把「整段表达式被当成单个变量名」的静默错误从 TIA 编译期提前到离线 dryRun 阶段。
-        // 全局（带引号）符号名允许空格/特殊字符，故只校验局部段，不在 GlobalVariable 调用。
+        // Salvaguarda: un segmento de variable local debe ser un identificador SCL válido. Todos los {sym} de condition / source / line pasan por esta validación,
+        // para adelantar a la fase de dryRun sin conexión el error silencioso de «toda una expresión tomada como un único nombre de variable», que de otro modo aparecería al compilar en TIA.
+        // Los nombres de símbolos globales (entre comillas) admiten espacios y caracteres especiales, por lo que solo se validan los segmentos locales y no se llama desde GlobalVariable.
         private static void EnsureLocalSymbolSegment(string segment)
         {
             var s = segment.Trim();
@@ -149,22 +149,22 @@ namespace TiaMcpServer.ModelContextProtocol
 
             if (!valid)
                 throw new ArgumentException(
-                    "SCL 局部符号非法：\"" + segment + "\"。它含运算符/空格/括号，看起来是表达式而非单个变量名。" +
-                    "condition / source / {sym} 只接受单个变量名；复杂表达式请用 op:\"line\" + items[]，" +
-                    "CASE/FOR/WHILE 或函数调用（ABS/LIMIT/TON 等）请走外部 SCL（ImportPlcExternalSource + GenerateBlocksFromExternalSource）。",
+                    "Símbolo local SCL no válido: \"" + segment + "\". Contiene operadores, espacios o paréntesis y parece una expresión, no un único nombre de variable. " +
+                    "condition / source / {sym} solo aceptan un único nombre de variable; para expresiones complejas usa op:\"line\" + items[]; " +
+                    "para CASE/FOR/WHILE o llamadas a funciones (ABS/LIMIT/TON, etc.) usa SCL externo (ImportPlcExternalSource + GenerateBlocksFromExternalSource).",
                     nameof(segment));
 
             if (string.Equals(s, "TRUE", StringComparison.OrdinalIgnoreCase) ||
                 string.Equals(s, "FALSE", StringComparison.OrdinalIgnoreCase))
                 throw new ArgumentException(
-                    "SCL 布尔字面量 \"" + segment + "\" 不能作为符号。赋值请用 literalValue/value，行内请用 {lit:\"" + s.ToUpperInvariant() + "\"}。",
+                    "El literal booleano SCL \"" + segment + "\" no puede usarse como símbolo. Para asignaciones usa literalValue/value; en línea usa {lit:\"" + s.ToUpperInvariant() + "\"}.",
                     nameof(segment));
         }
 
         public StructuredTextXmlBuilder LiteralConstant(string value)
         {
             if (string.IsNullOrWhiteSpace(value))
-                throw new ArgumentException("SCL 常量不能为空。", nameof(value));
+                throw new ArgumentException("La constante SCL no puede estar vacía.", nameof(value));
 
             _xml.Append("<Access Scope=\"LiteralConstant\" UId=\"").Append(Next()).AppendLine("\">");
             _xml.Append("<Constant UId=\"").Append(Next()).AppendLine("\">");
@@ -177,12 +177,12 @@ namespace TiaMcpServer.ModelContextProtocol
         public StructuredTextXmlBuilder Assignment(string target, string literalValue, int indent = 0)
         {
             if (indent > 0) Blank(indent);
-            // target 通过 Symbol 智能识别 scope（"x" 全局 / x 局部）
+            // target determina el scope mediante Symbol ("x" global / x local)
             Symbol(target).Blank().Token(":=").Blank().LiteralConstant(literalValue).Token(";").NewLine();
             return this;
         }
 
-        // 符号 -> 符号 赋值，例如 "Q_RunLamp4" := "Q_RunLamp3"。target 与 source 各自走 Symbol 识别。
+        // Asignación símbolo -> símbolo, por ejemplo "Q_RunLamp4" := "Q_RunLamp3". target y source se identifican cada uno mediante Symbol.
         public StructuredTextXmlBuilder AssignFromSymbol(string target, string source, int indent = 0)
         {
             if (indent > 0) Blank(indent);
@@ -197,7 +197,7 @@ namespace TiaMcpServer.ModelContextProtocol
             return this;
         }
 
-        // 新增：ELSIF — 多段优先级常用
+        // Nuevo: ELSIF, de uso habitual en prioridades de varios tramos
         public StructuredTextXmlBuilder ElsIfHeader(string conditionVariable, int indent = 0)
         {
             if (indent > 0) Blank(indent);
@@ -267,8 +267,8 @@ namespace TiaMcpServer.ModelContextProtocol
                 ["generatedPath"] = generatedPath,
                 ["safetyPolicy"] = new JsonObject
                 {
-                    ["tia"] = "离线生成和解析 StructuredText XML，不连接 TIA Portal，不导入 PLC 块。",
-                    ["write"] = "只写 reports 目录下的生成样本和探针报告，不修改 TMP_EXPORT 或交付包。"
+                    ["tia"] = "Genera y analiza XML StructuredText sin conexión; no se conecta a TIA Portal ni importa bloques PLC.",
+                    ["write"] = "Solo escribe las muestras generadas y los informes de la sonda en el directorio reports; no modifica TMP_EXPORT ni el paquete de entrega."
                 },
                 ["golden"] = golden,
                 ["generated"] = generated,
@@ -299,7 +299,7 @@ namespace TiaMcpServer.ModelContextProtocol
             if (!File.Exists(path))
             {
                 root["ok"] = false;
-                root["error"] = "文件不存在。";
+                root["error"] = "El archivo no existe.";
                 return root;
             }
 
@@ -358,29 +358,29 @@ namespace TiaMcpServer.ModelContextProtocol
         private static string BuildProbeMarkdown(JsonObject root, string jsonPath)
         {
             var md = new StringBuilder();
-            md.AppendLine("# StructuredText Builder Probe");
+            md.AppendLine("# Sonda del builder de StructuredText");
             md.AppendLine();
-            md.AppendLine("Generated: " + root["timestamp"]);
+            md.AppendLine("Generado: " + root["timestamp"]);
             md.AppendLine("JSON: " + jsonPath);
             md.AppendLine();
-            md.AppendLine("## Safety");
-            md.AppendLine("- 离线生成和解析 StructuredText XML，不连接 TIA Portal，不导入 PLC 块。");
-            md.AppendLine("- 只写 reports 目录下的生成样本和探针报告，不修改 TMP_EXPORT 或交付包。");
+            md.AppendLine("## Seguridad");
+            md.AppendLine("- Genera y analiza XML StructuredText sin conexión; no se conecta a TIA Portal ni importa bloques PLC.");
+            md.AppendLine("- Solo escribe las muestras generadas y los informes de la sonda en el directorio reports; no modifica TMP_EXPORT ni el paquete de entrega.");
             md.AppendLine();
-            md.AppendLine("## Summary");
-            md.AppendLine("- OK: " + root["ok"]);
-            md.AppendLine("- Semantic equal to golden: " + root["semanticEqual"]);
+            md.AppendLine("## Resumen");
+            md.AppendLine("- Correcto: " + root["ok"]);
+            md.AppendLine("- Semánticamente igual al golden: " + root["semanticEqual"]);
             md.AppendLine("- Golden: " + root["goldenPath"]);
-            md.AppendLine("- Generated: " + root["generatedPath"]);
+            md.AppendLine("- Generado: " + root["generatedPath"]);
             md.AppendLine();
             if (root["generated"] is JsonObject generated)
             {
-                md.AppendLine("## Generated Semantics");
-                md.AppendLine("- IF count: " + generated["ifCount"]);
-                md.AppendLine("- END_IF count: " + generated["endIfCount"]);
-                md.AppendLine("- Assignment count: " + generated["assignmentCount"]);
+                md.AppendLine("## Semántica generada");
+                md.AppendLine("- Número de IF: " + generated["ifCount"]);
+                md.AppendLine("- Número de END_IF: " + generated["endIfCount"]);
+                md.AppendLine("- Número de asignaciones: " + generated["assignmentCount"]);
                 md.AppendLine("- Variables: " + string.Join(", ", NormalizeArray(generated, "variables")));
-                md.AppendLine("- Constants: " + string.Join(", ", NormalizeArray(generated, "constants")));
+                md.AppendLine("- Constantes: " + string.Join(", ", NormalizeArray(generated, "constants")));
             }
 
             return md.ToString();

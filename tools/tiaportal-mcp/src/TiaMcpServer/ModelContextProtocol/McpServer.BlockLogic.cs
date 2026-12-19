@@ -18,10 +18,10 @@ namespace TiaMcpServer.ModelContextProtocol
 
     public static partial class McpServer
     {
-        [McpServerTool(Name = "DescribeBlockLogic"), Description("[L1][PLC-Software] Read a block's LOGIC as READABLE TEXT — the fast, accurate way to analyze LADDER (LAD) without hand-parsing FlgNet XML. For each LAD network it reconstructs the power flow as a boolean-ish expression (series = ' · ', parallel = ' + '), shows coils ( )/(S)/(R), MOVE/compare/timer boxes with their operands, and — critically — FLAGS any contact whose operand is a LITERAL CONSTANT with '⟨常量⟩' (a normally-open contact wired to FALSE silently disables its whole rung; this is nearly impossible to spot by eye). SCL/STL networks are rendered inline as code. Use this to understand or review LAD logic before editing. Requires: Connect + OpenProject + the block consistent (compile first if IsConsistent=false; export does not work in online mode — GoOffline first). blockPath must be fully qualified 'Group/Subgroup/Name' from GetSoftwareTree.")]
+        [McpServerTool(Name = "DescribeBlockLogic"), Description("[L1][PLC-Software] Lee la LÓGICA de un bloque como TEXTO LEGIBLE: la forma rápida y precisa de analizar LADDER (LAD) sin interpretar a mano el XML FlgNet. Para cada red LAD reconstruye el flujo de energía como una expresión de tipo booleano (serie = ' · ', paralelo = ' + '), muestra las bobinas ( )/(S)/(R) y los cuadros MOVE/comparación/temporizador con sus operandos y, lo más importante, MARCA con '⟨常量⟩' cualquier contacto cuyo operando sea una CONSTANTE LITERAL (un contacto normalmente abierto conectado a FALSE desactiva en silencio toda su red; casi imposible de detectar a simple vista). Las redes SCL/STL se muestran en línea como código. Úselo para entender o revisar la lógica LAD antes de editar. Requiere: Connect + OpenProject + bloque coherente (compile primero si IsConsistent=false; la exportación no funciona en modo en línea: ejecute GoOffline antes). blockPath debe ser la ruta completa 'Grupo/Subgrupo/Nombre' obtenida con GetSoftwareTree.")]
         public static ResponseBlockLogic DescribeBlockLogic(
-            [Description("softwarePath: PLC software path, e.g. '5T车' or 'PLC_1' (from GetProjectTree)")] string softwarePath,
-            [Description("blockPath: fully qualified 'Group/Subgroup/Name' from GetSoftwareTree")] string blockPath)
+            [Description("softwarePath: ruta del software PLC, p. ej. '5T车' o 'PLC_1' (de GetProjectTree)")] string softwarePath,
+            [Description("blockPath: ruta completa 'Grupo/Subgrupo/Nombre' obtenida con GetSoftwareTree")] string blockPath)
         {
             var tempDir = Path.Combine(Path.GetTempPath(), "TiaMcpLogic_" + Guid.NewGuid().ToString("N"));
             try
@@ -31,14 +31,14 @@ namespace TiaMcpServer.ModelContextProtocol
                 var block = Portal.ExportBlock(softwarePath, blockPath, tempDir);
                 if (block == null)
                 {
-                    throw new McpException($"Could not export '{blockPath}' from '{softwarePath}' for analysis. If IsConsistent=false, compile first; if online, GoOffline first; verify the path with GetSoftwareTree.", McpErrorCode.InternalError);
+                    throw new McpException($"No se pudo exportar '{blockPath}' de '{softwarePath}' para su análisis. Si IsConsistent=false, compile primero; si está en línea, ejecute GoOffline antes; verifique la ruta con GetSoftwareTree.", McpErrorCode.InternalError);
                 }
 
                 var xmlFile = new DirectoryInfo(tempDir).GetFiles("*.xml")
                     .OrderByDescending(f => f.LastWriteTimeUtc).FirstOrDefault();
                 if (xmlFile == null)
                 {
-                    throw new McpException($"Export of '{blockPath}' produced no XML to analyze.", McpErrorCode.InternalError);
+                    throw new McpException($"La exportación de '{blockPath}' no produjo XML que analizar.", McpErrorCode.InternalError);
                 }
 
                 var xml = File.ReadAllText(xmlFile.FullName);
@@ -50,7 +50,7 @@ namespace TiaMcpServer.ModelContextProtocol
                     BlockPath = blockPath,
                     Language = lang,
                     Readable = readable,
-                    Message = $"Logic of '{block.Name}' [{lang}] decoded. Series contacts joined with ' · ', parallel branches with ' + '; '⟨常量⟩' marks a contact wired to a literal constant (disabled/forced rung).",
+                    Message = $"Lógica de '{block.Name}' [{lang}] decodificada. Los contactos en serie se unen con ' · ' y las ramas en paralelo con ' + '; '⟨常量⟩' marca un contacto conectado a una constante literal (red desactivada o forzada).",
                     Meta = new JsonObject { ["timestamp"] = DateTime.Now, ["success"] = true, ["language"] = lang }
                 };
             }
@@ -60,7 +60,7 @@ namespace TiaMcpServer.ModelContextProtocol
             }
             catch (Exception ex)
             {
-                throw McpError.WithRecovery(ex, $"DescribeBlockLogic failed for '{blockPath}': {ex.Message}{McpHints.Recovery(ex)}");
+                throw McpError.WithRecovery(ex, $"DescribeBlockLogic falló para '{blockPath}': {ex.Message}{McpHints.Recovery(ex)}");
             }
             finally
             {

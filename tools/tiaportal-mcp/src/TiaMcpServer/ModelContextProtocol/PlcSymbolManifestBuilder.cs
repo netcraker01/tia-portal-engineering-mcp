@@ -11,15 +11,15 @@ using System.Xml.Linq;
 namespace TiaMcpServer.ModelContextProtocol
 {
     /// <summary>
-    /// PLC 符号清单离线提取器。
-    /// 用于从 PLC tag table / GlobalDB XML 导出物中提取可供 HMI 绑定校验的精确符号，避免手工猜变量。
+    /// Extractor sin conexión del manifiesto de símbolos PLC.
+    /// Extrae símbolos exactos de exportaciones XML de tablas de variables PLC o GlobalDB para validar enlaces HMI sin adivinar variables.
     /// </summary>
     public static class PlcSymbolManifestBuilder
     {
         public static JsonObject BuildFromXmlPath(string path)
         {
             if (string.IsNullOrWhiteSpace(path))
-                throw new ArgumentException("PLC XML path is required.", nameof(path));
+                throw new ArgumentException("La ruta XML del PLC es obligatoria.", nameof(path));
 
             var resolved = Path.GetFullPath(path);
             var files = Directory.Exists(resolved)
@@ -61,7 +61,7 @@ namespace TiaMcpServer.ModelContextProtocol
                 .ToArray();
 
             if (symbols.Length == 0 && errors.Count == 0)
-                warnings.Add("no-plc-symbols-found: no PLC tag table or GlobalDB symbols were extracted.");
+                warnings.Add("no-plc-symbols-found: no se extrajeron símbolos de tablas de variables PLC ni de GlobalDB.");
 
             return new JsonObject
             {
@@ -73,9 +73,9 @@ namespace TiaMcpServer.ModelContextProtocol
                 ["ok"] = errors.Count == 0 && symbols.Length > 0,
                 ["safetyPolicy"] = new JsonObject
                 {
-                    ["tia"] = "离线 PLC 符号提取：不连接 TIA Portal，不打开工程，不导入 PLC/HMI 对象。",
-                    ["write"] = "只读取调用方提供的 XML 文件或目录，不修改工程、reference 或交付包。",
-                    ["binding"] = "提取结果用于 HMI 绑定预检；最终仍需临时工程导入/读回/编译诊断确认。"
+                    ["tia"] = "Extracción de símbolos PLC sin conexión: no conecta con TIA Portal, no abre proyectos ni importa objetos PLC/HMI.",
+                    ["write"] = "Solo lee archivos o directorios XML proporcionados por el llamador; no modifica proyectos, reference ni paquetes de entrega.",
+                    ["binding"] = "El resultado sirve para comprobar enlaces HMI; aún debe confirmarse mediante importación, lectura y compilación en un proyecto temporal."
                 },
                 ["fileCount"] = files.Length,
                 ["symbolCount"] = symbols.Length,
@@ -270,21 +270,21 @@ namespace TiaMcpServer.ModelContextProtocol
         private static string BuildProbeMarkdown(JsonObject root, string jsonPath)
         {
             var md = new StringBuilder();
-            md.AppendLine("# PLC Symbol Manifest Probe");
+            md.AppendLine("# Sondeo del manifiesto de símbolos PLC");
             md.AppendLine();
-            md.AppendLine("Generated: " + root["timestamp"]);
+            md.AppendLine("Generado: " + root["timestamp"]);
             md.AppendLine("JSON: " + jsonPath);
             md.AppendLine();
-            md.AppendLine("## Safety");
-            md.AppendLine("- 离线 PLC 符号提取，不连接 TIA Portal，不打开工程，不导入对象。");
-            md.AppendLine("- 只写 reports 目录下的探针文件，不修改工程、reference 或交付包。");
+            md.AppendLine("## Seguridad");
+            md.AppendLine("- Extracción de símbolos PLC sin conexión; no conecta con TIA Portal, no abre proyectos ni importa objetos.");
+            md.AppendLine("- Solo escribe archivos de sondeo en reports; no modifica proyectos, reference ni paquetes de entrega.");
             md.AppendLine();
-            md.AppendLine("## Summary");
+            md.AppendLine("## Resumen");
             md.AppendLine("- OK: " + root["ok"]);
-            md.AppendLine("- Symbol count: " + root["symbolCount"]);
-            md.AppendLine("- Missing expected symbols: " + (root["missingExpectedSymbols"]?.ToJsonString() ?? "[]"));
+            md.AppendLine("- Número de símbolos: " + root["symbolCount"]);
+            md.AppendLine("- Símbolos esperados ausentes: " + (root["missingExpectedSymbols"]?.ToJsonString() ?? "[]"));
             md.AppendLine();
-            md.AppendLine("## Symbols");
+            md.AppendLine("## Símbolos");
             foreach (var item in root["symbolNames"] as JsonArray ?? new JsonArray())
                 md.AppendLine("- " + item);
             return md.ToString();

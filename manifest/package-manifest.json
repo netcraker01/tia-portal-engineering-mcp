@@ -17,18 +17,18 @@
       19,
       20
       ],
-    "unverifiedTiaMajorVersionsNote": "The V21 build target is maintained in the repo as a first-class target, but it could NOT be built or verified on this machine: TIA V21 is not installed here, so the Siemens Openness 21.x package (which IS present in the NuGet cache, 21.0.1765349347) cannot resolve its reference assemblies. That package self-resolves Siemens.Engineering.*.dll from <TiaPortalLocation>\\PublicAPI\\V21\\net48 or the HKLM\\SOFTWARE\\Siemens\\Automation\\Openness\\21.0 registry key; with no Portal V21 installed neither exists and the build emits CS0246. Build and verify on a host that has TIA V21 before relying on it. V19 is built and verified on the V19 host; its V20+ SIMATIC SD import and Version Control mapped-object APIs remain disabled.",
+    "unverifiedTiaMajorVersionsNote": "El repositorio mantiene V21 como destino principal, pero NO pudo compilarse ni verificarse en esta máquina: TIA V21 no está instalado y el paquete Siemens Openness 21.x (presente en la caché NuGet, 21.0.1765349347) no puede resolver sus ensamblados de referencia. El paquete busca Siemens.Engineering.*.dll en <TiaPortalLocation>\\PublicAPI\\V21\\net48 o en la clave HKLM\\SOFTWARE\\Siemens\\Automation\\Openness\\21.0; sin Portal V21 no existe ninguno de los dos y la compilación produce CS0246. Compile y verifique en un equipo con TIA V21 antes de utilizarlo. V19 se compila y verifica en el equipo V19; sus API de importación SIMATIC SD y de objetos asignados de Version Control para V20+ permanecen deshabilitadas.",
     "runtimeLayout": {
-      "note": "Version-aware self-routing (Siemens/EngineRouter.cs): the bundle ships one exe per TIA major version under runtime/v<NN>/, and the plugin entry (.mcp.json -> runtime/v21/TiaMcpServer.exe) re-execs the sibling exe matching the TIA version actually installed on the host. This requires the sibling directories to exist.",
+      "note": "Enrutamiento automático según versión (Siemens/EngineRouter.cs): el paquete incluye un ejecutable por versión principal de TIA en runtime/v<NN>/ y la entrada del complemento (.mcp.json -> runtime/v21/TiaMcpServer.exe) vuelve a ejecutar el ejecutable correspondiente a la versión instalada. Los directorios correspondientes deben existir.",
       "shippedHere": [
         "runtime/v18",
         "runtime/v19",
         "runtime/v20",
         "runtime/v21"
       ],
-      "v19BuildVerified": "TiaMcpServer.V19.csproj builds to tools/tiaportal-mcp/src/TiaMcpServer/bin-v19/Release/net48 on the Windows V19 host; runtime/v19 is included from that verified output.",
-      "verifiedRouting": "runtime/v21 exe on this V20 host: detected V20 -> re-exec runtime/v20/TiaMcpServer.exe -> TIA Openness API initialized (verified 2026-09-28).",
-      "v21ExecutableNote": "runtime/v21/TiaMcpServer.exe is the upstream-shipped binary (unmodified, 1700864 bytes, 2026-07-04 build). It predates the VersionControl (VCI) and CompileAndDiagnoseHmi tools, which is why it must reroute to runtime/v20 on a V20 host rather than serve tools itself. A genuine V21 rebuild is only possible on a host with TIA V21 installed."
+      "v19BuildVerified": "TiaMcpServer.V19.csproj se compila en tools/tiaportal-mcp/src/TiaMcpServer/bin-v19/Release/net48 en el equipo Windows V19; runtime/v19 procede de esa salida verificada.",
+      "verifiedRouting": "Ejecutable runtime/v21 en este equipo V20: detecta V20 -> vuelve a ejecutar runtime/v20/TiaMcpServer.exe -> inicializa la API TIA Openness (verificado el 2026-09-28).",
+      "v21ExecutableNote": "runtime/v21/TiaMcpServer.exe es el binario suministrado por el proyecto original (sin modificar, 1700864 bytes, compilado el 2026-07-04). Es anterior a las herramientas VersionControl (VCI) y CompileAndDiagnoseHmi; por ello debe redirigir a runtime/v20 en un equipo V20 en vez de ofrecerlas directamente. Una recompilación V21 auténtica requiere un equipo con TIA V21 instalado."
     },
     "publicApiPathExample": "C:\\Program Files\\Siemens\\Automation\\Portal V18\\PublicAPI or D:\\Program Files\\Siemens\\Automation\\Portal V20\\PublicAPI (V21: <TIA V21 install>\\Portal V21\\PublicAPI)",
     "runtimeRequirement": ".NET Framework 4.8",
@@ -39,22 +39,22 @@
     ]
   },
   "selfContainedScope": {
-    "description": "The bundle contains runtime, skill, manuals, templates and blueprints required for PLC + WinCC Unified project generation.",
+    "description": "El paquete contiene el entorno de ejecución, la skill, los manuales y las plantillas necesarios para generar proyectos PLC + WinCC Unified.",
     "bundled": [
-      "TiaMcpServer runtime and dependent DLLs",
-      "Skill and MCP operation rules",
-      "Static MCP tool roster",
-      "Tool capability matrix",
-      "Complete PLC + HMI project blueprint",
-      "PLC instruction recipes, PlcBuildAndImport JSON templates, LAD recipes and SCL examples",
-      "WinCC Unified designJson screen templates",
-      "Project generation runbook and validation checklist"
+      "Entorno de ejecución de TiaMcpServer y DLL dependientes",
+      "Skill y reglas de operación MCP",
+      "Lista estática de herramientas MCP",
+      "Matriz de capacidades de herramientas",
+      "Plantilla de proyecto completo PLC + HMI",
+      "Recetas de instrucciones PLC, plantillas JSON de PlcBuildAndImport, recetas LAD y ejemplos SCL",
+      "Plantillas de pantallas designJson de WinCC Unified",
+      "Manual de generación de proyectos y lista de validación"
     ],
     "notBundled": [
-      "Siemens TIA Portal installation",
-      "Siemens PublicAPI assemblies installed with TIA Portal",
-      "Project-specific exported source folders",
-      "Project-specific process logic, site names or business program segments"
+      "Instalación de Siemens TIA Portal",
+      "Ensamblados Siemens PublicAPI instalados con TIA Portal",
+      "Carpetas de fuentes exportadas específicas de proyectos",
+      "Lógica de procesos, nombres de instalaciones o segmentos de programa específicos de proyectos"
     ]
   },
   "entrypoints": {
@@ -77,7 +77,7 @@
     "bundleValidationScript": "scripts/Validate-Bundle.ps1"
   },
   "cli": {
-    "description": "Same exe also runs as a declarative CLI: `tia <verb>`. Any AI can emit a YAML/JSON spec; any engineer runs one command. No MCP client required.",
+    "description": "El mismo ejecutable funciona también como CLI declarativa: `tia <verb>`. Una IA puede generar una especificación YAML/JSON y un ingeniero ejecutarla con un comando. No requiere cliente MCP.",
     "exe": "tools/tiaportal-mcp/src/TiaMcpServer/bin/Release/net48/TiaMcpServer.exe",
     "verbs": [
       "gen",
@@ -98,8 +98,8 @@
       "yaml"
     ],
     "exitCodes": {
-      "0": "success",
-      "1": "completed with failed steps",
+      "0": "correcto",
+      "1": "completado con pasos fallidos",
       "2": "error"
     }
   },
@@ -111,7 +111,7 @@
       "L2": 168
     },
     "v18ToolCount": 204,
-    "v18HiddenToolsNote": "28 tools are hidden in the V18 build via #if !TIA_V18 (232 - 28 = 204): 23 WinCC Unified HMI tools + 5 VersionControl (VCI) tools. Verified by source scan 2026-09-29. VCI is V20+ only because the V18 Siemens.Engineering assembly does not ship MappedObject/ExportObject/ConnectObject/GetSupportedFileFormats.",
+    "v18HiddenToolsNote": "La compilación V18 oculta 28 herramientas mediante #if !TIA_V18 (232 - 28 = 204): 23 herramientas WinCC Unified HMI y 5 de VersionControl (VCI). Verificado mediante análisis del código el 2026-09-29. VCI requiere V20 o posterior porque el ensamblado Siemens.Engineering de V18 no incluye MappedObject/ExportObject/ConnectObject/GetSupportedFileFormats.",
     "newToolsThisRelease": [
       "DeletePlcBlock (v2.4.0)",
       "DeletePlcTagTable (v2.4.0)",
@@ -125,32 +125,32 @@
     ],
     "removedToolsThisRelease": [],
     "fixedThisRelease": [
-      "EngineRouter.TryRedirect (Siemens/EngineRouter.cs): the redirect re-exec used to be unguarded, so on .NET Framework (where ProcessStartInfo.EnvironmentVariables is a case-INSENSITIVE Hashtable) any host environment carrying case-variant duplicate variables (e.g. HTTP_PROXY and http_proxy, common under Git Bash / MSYS / some CI runners) made the psi.EnvironmentVariables[TIAMCP_NO_REDIRECT] assignment throw ArgumentException and abort with an opaque FATAL. It now removes any same-key entry first and wraps the re-exec in try/catch, degrading to a log + 'staying in this exe' instead of crashing.",
-      "Program.cs version-routing warning: when a sibling exe existed but re-execing it failed, the WARN wrongly claimed no sibling was found. It now distinguishes 'no sibling build present' from 'sibling found but re-exec failed' and points at the concrete EngineRouter log line.",
-      "manifest/tools-list.json + manifest/package-manifest.json: regenerated to 231 tools (L0 6 / L1 57 / L2 168), bringing the two manifests back into agreement (the VCI and CompileAndDiagnoseHmi tools had been added without resyncing tools-list.json).",
-      "runtime/: added the missing runtime/v18 and runtime/v20 sibling directories (64-file runtime sets) so version-aware self-routing can actually delegate on V18/V20 hosts instead of crashing; runtime/v21 remains the upstream-shipped binary, unmodified."
+      "EngineRouter.TryRedirect (Siemens/EngineRouter.cs): antes la redirección carecía de protección. En .NET Framework, ProcessStartInfo.EnvironmentVariables es una Hashtable que no distingue mayúsculas; variables duplicadas con distinta capitalización (por ejemplo HTTP_PROXY y http_proxy en Git Bash, MSYS o algunos ejecutores CI) provocaban ArgumentException al asignar psi.EnvironmentVariables[TIAMCP_NO_REDIRECT] y un error FATAL opaco. Ahora se eliminan primero las entradas con la misma clave y se protege la ejecución con try/catch; ante un fallo se registra y se continúa en el ejecutable actual.",
+      "Aviso de enrutamiento de versión en Program.cs: antes, si existía un ejecutable correspondiente pero fallaba su ejecución, WARN indicaba incorrectamente que no se había encontrado. Ahora distingue la ausencia de compilación del fallo al ejecutarla y señala la línea concreta del registro EngineRouter.",
+      "manifest/tools-list.json + manifest/package-manifest.json: regenerados con 231 herramientas (L0 6 / L1 57 / L2 168), para volver a sincronizar ambos manifiestos tras añadir las herramientas VCI y CompileAndDiagnoseHmi sin actualizar tools-list.json.",
+      "runtime/: añadidos los directorios runtime/v18 y runtime/v20 que faltaban (conjuntos de 64 archivos), para que el enrutamiento pueda delegar en equipos V18/V20 sin fallar; runtime/v21 sigue siendo el binario original, sin modificar."
     ],
     "hmiTemplateJsonCount": 8,
     "plcTemplateJsonCount": 9,
     "projectBlueprintJsonCount": 1,
     "supports": [
-      "project/session management",
-      "hardware catalog search and insertion",
-      "PROFINET subnet connection",
-      "PLC tag/type/block generation and import",
-      "SCL FC/FB examples",
-      "LAD call-network recipe generation",
-      "PLC compile diagnostics",
-      "WinCC Unified screen/tag/connection generation",
-      "Unified HMI screen designJson application",
-      "button Down/Up actions and tag dynamization",
-      "read-only online live-value monitoring over S7 (port 102) and OPC UA (port 4840): single read, trend sampling (PID step-response capture), watch-table live read, CPU RUN/STOP state, and offline+live tag causal trace",
-      "reflection-based API discovery for uncovered Openness shapes"
+      "gestión de proyectos y sesiones",
+      "búsqueda e inserción en el catálogo de hardware",
+      "conexión de subred PROFINET",
+      "generación e importación de variables, tipos y bloques PLC",
+      "ejemplos SCL FC/FB",
+      "generación de recetas de redes de llamada LAD",
+      "diagnóstico de compilación PLC",
+      "generación de pantallas, variables y conexiones WinCC Unified",
+      "aplicación de designJson a pantallas Unified HMI",
+      "acciones de botón Down/Up y dinamización de variables",
+      "supervisión de valores en línea de solo lectura mediante S7 (puerto 102) y OPC UA (puerto 4840): lectura individual, muestreo de tendencias (captura de respuesta escalón PID), lectura en vivo de tablas de observación, estado RUN/STOP de CPU y trazado causal de variables fuera y en línea",
+      "descubrimiento de API mediante reflexión para estructuras Openness no cubiertas"
     ],
     "liteProfile": {
       "env": "TIA_MCP_PROFILE=lite",
       "toolCount": 42,
-      "scope": "L0+L1 essentials; one-click via `tia config --lite`"
+      "scope": "Funciones esenciales L0+L1; activación mediante `tia config --lite`"
     }
   },
   "validationSnapshot": {
@@ -165,11 +165,11 @@
     "selfContainedDocumentationCheck": true,
     "projectSpecificContentScan": true,
     "notes": [
-      "Validate-Bundle.ps1 still exists and is runnable on a machine that has a built bundle; it is NOT part of CI since 2026-09-28 because a clean checkout has no bin/. CI runs the gate scripts plus the offline suite instead. (Earlier note claiming the script was deleted was wrong and has been removed.)",
-      "All real PLC/HMI paths must be resolved from GetProjectTree at execution time.",
-      "WinCC Unified templates are designJson assets.",
-      "PLC templates are general-purpose instruction and structure examples.",
-      "2026-10-09: safety batches A-D verified on a real machine against a GBSRP project copy (portal/project reflection denied, .scl overwrite refused, 8 defaults flipped)."
+      "Validate-Bundle.ps1 sigue disponible y puede ejecutarse en una máquina con el paquete compilado; NO forma parte de CI desde 2026-09-28 porque una copia limpia carece de bin/. En su lugar, CI ejecuta los scripts de control y la batería sin conexión. Se eliminó una nota anterior que afirmaba erróneamente que el script se había borrado.",
+      "Todas las rutas reales de PLC/HMI deben resolverse mediante GetProjectTree durante la ejecución.",
+      "Las plantillas WinCC Unified son recursos designJson.",
+      "Las plantillas PLC son ejemplos genéricos de instrucciones y estructuras.",
+      "2026-10-09: lotes de seguridad A-D verificados en una máquina real con una copia de un proyecto GBSRP (reflexión sobre portal/proyecto denegada, sobrescritura de .scl rechazada y 8 valores predeterminados cambiados)."
     ]
   }
 }

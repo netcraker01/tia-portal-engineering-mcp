@@ -8,25 +8,25 @@ using System.Text.Json.Nodes;
 namespace TiaMcpServer.ModelContextProtocol
 {
     /// <summary>
-    /// 发布交接材料重建器。
-    /// 用于从已有 offline_release_validation_suite_*.json 重建 diagnostics/runbook/manifest，
-    /// 方便外发包接收方不重跑完整探针也能得到交接材料。
+    /// Reconstruye los materiales de entrega de una publicación.
+    /// A partir de un archivo offline_release_validation_suite_*.json existente,
+    /// genera el diagnóstico, el manual y el manifiesto sin repetir todas las pruebas.
     /// </summary>
     public static class ReleaseHandoffArtifactBuilder
     {
         public static JsonObject RebuildFromSuiteJson(string offlineReleaseSuiteJsonPath, string outputDirectory)
         {
             if (string.IsNullOrWhiteSpace(offlineReleaseSuiteJsonPath))
-                throw new ArgumentException("Offline release suite JSON path is required.", nameof(offlineReleaseSuiteJsonPath));
+                throw new ArgumentException("Se requiere la ruta JSON de la suite de publicación sin conexión.", nameof(offlineReleaseSuiteJsonPath));
             if (!File.Exists(offlineReleaseSuiteJsonPath))
-                throw new FileNotFoundException("Offline release suite JSON report not found.", offlineReleaseSuiteJsonPath);
+                throw new FileNotFoundException("No se encontró el informe JSON de la suite de publicación sin conexión.", offlineReleaseSuiteJsonPath);
             if (string.IsNullOrWhiteSpace(outputDirectory))
                 outputDirectory = Path.GetDirectoryName(Path.GetFullPath(offlineReleaseSuiteJsonPath)) ?? Directory.GetCurrentDirectory();
 
             Directory.CreateDirectory(outputDirectory);
             var stamp = DateTime.Now.ToString("yyyyMMdd_HHmmss");
             var suiteRoot = JsonNode.Parse(File.ReadAllText(offlineReleaseSuiteJsonPath, Encoding.UTF8)) as JsonObject
-                ?? throw new InvalidOperationException("Offline release suite JSON root must be an object.");
+                ?? throw new InvalidOperationException("La raíz JSON de la suite de publicación sin conexión debe ser un objeto.");
 
             var diagnostics = ReleaseDiagnosticReportBuilder.Build(suiteRoot);
             var diagJsonPath = Path.Combine(outputDirectory, "rebuilt_release_diagnostics_" + stamp + ".json");

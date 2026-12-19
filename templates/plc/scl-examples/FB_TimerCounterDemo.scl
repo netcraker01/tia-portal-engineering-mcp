@@ -1,60 +1,61 @@
 ﻿// ============================================================================
-//  FB_TimerCounterDemo —— 边沿计数器示例功能块
+//  FB_TimerCounterDemo — bloque de ejemplo de contador por flancos
 //  ---------------------------------------------------------------------------
-//  功能：对计数脉冲 CountPulse 的上升沿进行计数，累计值达到预设值后置位完成标志，
-//        并输出运行标志、剩余计数与完成百分比，方便 HMI 直接显示进度。
-//  适用：S7-1200 / S7-1500（优化访问）。纯布尔/整型/实型逻辑，不依赖定时器。
-//  作者：TIA MCP 示例库     版本：0.3
+//  Función: cuenta los flancos ascendentes de CountPulse y activa la señal de
+//  finalización al alcanzar el valor preestablecido. Publica el estado de marcha,
+//  el recuento restante y el porcentaje completado para su visualización en HMI.
+//  Aplicación: S7-1200 / S7-1500 (acceso optimizado). Lógica booleana, entera y real sin temporizador.
+//  Autor: biblioteca de ejemplos TIA MCP     Versión: 0.3
 // ============================================================================
 FUNCTION_BLOCK "FB_TimerCounterDemo"
 { S7_Optimized_Access := 'TRUE' }
 VERSION : 0.3
    VAR_INPUT
-      Enable      : Bool;   // 使能：为 TRUE 时才接受计数脉冲
-      CountPulse  : Bool;   // 计数脉冲：每检测到一个上升沿，累计值 +1
-      Reset       : Bool;   // 复位：高电平有效，将累计值清零（优先级最高）
-      PresetCount : DInt;   // 预设计数值：累计值达到该值时置位 CounterDone
+      Enable      : Bool;   // Habilitación: solo acepta pulsos cuando es TRUE
+      CountPulse  : Bool;   // Pulso de recuento: cada flanco ascendente suma 1
+      Reset       : Bool;   // Restablecimiento activo a nivel alto; pone el acumulado a cero (máxima prioridad)
+      PresetCount : DInt;   // Valor preestablecido: al alcanzarlo se activa CounterDone
    END_VAR
 
    VAR_OUTPUT
-      Running        : Bool;   // 运行中：已使能且尚未完成
-      CounterDone    : Bool;   // 计数完成：累计值 >= 预设值
-      CountValue     : DInt;   // 当前累计计数值（每周期输出）
-      RemainingCount : DInt;   // 剩余计数 = 预设值 - 累计值（不小于 0）
-      DonePercent    : Real;   // 完成百分比 0.0~100.0，供 HMI 进度条显示
+      Running        : Bool;   // En marcha: habilitado y aún no completado
+      CounterDone    : Bool;   // Recuento completado: acumulado >= valor preestablecido
+      CountValue     : DInt;   // Recuento acumulado actual (salida en cada ciclo)
+      RemainingCount : DInt;   // Restante = valor preestablecido - acumulado (mínimo 0)
+      DonePercent    : Real;   // Porcentaje completado 0.0~100.0 para la barra de progreso HMI
    END_VAR
 
    VAR
-      LastCountPulse : Bool;   // 上一扫描周期的脉冲状态，用于上升沿检测
-      Accum          : DInt;   // 内部累计计数（静态保持，避免输出未初始化告警）
+      LastCountPulse : Bool;   // Estado del pulso en el ciclo anterior para detectar el flanco ascendente
+      Accum          : DInt;   // Acumulado interno persistente, para evitar avisos de salida sin inicializar
    END_VAR
 
 BEGIN
-   // --- 计数与复位逻辑 ----------------------------------------------------
+   // --- Lógica de recuento y restablecimiento -----------------------------
    IF Reset THEN
-      Accum := 0;                                        // 复位优先：清零累计值
+      Accum := 0;                                        // Prioridad al restablecimiento: borrar el acumulado
    ELSIF Enable AND CountPulse AND NOT LastCountPulse THEN
-      Accum := Accum + 1;                                // 仅在使能且脉冲上升沿时累加
+      Accum := Accum + 1;                                // Sumar solo con habilitación y flanco ascendente
    END_IF;
-   LastCountPulse := CountPulse;                         // 记录本周期脉冲，供下次沿检测
-   CountValue     := Accum;                              // 累计值每周期输出，保证已赋值
+   LastCountPulse := CountPulse;                         // Guardar el pulso para la siguiente detección de flanco
+   CountValue     := Accum;                              // Asignar el acumulado a la salida en cada ciclo
 
-   // --- 完成与运行状态 ----------------------------------------------------
+   // --- Estado de finalización y marcha -----------------------------------
    CounterDone := (PresetCount > 0) AND (Accum >= PresetCount);
    Running     := Enable AND NOT CounterDone;
 
-   // --- 剩余计数与完成百分比（供 HMI 显示） --------------------------------
+   // --- Recuento restante y porcentaje completado para HMI ----------------
    IF PresetCount > 0 THEN
       IF Accum < PresetCount THEN
          RemainingCount := PresetCount - Accum;
       ELSE
-         RemainingCount := 0;                            // 已超过预设值则剩余记 0
+         RemainingCount := 0;                            // Cero restante si se ha superado el valor preestablecido
       END_IF;
       DonePercent := LIMIT(MN := 0.0,
                            IN := DINT_TO_REAL(Accum) / DINT_TO_REAL(PresetCount) * 100.0,
                            MX := 100.0);
    ELSE
-      RemainingCount := 0;                               // 未设定预设值时不计算剩余
+      RemainingCount := 0;                               // No calcular el restante sin valor preestablecido
       DonePercent    := 0.0;
    END_IF;
 END_FUNCTION_BLOCK

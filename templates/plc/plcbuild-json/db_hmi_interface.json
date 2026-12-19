@@ -1,7 +1,7 @@
 {
   "kind": "globaldb",
   "tool": "PlcBuildAndImport",
-  "description": "HMI 接口 DB（标准访问、非优化），用于以绝对地址方式与 HMI 互连。字节偏移已对齐 S7 排布规则（Bool 紧凑、Int 字对齐、Real/DInt 双字对齐）。",
+  "description": "DB de interfaz HMI (acceso estándar, no optimizado) para conexión por direcciones absolutas. Los desplazamientos siguen las reglas S7: Bool compacto, Int alineado a palabra y Real/DInt a doble palabra.",
   "memoryLayout": "Standard",
   "absoluteLayout": {
     "dbNumber": 200,

@@ -40,7 +40,7 @@ namespace TiaMcpServer.ModelContextProtocol
     public class ObjectMember
     {
         public string? Name { get; set; }
-        public string? Kind { get; set; } // Property/Method
+        public string? Kind { get; set; } // Propiedad/Método
         public string? Type { get; set; }
         public string? Signature { get; set; }
     }

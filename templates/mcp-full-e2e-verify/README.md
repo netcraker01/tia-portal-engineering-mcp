@@ -1,21 +1,21 @@
-# MCP Full E2E Verify（验证素材）
+# MCP Full E2E Verify (material de verificación)
 
-本目录提供 **LAD / SCL / Tag** 等导入样例，用于在**已有工程**里验证 MCP 导入与编译链路，与 **`full_plc_hmi_project.json` 蓝图生成的主工程**相互独立。
+Este directorio proporciona ejemplos de importación de **LAD / SCL / Tag** para verificar la cadena de importación y compilación MCP en un **proyecto existente**. Es independiente del **proyecto principal generado por el plano `full_plc_hmi_project.json`**.
 
-## 与 skill cookbook 的关系
+## Relación con los recetarios de la skill
 
-| 位置 | 用途 |
+| Ubicación | Finalidad |
 |------|------|
-| `templates/mcp-full-e2e-verify/` | 打包验收：相对路径固定，便于脚本或文档引用 |
-| `tools/tiaportal-mcp/skill/lad-cookbook/`、`scl-cookbook/` | SKILL 文档中的同名示例源；内容应与验证块保持一致策略 |
+| `templates/mcp-full-e2e-verify/` | Validación del paquete: las rutas relativas son fijas para facilitar su uso en scripts o documentación. |
+| `tools/tiaportal-mcp/skill/lad-cookbook/`, `scl-cookbook/` | Fuentes de los ejemplos homónimos de la documentación SKILL; su contenido debe mantenerse coherente con los bloques de verificación. |
 
-导入 **`ImportBlock`** / **`ImportPlcExternalSource`** 时请使用 **绝对路径**。同一 FC/FB **勿重复导入同名**，否则报名称冲突（可先删外部源或块再导入）。
+Al importar con **`ImportBlock`** / **`ImportPlcExternalSource`**, utiliza **rutas absolutas**. **No importes dos veces un FC/FB con el mismo nombre**, pues se producirá un conflicto de nombres (puedes eliminar antes la fuente externa o el bloque).
 
-## 建议顺序（PLC）
+## Orden recomendado (PLC)
 
-1. Tag 表（若有 `import/*.xml`）  
-2. `plc/blocks/` 下 XML（按依赖：先 FC，含实例的再 FB）  
-3. `plc/scl/*.scl`：外部源导入后 **`GenerateBlocksFromExternalSource`**  
-4. **`CompileAndDiagnosePlc`**
+1. Tabla de tags (si existe `import/*.xml`).
+2. Archivos XML de `plc/blocks/`, según sus dependencias: primero FC y después FB con instancias.
+3. `plc/scl/*.scl`: importa la fuente externa y ejecuta **`GenerateBlocksFromExternalSource`**.
+4. **`CompileAndDiagnosePlc`**.
 
-详见根目录 **`tools/tiaportal-mcp/skill/SKILL.md`** §9–§11（LAD）、§10（SCL DSL）、§14（外部 SCL）。
+Consulta `tools/tiaportal-mcp/skill/SKILL.md` desde la raíz, §9–§11 (LAD), §10 (SCL DSL) y §14 (SCL externo).

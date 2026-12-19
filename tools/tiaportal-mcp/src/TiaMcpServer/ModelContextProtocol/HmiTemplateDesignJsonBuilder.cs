@@ -24,7 +24,7 @@ namespace TiaMcpServer.ModelContextProtocol
         public static JsonObject BuildApplyDesign(string templateFile, int fallbackWidth, int fallbackHeight)
         {
             var root = JsonNode.Parse(File.ReadAllText(templateFile, Encoding.UTF8)) as JsonObject
-                ?? throw new InvalidOperationException("HMI template JSON root must be an object: " + templateFile);
+                ?? throw new InvalidOperationException("La raíz JSON de la plantilla HMI debe ser un objeto: " + templateFile);
             return BuildApplyDesign(root, fallbackWidth, fallbackHeight);
         }
 
@@ -77,7 +77,7 @@ namespace TiaMcpServer.ModelContextProtocol
                         item["properties"] = executionProps;
                     }
 
-                    // 中文说明：执行 JSON 只写当前 Openness 验证过的样式路径，完整设计意图仍保留在模板文件中。
+                    // El JSON de ejecución solo escribe rutas de estilo verificadas con Openness; el diseño completo permanece en la plantilla.
                     if (source["FontSize"] is JsonNode fontSize)
                     {
                         item["font"] = new JsonObject { ["Size"] = fontSize.DeepClone() };

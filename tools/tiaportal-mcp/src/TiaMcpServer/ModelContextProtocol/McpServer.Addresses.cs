@@ -9,26 +9,29 @@ using TiaMcpServer.Siemens;
 namespace TiaMcpServer.ModelContextProtocol
 {
     /// <summary>
-    /// Partial: 硬件 I/O 起始地址的读写工具。
+    /// Partial: herramientas de lectura y escritura de las direcciones iniciales de E/S del hardware.
     ///
-    /// 这是**硬件组态**的写操作。改错地址不会编译报错，只会让程序读到别的模块的数据，
-    /// 所以写工具默认 dryRun=true。
+    /// Es una operación de escritura sobre la **configuración de hardware**. Una dirección errónea no
+    /// produce error de compilación; simplemente hace que el programa lea datos de otro módulo,
+    /// por lo que la herramienta de escritura usa dryRun=true por defecto.
     ///
-    /// 本线的 ResponseMessage 只有 Message + Meta，**没有三态 Outcome 契约**：
-    /// 失败一律抛 McpException（与 McpServer.Blocks.cs 同形），成功才正常返回 ResponseMessage。
-    /// 唯一的例外是「写了但读不回来」——那既不是成功也不是失败，见下面 verified=false 的注释。
+    /// El ResponseMessage de esta línea solo tiene Message + Meta y **no tiene el contrato de tres
+    /// estados Outcome**: los fallos siempre lanzan McpException (con la misma forma que en McpServer.Blocks.cs)
+    /// y solo el éxito devuelve normalmente un ResponseMessage.
+    /// La única excepción es «se escribió pero no se puede volver a leer»: no es ni éxito ni fallo;
+    /// véase el comentario sobre verified=false más abajo.
     /// </summary>
     public static partial class McpServer
     {
         #region io addresses
 
         [McpServerTool(Name = "GetDeviceItemIoAddresses"), Description(
-            "[L2][Hardware] READ-ONLY. List the I/O addresses of one device item (signal module, signal board, "
-            + "built-in CPU I/O). Returns each address as ioType + startAddress + length in ENGINE RAW VALUES "
-            + "(startAddress is the byte offset: %I2.0 is startAddress 2). Use this to confirm an address before "
-            + "and after changing it. Device item path looks like 'PLC_1/DI 8x24VDC_1' — get it from GetDeviceItemTree.")]
+            "[L2][Hardware] SOLO LECTURA. Lista las direcciones de E/S de un elemento de dispositivo (módulo de señales, placa de señales, "
+            + "E/S integradas de la CPU). Devuelve cada dirección como ioType + startAddress + length en VALORES CRUDOS DEL MOTOR "
+            + "(startAddress es el desplazamiento en bytes: %I2.0 es startAddress 2). Úsala para confirmar una dirección antes "
+            + "y después de cambiarla. La ruta del elemento de dispositivo tiene el aspecto 'PLC_1/DI 8x24VDC_1'; se obtiene con GetDeviceItemTree.")]
         public static ResponseMessage GetDeviceItemIoAddresses(
-            [Description("deviceItemPath: path in the project structure to the device item")] string deviceItemPath)
+            [Description("deviceItemPath: ruta en la estructura del proyecto hasta el elemento de dispositivo")] string deviceItemPath)
         {
             try
             {
@@ -36,10 +39,11 @@ namespace TiaMcpServer.ModelContextProtocol
 
                 if (addresses == null)
                 {
-                    // 「没连上」和「设备项不存在」都会返回 null，但对调用方是两件事，分开问一句更有用。
+                    // «No conectado» y «el elemento de dispositivo no existe» devuelven ambos null, pero para
+                    // quien llama son dos situaciones distintas; plantear las dos posibilidades por separado es más útil.
                     throw new McpException(
-                        $"读不到 '{deviceItemPath}' 的地址：要么没有连接项目（先 Connect / AttachToOpenProject），"
-                        + "要么这个设备项路径不存在（用 GetDeviceItemTree 确认每一段）。",
+                        $"No se pueden leer las direcciones de '{deviceItemPath}': o no hay un proyecto conectado (primero Connect / AttachToOpenProject), "
+                        + "o la ruta de este elemento de dispositivo no existe (confirma cada segmento con GetDeviceItemTree).",
                         null, McpErrorCode.InvalidParams);
                 }
 
@@ -54,24 +58,26 @@ namespace TiaMcpServer.ModelContextProtocol
                     });
                 }
 
-                // addresses==null（没连上/路径不存在）上面已经抛掉了；走到这里拿到的是真清单，
-                // 空清单就是"这个设备项确实不占 I/O"。
-                // 空清单时别只说「没有」。地址在分布式 IO（ET200 系列）和机架式站上
-                // 常常挂在**子项**而不是模块对象本身，只回一句「没有任何 I/O 地址」
-                // 会让人以为是工具读不到，转头去查一个没问题的组态。
+                // El caso addresses==null (sin conexión / la ruta no existe) ya se ha descartado arriba con una excepción;
+                // si se llega aquí, se tiene una lista real, y una lista vacía significa que «este elemento de
+                // dispositivo realmente no ocupa E/S».
+                // Con una lista vacía, no basta con decir «no hay». En la periferia descentralizada (serie ET200) y en
+                // estaciones con bastidor, las direcciones suelen colgar de **subelementos** y no del propio
+                // objeto módulo; responder solo «no hay ninguna dirección de E/S» haría pensar que la herramienta
+                // no puede leerlas, y se acabaría revisando una configuración que no tiene ningún problema.
                 var childHints = addresses.Count == 0
                     ? Portal.DescribeChildItemsWithAddresses(deviceItemPath)
                     : new System.Collections.Generic.List<string>();
 
                 var msg = addresses.Count > 0
-                    ? $"设备项 '{deviceItemPath}' 上有 {addresses.Count} 条 I/O 地址。"
+                    ? $"El elemento de dispositivo '{deviceItemPath}' tiene {addresses.Count} direcciones de E/S."
                     : childHints.Count > 0
-                        ? $"设备项 '{deviceItemPath}' **本级**没有 I/O 地址，但它的子项有 —— "
-                          + $"地址挂在子项上（分布式 IO 常见）。改用这些路径：{string.Join("；", childHints)}"
-                        : $"设备项 '{deviceItemPath}' 上没有任何 I/O 地址，它的直接子项也没有。"
-                          + "常见于它是机架/电源/接口这类本来就不占 I/O 的对象；"
-                          + "若你确信它应该有（例如分布式 IO 模块），用 GetDeviceItemTree 看一眼层级，"
-                          + "地址可能挂在更深的一层。";
+                        ? $"El elemento de dispositivo '{deviceItemPath}' **no** tiene direcciones de E/S en su propio nivel, pero sus subelementos sí: "
+                          + $"las direcciones cuelgan de los subelementos (frecuente en periferia descentralizada). Usa estas rutas: {string.Join("; ", childHints)}"
+                        : $"El elemento de dispositivo '{deviceItemPath}' no tiene ninguna dirección de E/S, y sus subelementos directos tampoco. "
+                          + "Es habitual cuando se trata de un bastidor, una fuente de alimentación o una interfaz, objetos que por naturaleza no ocupan E/S; "
+                          + "si estás seguro de que debería tenerlas (por ejemplo, un módulo de periferia descentralizada), revisa la jerarquía con GetDeviceItemTree: "
+                          + "las direcciones pueden estar en un nivel más profundo.";
 
                 return new ResponseMessage
                 {
@@ -84,7 +90,7 @@ namespace TiaMcpServer.ModelContextProtocol
                         ["addresses"] = arr,
                         ["childItemsWithAddresses"] = new JsonArray(
                             childHints.Select(h => (JsonNode)JsonValue.Create(h)!).ToArray()),
-                        ["note"] = "startAddress/length 是引擎原值，未做任何换算。startAddress 为字节偏移。"
+                        ["note"] = "startAddress/length son valores originales del motor, sin ninguna conversión. startAddress es un desplazamiento en bytes."
                     }
                 };
             }
@@ -97,39 +103,41 @@ namespace TiaMcpServer.ModelContextProtocol
         }
 
         [McpServerTool(Name = "SetDeviceItemIoAddress"), Description(
-            "[L2][Hardware][Destructive] Preview or change the I/O START ADDRESS of one device item "
-            + "(e.g. move a DI module to start at %I2.0 by passing startAddress=2). Defaults to dryRun=true. "
-            + "startAddress is the ENGINE RAW byte offset, not '2.0'. It writes hardware configuration, so a wrong "
-            + "value does NOT fail compilation — the program silently reads a different module. Read back with "
-            + "GetDeviceItemIoAddresses, then CompileSoftware and SaveProject. Overlapping address ranges are "
-            + "rejected by TIA and reported back with the reason.")]
+            "[L2][Hardware][Destructive] Previsualiza o cambia la DIRECCIÓN INICIAL de E/S de un elemento de dispositivo "
+            + "(p. ej., mover un módulo DI para que empiece en %I2.0 pasando startAddress=2). Por defecto dryRun=true. "
+            + "startAddress es el desplazamiento en bytes CRUDO DEL MOTOR, no '2.0'. Escribe la configuración de hardware, así que un valor "
+            + "erróneo NO provoca un fallo de compilación: el programa leerá en silencio un módulo distinto. Vuelve a leer con "
+            + "GetDeviceItemIoAddresses, y después CompileSoftware y SaveProject. TIA rechaza los rangos de direcciones solapados "
+            + "y notifica el motivo.")]
         public static ResponseMessage SetDeviceItemIoAddress(
-            [Description("deviceItemPath: path in the project structure to the device item, e.g. 'PLC_1/DI 8x24VDC_1'")] string deviceItemPath,
-            [Description("ioType: Input, Output, Diagnosis or Substitute")] string ioType,
-            [Description("startAddress: new start address as engine raw byte offset (%I2.0 -> 2)")] int startAddress,
-            [Description("dryRun: true (default) only previews the change; set false to actually write it")] bool dryRun = true)
+            [Description("deviceItemPath: ruta en la estructura del proyecto hasta el elemento de dispositivo, p. ej. 'PLC_1/DI 8x24VDC_1'")] string deviceItemPath,
+            [Description("ioType: Input, Output, Diagnosis o Substitute")] string ioType,
+            [Description("startAddress: nueva dirección inicial como desplazamiento en bytes crudo del motor (%I2.0 -> 2)")] int startAddress,
+            [Description("dryRun: true (por defecto) solo previsualiza el cambio; false lo escribe realmente")] bool dryRun = true)
         {
             try
             {
-                // 参数自身的合法性在分支之前判。放进 dryRun=false 那一路的后果是：
-                // 预演对负数一律报「可以改」，等到真写时才失败 —— 预演就成了误导。
+                // La validez del propio parámetro se comprueba antes de bifurcar. Si se dejara en la rama
+                // dryRun=false, la simulación diría «se puede cambiar» ante cualquier número negativo y
+                // fallaría solo al escribir de verdad, de modo que la simulación sería engañosa.
                 if (startAddress < 0)
                 {
                     throw new McpException(
-                        $"startAddress 不能为负数（收到 {startAddress}）。它是引擎原值字节偏移，"
-                        + "%I2.0 对应 startAddress=2，不要写成 \"2.0\"。",
+                        $"startAddress no puede ser negativo (se recibió {startAddress}). Es el desplazamiento en bytes crudo del motor: "
+                        + "%I2.0 corresponde a startAddress=2; no lo escribas como \"2.0\".",
                         null, McpErrorCode.InvalidParams);
                 }
 
                 if (dryRun)
                 {
-                    // 预览也必须走真实定位，否则「预览通过、实写失败」毫无意义。
+                    // La previsualización también debe localizar el elemento de verdad; de lo contrario,
+                    // «la previsualización pasa pero la escritura real falla» no tendría ningún sentido.
                     var current = Portal.GetDeviceItemAddresses(deviceItemPath);
                     if (current == null)
                     {
                         throw new McpException(
-                            $"读不到 '{deviceItemPath}' 的地址：要么没有连接项目（先 Connect / AttachToOpenProject），"
-                            + "要么这个设备项路径不存在（用 GetDeviceItemTree 确认每一段）。",
+                            $"No se pueden leer las direcciones de '{deviceItemPath}': o no hay un proyecto conectado (primero Connect / AttachToOpenProject), "
+                            + "o la ruta de este elemento de dispositivo no existe (confirma cada segmento con GetDeviceItemTree).",
                             null, McpErrorCode.InvalidParams);
                     }
 
@@ -138,22 +146,23 @@ namespace TiaMcpServer.ModelContextProtocol
 
                     if (match == null)
                     {
-                        // 本线没有 Outcome=Failure 这一档，「预演结论是改不了」只能抛 ——
-                        // 返回一条正常的 ResponseMessage 会被调用方读成"预检通过"。
+                        // En esta línea no existe el nivel Outcome=Failure, así que la conclusión «la simulación
+                        // dice que no se puede cambiar» solo puede expresarse lanzando una excepción:
+                        // devolver un ResponseMessage normal lo leería quien llama como «comprobación previa superada».
                         var have = current.Count == 0
-                            ? "（一条都没有）"
+                            ? "(ninguna)"
                             : string.Join(" / ", current.Select(x => x.IoType).Distinct());
                         throw new McpException(
-                            $"[dryRun] 改不了：'{deviceItemPath}' 上没有 {ioType} 类型的地址；实际有的是 {have}。",
+                            $"[dryRun] No se puede cambiar: '{deviceItemPath}' no tiene direcciones de tipo {ioType}; las que tiene son {have}.",
                             null, McpErrorCode.InvalidParams);
                     }
 
                     var preview = match.StartAddress == startAddress
-                        ? $"[dryRun] 无需修改：{ioType} 起始地址本来就是 {startAddress}。"
-                        : $"[dryRun] 将把 '{deviceItemPath}' 的 {ioType} 起始地址从 "
-                          + $"{match.StartAddress} 改为 {startAddress}（length={match.Length} 不变）。"
-                          + "确认无误后用 dryRun=false 实际写入。"
-                          + "注意：地址是否与其它模块重叠，只有真正写入时 TIA 才会判定。";
+                        ? $"[dryRun] No hace falta modificar: la dirección inicial de {ioType} ya es {startAddress}."
+                        : $"[dryRun] Se cambiará la dirección inicial de {ioType} de '{deviceItemPath}' de "
+                          + $"{match.StartAddress} a {startAddress} (length={match.Length} no cambia). "
+                          + "Cuando todo sea correcto, usa dryRun=false para escribirla realmente. "
+                          + "Atención: si la dirección se solapa con otros módulos, TIA solo lo determina al escribir de verdad.";
 
                     return new ResponseMessage
                     {
@@ -161,8 +170,10 @@ namespace TiaMcpServer.ModelContextProtocol
                         Meta = new JsonObject
                         {
                             ["timestamp"] = DateTime.Now,
-                            // dryRun 走到这里说明本次预演该验的都验到了（地址重不重叠只有真写时
-                            // TIA 才判，这一点 Message 里已写明）。改不了的情形上面已经抛掉。
+                            // Si dryRun llega hasta aquí, se ha verificado en esta simulación todo lo que
+                            // correspondía (TIA solo determina si las direcciones se solapan al escribir de verdad,
+                            // algo que el Message ya indica). Los casos en que no se puede cambiar ya se han
+                            // descartado arriba con una excepción.
                             ["dryRun"] = true,
                             ["feasible"] = true,
                             ["deviceItemPath"] = deviceItemPath,
@@ -179,8 +190,9 @@ namespace TiaMcpServer.ModelContextProtocol
 
                 if (!ok)
                 {
-                    // 地址越界/重叠/模块锁定/路径不存在，Portal 已经把**具体哪一步不成立**写进 message，
-                    // 原样抛出去；绝不返回一条看起来像成功的 ResponseMessage。
+                    // Dirección fuera de rango / solapada / módulo bloqueado / la ruta no existe: Portal ya ha
+                    // escrito en message **qué paso concreto no se cumple**; se relanza tal cual y nunca se
+                    // devuelve un ResponseMessage que parezca un éxito.
                     throw new McpException(
                         $"SetDeviceItemIoAddress failed for '{deviceItemPath}' ({ioType} -> {startAddress}): {message}",
                         null, McpErrorCode.InvalidParams);
@@ -196,9 +208,10 @@ namespace TiaMcpServer.ModelContextProtocol
                     ["beforeStartAddress"] = before?.StartAddress,
                     ["afterStartAddress"] = after?.StartAddress,
                     ["length"] = after?.Length ?? before?.Length,
-                    // after 是写后读回的那一份，它才是"地址真的改了"的证据。
-                    // ok=true 却读不回 after 时，改没改成答不上来 —— 这既不是成功也不是失败，
-                    // 本线没有 Unknown 这一档，所以用 verified=false + Message 里的「未验证」如实说。
+                    // after es lo que se vuelve a leer tras escribir, y es la prueba de que «la dirección
+                    // realmente cambió». Si ok=true pero no se puede volver a leer after, no se puede responder
+                    // si se cambió o no: no es ni éxito ni fallo. Esta línea no tiene el nivel Unknown, así que
+                    // se dice con honestidad mediante verified=false + «no verificado» en el Message.
                     ["verified"] = after != null
                 };
 
@@ -206,9 +219,9 @@ namespace TiaMcpServer.ModelContextProtocol
                 {
                     meta["nextActions"] = new JsonArray
                     {
-                        "CompileSoftware —— 硬件改动必须编译过才算数",
-                        "SaveProject —— 编译 0 错之后再存盘",
-                        "GetDeviceItemIoAddresses —— 独立读回一次做最终确认"
+                        "CompileSoftware: un cambio de hardware solo cuenta si se ha compilado",
+                        "SaveProject: guarda después de compilar con 0 errores",
+                        "GetDeviceItemIoAddresses: una lectura independiente para la confirmación final"
                     };
                 }
 
@@ -216,9 +229,9 @@ namespace TiaMcpServer.ModelContextProtocol
                 {
                     Message = after != null
                         ? message
-                        : $"⚠ 未验证：{message} —— 写入调用没有报错，但读不回修改后的地址，"
-                          + "所以**无法确认**地址是否真的变了。请用 GetDeviceItemIoAddresses 或 TIA 界面自行核对，"
-                          + "在核对之前不要把它当成已完成。",
+                        : $"⚠ No verificado: {message} — la llamada de escritura no devolvió error, pero no se puede volver a leer la dirección modificada, "
+                          + "así que **no se puede confirmar** que la dirección haya cambiado de verdad. Compruébalo con GetDeviceItemIoAddresses o en la interfaz de TIA; "
+                          + "hasta entonces, no lo des por terminado.",
                     Meta = meta
                 };
             }

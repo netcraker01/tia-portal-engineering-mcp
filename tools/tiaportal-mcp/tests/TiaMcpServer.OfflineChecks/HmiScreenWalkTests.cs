@@ -4,9 +4,9 @@ using TiaMcpServer.ModelContextProtocol;
 namespace TiaMcpServer.OfflineChecks
 {
     /// <summary>
-    /// HmiScreenWalk 递归遍历 HMI 画面树（含嵌套画面组）。真正的回归点是：
-    /// 以前只读根级 Screens，**组里的画面会被判"查不到"** —— 而这正是 PR #41 修的那类静默错误。
-    /// 纯反射，所以能用假对象图喂它，不需要装 TIA。
+    /// HmiScreenWalk recorre recursivamente el árbol de pantallas HMI, incluidos los grupos anidados.
+    /// Antes solo se leía Screens en la raíz y no se encontraban las pantallas de los grupos.
+    /// La regresión corregida en PR #41 se prueba con objetos simulados, sin instalar TIA.
     /// </summary>
     internal static class HmiScreenWalkTests
     {
@@ -19,7 +19,7 @@ namespace TiaMcpServer.OfflineChecks
             public List<Group> Folders { get; } = new List<Group>();
         }
 
-        // Classic HmiTarget: root.ScreenFolder 是"单个"文件夹对象，不是集合。
+        // En Classic HmiTarget, root.ScreenFolder es una carpeta individual, no una colección.
         private sealed class ClassicRoot
         {
             public Group ScreenFolder { get; set; } = new Group();
@@ -27,7 +27,7 @@ namespace TiaMcpServer.OfflineChecks
 
         public static void Run()
         {
-            // ---- Unified 形状：root.Screens + 嵌套 ScreenGroups ----
+            // ---- Estructura Unified: root.Screens y ScreenGroups anidados ----
             var nested = new Group();
             nested.Screens.Add(new Screen { Name = "Nested1" });
             var root = new Group();
@@ -35,14 +35,14 @@ namespace TiaMcpServer.OfflineChecks
             root.ScreenGroups.Add(nested);
 
             var names = string.Join(",", HmiScreenWalk.ListNames(root));
-            T.Contains("root screen listed", names, "Main");
-            T.Contains("nested (ScreenGroups) screen listed", names, "Nested1");
+            T.Contains("pantalla raíz incluida", names, "Main");
+            T.Contains("pantalla anidada (ScreenGroups) incluida", names, "Nested1");
 
-            // 找到嵌套里的画面（大小写不敏感）
-            T.Check("finds nested screen case-insensitively",
+            // Buscar una pantalla anidada sin distinguir mayúsculas de minúsculas.
+            T.Check("encuentra la pantalla anidada sin distinguir mayúsculas",
                     HmiScreenWalk.FindByName(root, "nested1") != null);
 
-            // ---- Classic 形状：root.ScreenFolder（单个）+ 它的 Folders ----
+            // ---- Estructura Classic: root.ScreenFolder individual y sus Folders ----
             var sub = new Group();
             sub.Screens.Add(new Screen { Name = "Deep" });
             var classic = new ClassicRoot();
@@ -50,13 +50,13 @@ namespace TiaMcpServer.OfflineChecks
             classic.ScreenFolder.Folders.Add(sub);
 
             var cnames = string.Join(",", HmiScreenWalk.ListNames(classic));
-            T.Contains("classic root screen listed", cnames, "ClassicRoot");
-            T.Contains("classic nested (Folders) screen listed", cnames, "Deep");
+            T.Contains("pantalla raíz Classic incluida", cnames, "ClassicRoot");
+            T.Contains("pantalla anidada Classic (Folders) incluida", cnames, "Deep");
 
-            // ---- 边界：null / 不存在的名字，都不能抛、不能瞎给一个 ----
-            T.Eq("null root -> 0 names", 0, HmiScreenWalk.ListNames(null).Count);
-            T.Check("null root -> FindByName null", HmiScreenWalk.FindByName(null, "x") == null);
-            T.Check("absent name -> null", HmiScreenWalk.FindByName(root, "does-not-exist") == null);
+            // ---- Una raíz nula o un nombre inexistente no deben producir excepciones ni resultados falsos ----
+            T.Eq("raíz nula -> 0 nombres", 0, HmiScreenWalk.ListNames(null).Count);
+            T.Check("raíz nula -> FindByName devuelve null", HmiScreenWalk.FindByName(null, "x") == null);
+            T.Check("nombre inexistente -> null", HmiScreenWalk.FindByName(root, "does-not-exist") == null);
         }
     }
 }

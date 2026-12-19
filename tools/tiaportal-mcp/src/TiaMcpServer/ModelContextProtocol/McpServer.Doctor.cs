@@ -10,32 +10,32 @@ using TiaMcpServer.Siemens;
 
 namespace TiaMcpServer.ModelContextProtocol
 {
-    // Doctor: one-call environment diagnosis for non-experts / fresh machines.
-    // Ported from the pre-split repo where it shipped alongside the lite profile;
-    // SKILL.md documents it, so the tool must exist in every released build.
+    // Doctor: diagnóstico del entorno en una sola llamada para personas sin experiencia o equipos nuevos.
+    // Portado del repositorio anterior a la división, donde se distribuía junto con el perfil lite;
+    // SKILL.md lo documenta, por lo que la herramienta debe existir en todas las compilaciones publicadas.
     public static partial class McpServer
     {
-        [McpServerTool(Name = "Doctor"), Description("[L0][Diagnostics] One-call environment doctor for non-experts. Checks TIA install, Openness group membership, and connection/project state, and returns a plain-language diagnosis with the exact fix per problem. When fix=true (default) it ENSURES Openness group membership (adds the current user; may prompt a Windows UAC dialog). Read-only apart from that one fix. Call this first when setup is failing or you are unsure the environment is ready.")]
+        [McpServerTool(Name = "Doctor"), Description("[L0][Diagnostics] Doctor de entorno en una sola llamada para personas sin experiencia. Comprueba la instalación de TIA, la pertenencia al grupo Openness y el estado de conexión/proyecto, y devuelve un diagnóstico en lenguaje sencillo con la solución exacta para cada problema. Con fix=true (predeterminado) ASEGURA la pertenencia al grupo Openness (agrega al usuario actual; puede mostrar un cuadro UAC de Windows). Es de solo lectura salvo esa corrección. Llámelo primero cuando falle la configuración o no esté seguro de que el entorno esté listo.")]
         public static async Task<ResponseDoctor> Doctor(
-            [Description("fix: when true (default), ensure Openness group membership (adds user, may prompt UAC). false = read-only diagnosis, no prompt.")] bool fix = true)
+            [Description("fix: si es true (predeterminado), asegura la pertenencia al grupo Openness (agrega al usuario y puede mostrar UAC). false = diagnóstico de solo lectura, sin aviso.")] bool fix = true)
         {
             try
             {
                 var checks = new List<DoctorCheck>();
 
-                // 1) TIA installation
+                // 1) Instalación de TIA
                 int? inUse = Engineering.TiaMajorVersion == 0 ? (int?)null : Engineering.TiaMajorVersion;
                 int? detected = Engineering.DetectTiaMajorVersion();
                 bool tiaOk = inUse != null || detected != null;
                 checks.Add(new DoctorCheck
                 {
-                    Name = "TIA Portal installation",
+                    Name = "Instalación de TIA Portal",
                     Ok = tiaOk,
-                    Detail = tiaOk ? $"detected V{(inUse ?? detected)}" : "no TIA Portal detected",
-                    Fix = tiaOk ? null : "Install TIA Portal V18+ with the Openness option, then set the user environment variable TiaPortalLocation to the install path (e.g. C:\\Program Files\\Siemens\\Automation\\Portal V21)."
+                    Detail = tiaOk ? $"detectado V{(inUse ?? detected)}" : "no se detectó TIA Portal",
+                    Fix = tiaOk ? null : "Instale TIA Portal V18+ con la opción Openness y después defina la variable de entorno de usuario TiaPortalLocation con la ruta de instalación (p. ej., C:\\Program Files\\Siemens\\Automation\\Portal V21)."
                 });
 
-                // 2) Openness group membership (+ optional auto-fix)
+                // 2) Pertenencia al grupo Openness (+ corrección automática opcional)
                 bool groupOk;
                 if (fix)
                 {
@@ -49,27 +49,27 @@ namespace TiaMcpServer.ModelContextProtocol
                 }
                 checks.Add(new DoctorCheck
                 {
-                    Name = "Openness user group",
+                    Name = "Grupo de usuarios Openness",
                     Ok = groupOk,
-                    Detail = groupOk ? "current user is in 'Siemens TIA Openness' group" : "current user NOT in 'Siemens TIA Openness' group",
-                    Fix = groupOk ? null : "Run Doctor with fix=true (prompts UAC to add you), or manually add your Windows user to the 'Siemens TIA Openness' local group and sign out/in. Admin rights required."
+                    Detail = groupOk ? "el usuario actual está en el grupo 'Siemens TIA Openness'" : "el usuario actual NO está en el grupo 'Siemens TIA Openness'",
+                    Fix = groupOk ? null : "Ejecute Doctor con fix=true (muestra UAC para agregarlo) o agregue manualmente su usuario de Windows al grupo local 'Siemens TIA Openness' y cierre e inicie sesión. Se requieren derechos de administrador."
                 });
 
-                // 3) Connection + project state
+                // 3) Estado de conexión y proyecto
                 bool connected = false; string? projectName = null;
                 try { var st = Portal.GetState(); connected = st?.IsConnected ?? false; projectName = st?.Project; }
                 catch { }
                 bool hasProject = !string.IsNullOrWhiteSpace(projectName) && projectName != "-";
                 checks.Add(new DoctorCheck
                 {
-                    Name = "TIA connection / project",
+                    Name = "Conexión / proyecto de TIA",
                     Ok = connected,
-                    Detail = connected ? (hasProject ? $"connected, project '{projectName}' open" : "connected, no project bound") : "not connected",
-                    Fix = connected ? (hasProject ? null : "Call AttachToOpenProject (if a project is open in TIA UI) or OpenProject/CreateProject.") : "Call Connect (first call may pop an Openness authorization dialog in TIA — click Yes)."
+                    Detail = connected ? (hasProject ? $"conectado, proyecto '{projectName}' abierto" : "conectado, sin proyecto asociado") : "no conectado",
+                    Fix = connected ? (hasProject ? null : "Llame a AttachToOpenProject (si hay un proyecto abierto en la interfaz de TIA) o a OpenProject/CreateProject.") : "Llame a Connect (la primera llamada puede mostrar en TIA un cuadro de autorización de Openness: haga clic en Sí)."
                 });
 
                 string next;
-                if (!tiaOk) next = "(install TIA Portal)";
+                if (!tiaOk) next = "(instalar TIA Portal)";
                 else if (!groupOk) next = "EnsureOpennessUserGroup";
                 else if (!connected) next = "Connect";
                 else if (!hasProject) next = "AttachToOpenProject";
@@ -78,10 +78,10 @@ namespace TiaMcpServer.ModelContextProtocol
                 bool ready = tiaOk && groupOk;
                 var failed = checks.Where(c => !c.Ok).Select(c => c.Name).ToList();
                 string summary = ready && connected && hasProject
-                    ? "Environment healthy — project open, ready to work."
+                    ? "Entorno correcto: proyecto abierto y listo para trabajar."
                     : ready
-                        ? "Environment OK — connect/open a project next."
-                        : $"Not ready. Fix: {string.Join("; ", failed)}.";
+                        ? "Entorno correcto: a continuación conecte o abra un proyecto."
+                        : $"No está listo. Corrección: {string.Join("; ", failed)}.";
 
                 return new ResponseDoctor
                 {

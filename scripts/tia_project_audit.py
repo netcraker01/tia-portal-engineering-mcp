@@ -1,12 +1,13 @@
 ﻿#!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""TIA 工程体检（只读）v0.2 —— 采集 + 分析 + 出报告。
+"""Auditoría de proyectos TIA (solo lectura) v0.2: recopilación, análisis e informe.
 
-端到端（自己起引擎，要求没有别的 TiaMcpServer 在跑）：
-    python tia_project_audit.py --collect --project "<apXX>" --software <PLC名> --out report.md
-离线（只吃已采集 JSON，可进 CI）：
+De extremo a extremo (inicia el motor; no debe haber otro TiaMcpServer en ejecución):
+    python tia_project_audit.py --collect --project "<apXX>" --software <nombre_PLC> --out report.md
+Sin conexión (utiliza JSON recopilados previamente; apto para CI):
     python tia_project_audit.py --skeleton s.json --hierarchy h.json --out report.md
-分级：P1 误用/返工 · P2 可维护性 · INFO 事实。每条给 证据/影响/建议；报告末列"未覆盖"。
+Niveles: P1 uso incorrecto o retrabajo · P2 mantenibilidad · INFO hechos.
+Cada hallazgo incluye pruebas, impacto y recomendaciones; el informe indica lo no cubierto.
 """
 import argparse, json, os, re, subprocess, sys, time
 from collections import Counter
@@ -61,7 +62,7 @@ class McpClient:
     @staticmethod
     def payload(resp):
         if "result" not in resp:
-            raise RuntimeError("工具调用失败：" + json.dumps(resp.get("error", resp), ensure_ascii=False)[:400])
+            raise RuntimeError("Error al llamar a la herramienta: " + json.dumps(resp.get("error", resp), ensure_ascii=False)[:400])
         c = resp["result"].get("content") or []
         if not c:
             return {}
@@ -84,7 +85,7 @@ class McpClient:
 
 
 def collect(engine, project, software):
-    """采集。任何一步失败都必须抛错——绝不能在空数据上出一份'全绿'报告。"""
+    """Recopila datos y falla ante cualquier error para no informar de éxito con datos vacíos."""
     name = os.path.splitext(os.path.basename(project))[0]
     c = McpClient(engine)
     try:
@@ -92,9 +93,9 @@ def collect(engine, project, software):
         if "result" not in att:
             op = c.call("OpenProject", {"path": project}, 300)
             if "result" not in op:
-                raise RuntimeError("打开工程失败："
+                raise RuntimeError("Error al abrir el proyecto: "
                                    + json.dumps(op.get("error", op), ensure_ascii=False)[:500]
-                                   + " ｜ Attach 也失败："
+                                   + " | También falló Attach: "
                                    + json.dumps(att.get("error", att), ensure_ascii=False)[:300])
 
         sk = c.payload(c.call("GetProjectSkeleton", {"softwarePath": software}, 180))
@@ -102,14 +103,14 @@ def collect(engine, project, software):
         if not meta.get("blockCount"):
             reason = meta.get("unresolvedReason") or meta.get("diag_unresolvedReason")
             if meta.get("success") is False and reason:
-                raise RuntimeError(f"工程未解析，拒绝出报告（software='{software}'）：{reason}"
-                                   f"原始返回：{json.dumps(sk, ensure_ascii=False)[:500]}")
-            raise RuntimeError(f"采集到 0 个块，拒绝出报告（software='{software}'）。"
-                               f"原始返回：{json.dumps(sk, ensure_ascii=False)[:500]}")
+                raise RuntimeError(f"No se resolvió el proyecto; se rechaza el informe (software='{software}'): {reason}"
+                                   f"Respuesta original: {json.dumps(sk, ensure_ascii=False)[:500]}")
+            raise RuntimeError(f"Se recopilaron 0 bloques; se rechaza el informe (software='{software}'). "
+                               f"Respuesta original: {json.dumps(sk, ensure_ascii=False)[:500]}")
 
         hi = c.payload(c.call("GetBlocksWithHierarchy", {"softwarePath": software}, 300))
         if not (hi or {}).get("root"):
-            raise RuntimeError("块层级为空，拒绝出报告（skeleton 说有块，hierarchy 却是空，说明 softwarePath 或工程状态不对）")
+            raise RuntimeError("La jerarquía de bloques está vacía; se rechaza el informe (skeleton contiene bloques, pero hierarchy está vacío: comprueba softwarePath y el estado del proyecto)")
         return sk, hi
     finally:
         c.close()
@@ -149,10 +150,11 @@ KIND_RE = re.compile(r"<SW\.Blocks\.(FB|FC|OB|GlobalDB|InstanceDB)\b")
 
 
 def scan_block_dir(root_dir):
-    """扫描 ExportBlocks 产出的 SimaticML 目录，得到每块的类型与被调用关系。
+    """Analiza el directorio SimaticML de ExportBlocks y obtiene tipos y llamadas.
 
-    只读文件，不连 TIA、不改 XML。返回 {块名: {"kind": ..., "callees": set()}}。
-    调用引用形如 <CallInfo UId="29" BlockType="FB" Name="UN_01_PackML_ModuleSum">。
+    Solo lee archivos, sin conectar con TIA ni modificar XML.
+    Devuelve {nombre_del_bloque: {"kind": ..., "callees": set()}}.
+    Ejemplo de referencia: <CallInfo UId="29" BlockType="FB" Name="UN_01_PackML_ModuleSum">.
     """
     out = {}
     for name in sorted(os.listdir(root_dir)):
@@ -163,7 +165,7 @@ def scan_block_dir(root_dir):
             with open(path, "r", encoding="utf-8", errors="replace") as fh:
                 raw = fh.read()
         except Exception as ex:
-            # 不静默：读不了的文件要能被上层看见，否则"扫到 0 块"会被误当成"没有孤儿"
+            # Comunicar los errores de lectura para no confundir cero bloques analizados con ausencia de huérfanos.
             out[os.path.splitext(name)[0]] = {"kind": "?", "callees": set(), "error": str(ex)}
             continue
         kind_m = KIND_RE.search(raw)
@@ -186,17 +188,17 @@ def audit(sk, hi, block_index=None, naming=False):
         I.append({"rule": rule, "severity": sev, "evidence": ev, "impact": imp, "advice": adv})
 
     if loose:
-        add("R1 根目录散块", "P2", f"根目录下直接放着 {len(loose)} 个块：{', '.join(loose[:10])}",
-            "散块不进入任何设备/任务分组，按设备找人时会被漏看。",
-            "用 MoveBlocksToGroup 归入对应组（如 VersionRecord → 50_Data）。")
+        add("R1 Bloques sueltos en la raíz", "P2", f"Hay {len(loose)} bloques directamente en la raíz: {', '.join(loose[:10])}",
+            "Los bloques sueltos no pertenecen a grupos de dispositivos o tareas y pueden pasar desapercibidos.",
+            "Usa MoveBlocksToGroup para asignarlos al grupo correspondiente (por ejemplo, VersionRecord → 50_Data).")
 
     for a, b in (("FB", "FC"), ("FB", "DB"), ("FC", "DB")):
         hit = sorted(set(nums[a]) & set(nums[b]))
         if hit:
-            add(f"R2 跨类型同号 {a}/{b}", "INFO",
-                f"{a} 与 {b} 有 {len(hit)} 个相同编号：{', '.join(map(str, hit[:12]))}" + (" …" if len(hit) > 12 else ""),
-                "TIA 允许，不影响编译运行；人工查引用时容易看错对象。",
-                "不强制改造；若要做，只在新块上按类型分区间。")
+            add(f"R2 Números compartidos entre tipos {a}/{b}", "INFO",
+                f"{a} y {b} comparten {len(hit)} números: {', '.join(map(str, hit[:12]))}" + (" …" if len(hit) > 12 else ""),
+                "TIA lo permite y no afecta a la compilación ni a la ejecución, pero puede confundirse el objeto al revisar referencias.",
+                "No es obligatorio cambiarlo; si se hace, asigna intervalos por tipo solo a los bloques nuevos.")
 
     sc = {}
     for t, arr in nums.items():
@@ -205,109 +207,109 @@ def audit(sk, hi, block_index=None, naming=False):
             if len(bk) >= 3:
                 sc[t] = (len(arr), bk)
     if sc:
-        add("R3 编号体系未分区", "P2",
-            "；".join(f"{t} {n} 个跨 {len(bk)} 个数量级（" + "、".join(f"{k}={v}" for k, v in sorted(bk.items())) + "）"
+        add("R3 Numeración sin intervalos", "P2",
+            "; ".join(f"{t}: {n} elementos abarcan {len(bk)} órdenes de magnitud (" + ", ".join(f"{k}={v}" for k, v in sorted(bk.items())) + ")"
                      for t, (n, bk) in sc.items()),
-            "同类型编号跨多个数量级，说明没有统一编号规约，新增块随手取号。",
-            "先定编号段规约；存量不建议批量重排（会动交叉引用），只约束新块。")
+            "Los números de un mismo tipo abarcan varios órdenes de magnitud, lo que indica falta de una convención común.",
+            "Define intervalos de numeración para los bloques nuevos; no se recomienda renumerar masivamente los existentes por sus referencias cruzadas.")
 
     bad = [g for g in groups if not re.match(r"^\d{2,3}_", g)]
     if naming and bad:
-        add("R4 组命名缺编号前缀", "P2", f"{len(bad)}/{len(groups)} 个顶层组不符合 'NN_名称'：{', '.join(bad[:10])}",
-            "同级里有的带序号有的不带，排序会乱，交接看不出层级意图。", "统一为两位前缀。")
+        add("R4 Grupos sin prefijo numérico", "P2", f"{len(bad)}/{len(groups)} grupos de primer nivel no cumplen 'NN_nombre': {', '.join(bad[:10])}",
+            "Mezclar nombres con y sin número dificulta la ordenación y la comprensión de la jerarquía.", "Unifica los prefijos de dos dígitos.")
 
     for t, arr in nums.items():
         if len(arr) >= 10 and max(arr) >= 1000:
             d = len(arr) / max(arr)
             if d < 0.05:
-                add(f"R5 编号空间稀疏（{t}）", "INFO", f"最大号 {max(arr)}，实际 {len(arr)} 个，占用率 {d:.1%}",
-                    "不影响正确性；补号时易与大号段混排。", "补号优先填空洞。")
+                add(f"R5 Espacio de numeración disperso ({t})", "INFO", f"Número máximo {max(arr)}, {len(arr)} elementos, ocupación {d:.1%}",
+                    "No afecta a la corrección; al añadir números pueden mezclarse intervalos.", "Prioriza los huecos al asignar números.")
 
     if hi:
         root = hi.get("root", {})
         blocks, grp = flatten(root), all_groups(root)
 
-        # R0 对账：骨架与层级必须描述同一批块，否则后面所有结论都不可信
+        # R0: el esqueleto y la jerarquía deben describir los mismos bloques.
         h_total = len(blocks)
         if total and h_total != total:
-            add("R0 数据源对账失败", "P1",
-                f"骨架 blockCount={total}，层级实际遍历到 {h_total} 个块",
-                "两个数据源描述的不是同一批对象，任何基于它们的结论都不成立。",
-                "重新采集骨架与层级，确认用的是同一工程、同一 softwarePath。")
+            add("R0 Las fuentes de datos no coinciden", "P1",
+                f"El esqueleto indica blockCount={total}; la jerarquía contiene {h_total} bloques",
+                "Las fuentes no describen los mismos objetos; sus conclusiones no son fiables.",
+                "Recopila de nuevo el esqueleto y la jerarquía para el mismo proyecto y softwarePath.")
         hb = Counter(t for (_p, t, _n, _b) in blocks)
         pairs = {"FB": hb.get("FB", 0), "FC": hb.get("FC", 0), "OB": hb.get("OB", 0),
                  "DB": hb.get("GlobalDB", 0) + hb.get("InstanceDB", 0)}
         mism = {k: (counts.get(k, 0), v) for k, v in pairs.items() if counts and counts.get(k, 0) != v}
         if mism:
-            add("R0b 类型计数对账失败", "P1",
-                "；".join(f"{k}: 骨架 {a} vs 层级 {b}" for k, (a, b) in sorted(mism.items())),
-                "同一类型在两个数据源里数量不同，说明采集范围或分类口径不一致。",
-                "核对是否漏采子组，或 DB 是否被 InstanceDB/GlobalDB 口径拆开。")
+            add("R0b Los recuentos por tipo no coinciden", "P1",
+                "; ".join(f"{k}: esqueleto {a} frente a jerarquía {b}" for k, (a, b) in sorted(mism.items())),
+                "Los recuentos difieren entre fuentes, lo que indica diferencias de alcance o clasificación.",
+                "Comprueba si faltan subgrupos o si DB se divide en InstanceDB/GlobalDB.")
 
         inc = [n for (_p, _t, n, b) in blocks if b.get("isConsistent") is False]
         if inc:
-            add("R7 存在未编译块", "P1",
-                f"{len(inc)}/{len(blocks)} 个块 isConsistent=false，例：{', '.join(inc[:10])}",
-                "Openness 不能导出未编译块，下载也会因不一致被拒；移动/导出这类操作会直接失败。",
-                "先跑 CompileAndDiagnosePlc 清零错误，再动这些块。")
+            add("R7 Hay bloques sin compilar", "P1",
+                f"{len(inc)}/{len(blocks)} bloques tienen isConsistent=false; ejemplos: {', '.join(inc[:10])}",
+                "Openness no puede exportar bloques sin compilar y la descarga se rechaza por inconsistencia.",
+                "Ejecuta CompileAndDiagnosePlc y resuelve los errores antes de modificar estos bloques.")
 
         kp = [n for (_p, _t, n, b) in blocks if b.get("isKnowHowProtected") is True]
         if kp:
-            add("R8 know-how 保护块", "P2", f"{len(kp)} 个块受保护，例：{', '.join(kp[:10])}",
-                "Openness 读不到内部逻辑、也导不出源码；改这些块必须人工在 TIA 内解锁。",
-                "确认是否仍需保护；文档/交接里标注密码保管人。")
+            add("R8 Bloques protegidos por know-how", "P2", f"{len(kp)} bloques protegidos; ejemplos: {', '.join(kp[:10])}",
+                "Openness no puede leer la lógica interna ni exportar el código fuente; para modificarlos hay que desbloquearlos manualmente en TIA.",
+                "Confirma si aún necesitan protección e indica quién custodia la contraseña en la documentación.")
 
         mm = [f"{n}({t})" for (_p, t, n, _b) in blocks
               if PREFIX.match(n or "") and t and PREFIX.match(n).group(1).upper() != t.upper()]
         if naming and mm:
-            add("R9 块名前缀与类型不符", "P2", f"{len(mm)} 个，例：{', '.join(mm[:10])}",
-                "名字前缀与实际类型不符（如 FB_ 开头却是 DB、DB_ 开头却是全局 DB 之外的类型），按名字判断类型会出错。", "重命名对齐类型，不动编号。")
+            add("R9 El prefijo del bloque no coincide con su tipo", "P2", f"{len(mm)} bloques; ejemplos: {', '.join(mm[:10])}",
+                "El prefijo no coincide con el tipo real, por lo que identificar el tipo por el nombre puede inducir a error.", "Renombra según el tipo sin cambiar los números.")
 
-        # 只查用户自建块：系统 OB（Time error interrupt 等）的名称由 TIA 生成、不可改，报出来是误报
+        # Solo bloques del usuario: TIA genera los nombres de OB del sistema y no pueden cambiarse.
         USER_TYPES = ("FB", "FC", "GlobalDB", "InstanceDB")
         bn = [n for (_p, t, n, _b) in blocks if t in USER_TYPES and BAD.search(n or "")]
         if naming and bn:
-            add("R10 块名含空格或全角字符", "P2", f"{len(bn)} 个，例：{', '.join(bn[:10])}",
-                "含空格的块名在 Openness 路径、脚本参数里都要转义，最易出错。"
-                "（系统 OB 不在检查范围：其名称由 TIA 生成，不可修改。）",
-                "改为下划线命名（'Valve Ctrl' → 'ValveCtrl'）。")
+            add("R10 Nombres con espacios o caracteres de ancho completo", "P2", f"{len(bn)} bloques; ejemplos: {', '.join(bn[:10])}",
+                "Los espacios en nombres de bloques deben escaparse en rutas de Openness y parámetros de scripts. "
+                "(Los OB del sistema quedan excluidos: TIA genera sus nombres y no pueden modificarse.)",
+                "Usa nombres con guiones bajos ('Valve Ctrl' → 'ValveCtrl').")
 
         emp = [p for (p, nb, ng) in grp if nb == 0 and ng == 0]
         if emp:
-            add("R11 空组", "INFO", f"{len(emp)} 个空组，例：{', '.join(emp[:8])}",
-                "不影响功能；组结构留空洞会让人以为内容丢了。", "确认无用后删除。")
+            add("R11 Grupos vacíos", "INFO", f"{len(emp)} grupos vacíos; ejemplos: {', '.join(emp[:8])}",
+                "No afecta al funcionamiento, pero puede hacer pensar que falta contenido.", "Elimínalos después de confirmar que no se necesitan.")
 
         langs = Counter(b.get("programmingLanguage") or "?" for (_p, _t, _n, b) in blocks)
         if langs:
-            add("R12 编程语言分布", "INFO", "、".join(f"{k}={v}" for k, v in langs.most_common()),
-                "语言混杂影响可维护性与自动分析（LAD 比 SCL 难分析）。", "知悉；新块优先 SCL。")
+            add("R12 Distribución de lenguajes", "INFO", ", ".join(f"{k}={v}" for k, v in langs.most_common()),
+                "La mezcla de lenguajes afecta a la mantenibilidad y al análisis automático (LAD es más difícil de analizar que SCL).", "Ténlo en cuenta; prioriza SCL para bloques nuevos.")
 
     if block_index:
-        # 注意：不要把这个参数叫 blocks —— 上面的层级分支里已有局部变量 blocks（list），会把它覆盖掉。
+        # No llamar blocks a este parámetro: la variable local de la jerarquía lo sobrescribiría.
         callers = {}
         for caller, info in block_index.items():
             for callee in info["callees"]:
                 callers.setdefault(callee, set()).add(caller)
-        # 只有同名块存在时才算（避免把库/系统块当成孤儿）
+        # Considerar solo bloques presentes para no tratar bloques de biblioteca o sistema como huérfanos.
         known = {n for n, i in block_index.items() if i["kind"] in ("FB", "FC")}
         orphans = sorted(n for n in known if not (callers.get(n, set()) & known))
         if orphans:
-            add("R13 疑似孤儿块（无调用者）", "P2",
-                f"{len(orphans)}/{len(known)} 个 FB/FC 在导出的块集合里没有任何调用者：{', '.join(orphans[:12])}"
+            add("R13 Posibles bloques huérfanos (sin llamadores)", "P2",
+                f"{len(orphans)}/{len(known)} bloques FB/FC no tienen llamadores en los bloques exportados: {', '.join(orphans[:12])}"
                 + (" …" if len(orphans) > 12 else ""),
-                "可能是不再使用的死代码，占了维护注意力；也可能是被 HMI / OPC / 间接引用，"
-                "或调用者不在本次导出范围内——本规则是启发式，不能单独作为删除依据。",
-                "逐个用 GetCrossReferences 或在 TIA 里查交叉引用确认后再决定；确认无用的先归档再删。")
-        # 覆盖率声明：结论只在"导出了多少块"范围内成立
-        add("R13b 调用图覆盖率", "INFO",
-            f"本次扫描导出块 {len(block_index)} 个（其中 FB/FC {len(known)} 个）",
-            "孤儿块结论只在这批块范围内成立：没被导出的调用者看不到，会抬高孤儿数量。",
-            "要得到全量结论，需一次性导出全部块（实测约 3-5 秒/块，363 块约 18-30 分钟）。")
+                "Pueden ser código sin usar, pero también tener referencias HMI / OPC o indirectas, "
+                "o llamadores fuera de la exportación. Esta regla es heurística y no justifica por sí sola la eliminación.",
+                "Comprueba cada caso con GetCrossReferences o referencias cruzadas en TIA; archiva antes de eliminar.")
+        # La conclusión solo cubre los bloques exportados.
+        add("R13b Cobertura del grafo de llamadas", "INFO",
+            f"Se analizaron {len(block_index)} bloques exportados ({len(known)} FB/FC)",
+            "La conclusión solo cubre estos bloques: los llamadores no exportados pueden inflar el número de huérfanos.",
+            "Para una conclusión completa, exporta todos los bloques (aproximadamente 3-5 segundos por bloque; 363 bloques tardan 18-30 minutos).")
 
     if total >= 300:
-        add("R6 工程规模", "INFO",
-            f"共 {total} 个块（FB {counts.get('FB',0)} / FC {counts.get('FC',0)} / DB {counts.get('DB',0)} / OB {counts.get('OB',0)}），{len(groups)} 个顶层组",
-            "规模已到需要自动体检与文档化的量级。", "纳入定期体检 + 块级文档生成。")
+        add("R6 Tamaño del proyecto", "INFO",
+            f"{total} bloques (FB {counts.get('FB',0)} / FC {counts.get('FC',0)} / DB {counts.get('DB',0)} / OB {counts.get('OB',0)}), {len(groups)} grupos de primer nivel",
+            "El tamaño justifica auditorías y documentación automáticas.", "Incluye auditorías periódicas y generación de documentación por bloque.")
 
     I.sort(key=lambda x: SEV.get(x["severity"], 9))
     return {"generated": datetime.now().strftime("%Y-%m-%d %H:%M"), "total": total, "counts": counts,
@@ -315,28 +317,28 @@ def audit(sk, hi, block_index=None, naming=False):
 
 
 def render(r, source):
-    L = ["# TIA 工程体检报告\n",
-         f"- 生成时间：{r['generated']}",
-         f"- 数据来源：{source}（只读，未修改工程）",
-         f"- 规模：**{r['total']} 个块** · FB {r['counts'].get('FB',0)} / FC {r['counts'].get('FC',0)} / "
-         f"DB {r['counts'].get('DB',0)} / OB {r['counts'].get('OB',0)} · {r['groups']} 个顶层组",
-         f"- 块级检查：{'已启用' if r['has_hi'] else '未启用（只给了 skeleton）'}\n"]
+    L = ["# Informe de auditoría de proyecto TIA\n",
+         f"- Fecha de generación: {r['generated']}",
+         f"- Fuente de datos: {source} (solo lectura, proyecto sin modificar)",
+         f"- Tamaño: **{r['total']} bloques** · FB {r['counts'].get('FB',0)} / FC {r['counts'].get('FC',0)} / "
+         f"DB {r['counts'].get('DB',0)} / OB {r['counts'].get('OB',0)} · {r['groups']} grupos de primer nivel",
+         f"- Comprobación por bloque: {'activada' if r['has_hi'] else 'desactivada (solo se proporcionó skeleton)'}\n"]
     c = Counter(i["severity"] for i in r["issues"])
-    L += ["## 一、结论摘要\n", "| 级别 | 含义 | 条数 |", "|---|---|---|",
-          f"| P1 | 会引发误用/返工 | {c.get('P1',0)} |", f"| P2 | 影响可维护性 | {c.get('P2',0)} |",
-          f"| INFO | 事实统计 | {c.get('INFO',0)} |", ""]
+    L += ["## 1. Resumen de conclusiones\n", "| Nivel | Significado | Cantidad |", "|---|---|---|",
+          f"| P1 | Puede causar uso incorrecto o retrabajo | {c.get('P1',0)} |", f"| P2 | Afecta a la mantenibilidad | {c.get('P2',0)} |",
+          f"| INFO | Estadísticas | {c.get('INFO',0)} |", ""]
     need = c.get("P1", 0) + c.get("P2", 0)
-    L.append(f"**需要处理：{need} 项**（不含 INFO）\n" if need else "**未发现结构性问题。**\n")
-    L.append("## 二、问题清单\n")
+    L.append(f"**Requieren atención: {need} elementos** (sin INFO)\n" if need else "**No se encontraron problemas estructurales.**\n")
+    L.append("## 2. Lista de problemas\n")
     for n, i in enumerate(r["issues"], 1):
-        L += [f"### {n}. [{i['severity']}] {i['rule']}\n", f"- **证据**：{i['evidence']}",
-              f"- **影响**：{i['impact']}", f"- **建议**：{i['advice']}\n"]
-    L += ["## 三、本版覆盖与未覆盖\n",
-          "已覆盖：数据源对账（R0/R0b）、根目录散块、跨类型同号、编号分区、编号稀疏度、"
-          "未编译块、know-how 保护、空组、语言分布、规模、孤儿块（R13，启发式，需 --blocks）。\n",
-          "**默认不检查**（属用户自身程序框架，加 --naming-check 才报）：组命名前缀、块名前缀与类型、块名特殊字符。\n",
-          "**未覆盖**（下一版）：未使用变量、变量表规范、AF/ISA-88 分层符合度；"
-          "未提供 --blocks 时不判孤儿块，且结论只覆盖已导出的块。\n"]
+        L += [f"### {n}. [{i['severity']}] {i['rule']}\n", f"- **Pruebas**: {i['evidence']}",
+              f"- **Impacto**: {i['impact']}", f"- **Recomendación**: {i['advice']}\n"]
+    L += ["## 3. Cobertura de esta versión\n",
+          "Cubierto: contraste de fuentes (R0/R0b), bloques sueltos, números compartidos, intervalos y dispersión, "
+          "bloques sin compilar, protección know-how, grupos vacíos, lenguajes, tamaño y huérfanos (R13, heurístico, requiere --blocks).\n",
+          "**No se comprueba por defecto** (depende del marco del usuario; activar con --naming-check): prefijos de grupos y bloques, tipos y caracteres especiales.\n",
+          "**No cubierto** (próxima versión): variables sin usar, convenciones de tablas de variables y conformidad con AF/ISA-88; "
+          "sin --blocks no se evalúan huérfanos y las conclusiones solo cubren los bloques exportados.\n"]
     return "\n".join(L)
 
 
@@ -348,39 +350,39 @@ def main():
     ap.add_argument("--project"); ap.add_argument("--software", default="PLC_1")
     ap.add_argument("--out")
     ap.add_argument("--naming-check", action="store_true",
-                    help="启用命名规范类检查（组命名前缀/块名前缀/块名特殊字符）。默认关闭：命名属用户自身框架决定。")
+                    help="Activa las comprobaciones de nombres (prefijos de grupos y bloques y caracteres especiales). Desactivadas por defecto: dependen del marco del usuario.")
     a = ap.parse_args()
 
     if a.collect:
         if not a.project:
-            sys.exit("--collect 需要 --project")
+            sys.exit("--collect requiere --project")
         try:
             sk, hi = collect(a.engine, a.project, a.software)
         except Exception as e:
-            print(f"[采集失败] {e}")
+            print(f"[Error de recopilación] {e}")
             sys.exit(2)
-        src = f"引擎采集（{a.project}）"
+        src = f"Recopilación del motor ({a.project})"
         if a.out:
             base = os.path.splitext(a.out)[0]
             json.dump(sk, open(base + ".skeleton.json", "w", encoding="utf-8"), ensure_ascii=False)
             json.dump(hi, open(base + ".hierarchy.json", "w", encoding="utf-8"), ensure_ascii=False)
     else:
         if not a.skeleton:
-            sys.exit("离线分析需要 --skeleton")
+            sys.exit("El análisis sin conexión requiere --skeleton")
         sk = json.load(open(a.skeleton, encoding="utf-8-sig"))
         hi = json.load(open(a.hierarchy, encoding="utf-8-sig")) if a.hierarchy else None
         src = a.skeleton + (f" + {a.hierarchy}" if a.hierarchy else "")
         if a.blocks:
-            src += f" + {a.blocks}（导出块目录）"
+            src += f" + {a.blocks} (directorio de bloques exportados)"
 
     blocks = scan_block_dir(a.blocks) if a.blocks else None
     if a.blocks and not blocks:
-        sys.exit(f"--blocks 目录里没有可解析的 .xml：{a.blocks}")
+        sys.exit(f"El directorio --blocks no contiene archivos .xml analizables: {a.blocks}")
     r = audit(sk, hi, blocks, naming=a.naming_check)
     md = render(r, src)
     if a.out:
         open(a.out, "w", encoding="utf-8").write(md)
-        print(f"已写入 {a.out}")
+        print(f"Escrito en {a.out}")
         for i in r["issues"]:
             print(f"  [{i['severity']}] {i['rule']}")
     else:

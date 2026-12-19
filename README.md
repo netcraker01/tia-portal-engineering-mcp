@@ -1,206 +1,208 @@
 ﻿# TIA Portal Engineering MCP
 
-> 本仓库基于上游 `tia-portal-openness-mcp` 维护，第一阶段目标是支持
-> TIA Portal V19，并通过 Windows 主机的 HTTP MCP 服务供 Linux 上的
-> OpenCode 使用。
+> Este repositorio se mantiene a partir del proyecto original `tia-portal-openness-mcp`.
+> La primera fase tiene como objetivo admitir TIA Portal V19 y permitir su uso desde
+> OpenCode en Linux mediante un servicio MCP por HTTP alojado en Windows.
 
-[中文](README.md) · [English](README.en.md) · [文档索引](docs/INDEX.md) · [变更记录](CHANGELOG.md)
+[Documento principal](README.md) · [Documento alternativo](README.en.md) · [Índice de documentación](docs/INDEX.md) · [Registro de cambios](CHANGELOG.md)
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=flat-square)](LICENSE)
+[![Licencia: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=flat-square)](LICENSE)
 [![TIA Portal](https://img.shields.io/badge/TIA_Portal-V18%20%7C%20V19%20%7C%20V20%20%7C%20V21-009999.svg?style=flat-square)](https://www.siemens.com)
 [![.NET Framework](https://img.shields.io/badge/.NET_Framework-4.8-512BD4.svg?style=flat-square)](https://dotnet.microsoft.com)
 [![MCP](https://img.shields.io/badge/MCP-stdio-000000.svg?style=flat-square)](https://modelcontextprotocol.io)
-[![Tools](https://img.shields.io/badge/tools-232%20%2F%20227%20%2F%20204-2f8f46.svg?style=flat-square)](#工具)
-[![Version](https://img.shields.io/badge/version-2.6.3-blue.svg?style=flat-square)](CHANGELOG.md)
+[![Herramientas](https://img.shields.io/badge/tools-232%20%2F%20227%20%2F%20204-2f8f46.svg?style=flat-square)](#herramientas)
+[![Versión](https://img.shields.io/badge/version-2.6.3-blue.svg?style=flat-square)](CHANGELOG.md)
 
-基于 Siemens Openness 的 MCP 服务端，让 AI 客户端（WorkBuddy / Claude Desktop / Cursor / VS Code 等）
-直接读写 TIA Portal 工程：读结构、导出块、生成 PLC 程序、改硬件组态、编译诊断、跑工程体检。
+Servidor MCP basado en Siemens Openness que permite a clientes de IA (WorkBuddy / Claude Desktop / Cursor / VS Code, entre otros)
+leer y escribir directamente proyectos TIA Portal: consultar estructuras, exportar bloques, generar programas PLC, modificar la configuración de hardware, compilar y diagnosticar, y auditar proyectos.
 
-V19 专用构建已经完成并在 Windows TIA Portal V19 主机上验证通过。
-Windows 远程 HTTP 传输和部署文档仍按阶段加入。详细计划见
-[项目路线图](docs/project-roadmap.md)。
+La compilación específica de V19 está terminada y se ha verificado en un equipo Windows con TIA Portal V19.
+El transporte HTTP remoto en Windows y la documentación de despliegue se están incorporando por etapas.
+Consulta el plan detallado en la [hoja de ruta del proyecto](docs/project-roadmap.md).
 
 ---
 
-## 工具
+<a id="herramientas"></a>
 
-共 232 个（V20/V21 构建），分三层：`L0` 引导 7 · `L1` 常用 57 · `L2` 专用 168。
-V19 构建隐藏 V20+ 的 SIMATIC SD 文档导入和 Version Control 映射对象能力，暴露 227 个；
-V18 构建隐藏 28 个 V18 不具备的能力，暴露 204 个。
+## Herramientas
 
-| 分类 | 代表工具 | 说明 |
+Hay 232 herramientas en las compilaciones V20/V21, distribuidas en tres niveles: `L0` arranque 7 · `L1` uso habitual 57 · `L2` especializadas 168.
+La compilación V19 oculta las funciones de V20+ de importación de documentos SIMATIC SD y objetos asignados de Version Control y expone 227;
+la compilación V18 oculta 28 funciones que V18 no admite y expone 204.
+
+| Categoría | Herramientas representativas | Descripción |
 |---|---|---|
-| 连接与项目 | `ConnectIsolated` `OpenProject` `AttachToOpenProject` `SaveProject` `CloseProject` `GetState` | 无窗口/有窗口两种实例；项目生命周期 |
-| 结构读取 | `GetProjectTree` `GetSoftwareTree` `GetBlocksWithHierarchy` `GetTypes` | 工程树、软件树、块层级（含一致性/保护标志） |
-| 块操作 | `PlcBuildAndImport` `ImportBlock` `DeletePlcBlock` `SetBlockNumber` `MoveBlocksToGroup` `RegenerateBlockFromSource` | 建块/改块/删块/编号/分组 |
-| 逻辑阅读 | `DescribeBlockLogic` `GetBlockInfo` `AnalyzeBlockImpact` `GetCallChain` | 把 LAD/SCL 读成文本；改之前看爆炸半径 |
-| 类型与变量表 | `ImportType` `ImportPlcTagTable` `GetPlcTagTables` `ImportPlcExternalSource` | UDT、标签表、外部源 |
-| 硬件与网络 | `AddDevice` `PlugDeviceItem` `SetDeviceItemIoAddress` `EnsureSubnet` `ConnectDeviceNodesToProfinetSubnet` `SetDriveParameter` | 设备/模块/IO/子网/驱动 |
+| Conexión y proyecto | `ConnectIsolated` `OpenProject` `AttachToOpenProject` `SaveProject` `CloseProject` `GetState` | Instancias con o sin ventana; ciclo de vida del proyecto |
+| Lectura de estructura | `GetProjectTree` `GetSoftwareTree` `GetBlocksWithHierarchy` `GetTypes` | Árboles de proyecto y software; jerarquía de bloques con indicadores de coherencia y protección |
+| Operaciones con bloques | `PlcBuildAndImport` `ImportBlock` `DeletePlcBlock` `SetBlockNumber` `MoveBlocksToGroup` `RegenerateBlockFromSource` | Crear, modificar, eliminar, numerar y agrupar bloques |
+| Lectura de lógica | `DescribeBlockLogic` `GetBlockInfo` `AnalyzeBlockImpact` `GetCallChain` | Leer LAD/SCL como texto y consultar el alcance de los cambios antes de editar |
+| Tipos y tablas de variables | `ImportType` `ImportPlcTagTable` `GetPlcTagTables` `ImportPlcExternalSource` | UDT, tablas de variables y fuentes externas |
+| Hardware y red | `AddDevice` `PlugDeviceItem` `SetDeviceItemIoAddress` `EnsureSubnet` `ConnectDeviceNodesToProfinetSubnet` `SetDriveParameter` | Dispositivos, módulos, E/S, subredes y accionamientos |
 | HMI | `EnsureUnifiedHmiScreen` `ApplyUnifiedHmiLayout` `EnsureClassicHmiConnection` `ImportHmiScreen` `ImportAlarmClasses` | Classic / Comfort / Unified |
-| 在线与诊断 | `GoOnline` `GoOffline` `DownloadToPlc` `GetPlcLiveValuesS7` `CompileAndDiagnosePlc` `GetCrossReferences` | 上下载、在线值、编译消息、交叉引用 |
-| 导出 | `ExportBlocks` `ExportTypes` `ExportBlockSourceUtf8` `SaveExport` `GetExport` | 批量/单块导出；大响应寄存后落盘 |
+| Conexión en línea y diagnóstico | `GoOnline` `GoOffline` `DownloadToPlc` `GetPlcLiveValuesS7` `CompileAndDiagnosePlc` `GetCrossReferences` | Transferencias, valores en línea, mensajes de compilación y referencias cruzadas |
+| Exportación | `ExportBlocks` `ExportTypes` `ExportBlockSourceUtf8` `SaveExport` `GetExport` | Exportación por lotes o de bloques individuales; almacenamiento en disco de respuestas grandes |
 
-**工作流 Prompt**（不是工具，只给 AI 用，把顺序和停层门写死）：
+**Instrucciones de flujo de trabajo** (no son herramientas; establecen para la IA el orden y las condiciones de parada):
 `Workflow_AuditProject` · `Workflow_ExportForReview` · `Workflow_EditBlock`
 
 ---
 
-## 写安全
+## Seguridad de escritura
 
-TIA 工程是生产资产，本项目在写入链路上做了四道约束：
+Un proyecto TIA es un recurso de producción. Este proyecto aplica cuatro restricciones a las operaciones de escritura:
 
-- **改程序必须有窗口**。`ConnectIsolated(withUserInterface=false)` 只用于读；命中写工具名单的 **65 个工具**
-  在无窗口实例上直接拒绝，并给出「先 Disconnect，再 `withUserInterface=true` 重连」的指引。
-- **只关自己开的东西**。挂接（attach）来的用户工程永不自动关闭；切版本前先 `CloseProject(saveBeforeClose=true)`，
-  **保存失败就中止切换**，不硬关。
-- **工具说成功不算数，磁盘说才算**。导出回报 `filesWritten / emptyFiles / unparsableFiles / totalBytes / diskVerified`，
-  新文件为 0 或有坏文件即 `success=false`。`SaveExport` 拒绝写盘根、系统目录、程序目录、TIA 安装目录。
-- **know-how 保护块不猜密码**。遇到加密块停下来要密码，不做字典或枚举。
+- **Modificar el programa requiere una ventana.** `ConnectIsolated(withUserInterface=false)` solo permite lectura; las **65 herramientas** de la lista de escritura
+  se rechazan en una instancia sin ventana, con instrucciones para ejecutar primero `Disconnect` y volver a conectar con `withUserInterface=true`.
+- **Solo se cierra lo iniciado por el propio servidor.** Los proyectos del usuario a los que se conecta nunca se cierran automáticamente; antes de cambiar de versión se ejecuta `CloseProject(saveBeforeClose=true)`.
+  **Si falla el guardado, se cancela el cambio** sin forzar el cierre.
+- **Que la herramienta indique éxito no basta: debe comprobarse el disco.** La exportación devuelve `filesWritten / emptyFiles / unparsableFiles / totalBytes / diskVerified`;
+  si no hay archivos nuevos o hay alguno incorrecto, devuelve `success=false`. `SaveExport` rechaza raíces de unidades y directorios del sistema, de programas o de instalación de TIA.
+- **No se adivinan contraseñas de bloques protegidos por know-how.** Ante un bloque cifrado, se detiene y solicita la contraseña, sin diccionarios ni enumeración.
 
 ---
 
-## 架构
+## Arquitectura
 
 ```
-MCP 客户端
+Cliente MCP
    │  stdio
    ▼
-tia_mcp_launcher.bat        扫描所有固定盘定位 TIA（磁盘为准，不信任注册表）
+tia_mcp_launcher.bat        busca TIA en todas las unidades fijas (el disco prevalece sobre el registro)
    │
    ▼
-tia_router.py               一个 MCP 服务端
-    ├── OpenProject(.ap18) ──► 子引擎 TiaMcpServer.exe (bin-v18)  204 tools
-    ├── OpenProject(.ap19) ──► 子引擎 TiaMcpServer.exe (bin-v19)  227 tools
-   └── OpenProject(.ap20) ──► 子引擎 TiaMcpServer.exe (bin-v20)  232 tools
+tia_router.py               un servidor MCP
+    ├── OpenProject(.ap18) ──► motor secundario TiaMcpServer.exe (bin-v18)  204 herramientas
+    ├── OpenProject(.ap19) ──► motor secundario TiaMcpServer.exe (bin-v19)  227 herramientas
+   └── OpenProject(.ap20) ──► motor secundario TiaMcpServer.exe (bin-v20)  232 herramientas
 ```
 
-一个 TIA 版本的 Openness 程序集只能加载进一个进程，所以版本切换 = 换子引擎。
-切之前先存盘关工程；同一版本的多个 TIA 进程可各接一个引擎，抢同一个 TIA 进程会被拒
-（锁名 `TiaMcpServer.SingleAttach.V{major}.P{pid}`）。
+Los ensamblados Openness de una versión de TIA solo pueden cargarse en un proceso, por lo que cambiar de versión implica cambiar el motor secundario.
+Antes se guarda y cierra el proyecto. Cada proceso TIA de la misma versión puede conectarse a un motor; se rechaza que dos motores compitan por el mismo proceso TIA
+(nombre del bloqueo: `TiaMcpServer.SingleAttach.V{major}.P{pid}`).
 
 ---
 
-## 快速开始
+## Inicio rápido
 
-### 1. 先决条件
+### 1. Requisitos previos
 
-| 项 | 要求 | 缺了会怎样 |
+| Elemento | Requisito | Consecuencia si falta |
 |---|---|---|
-| Windows | 10 1903+ / 11，x64 | — |
-| TIA Portal | V18 / V19 / V20 / V21，安装时勾选 **Openness** | 探测不到；V16/V17 不支持 |
-| .NET Framework | 4.8 | 引擎起不来 |
-| 用户组 | 当前用户属于 `Siemens TIA Openness` | 连接被拒（改完需注销重登） |
-| 磁盘 | 约 40 MB | — |
+| Windows | 10 1903+ / 11, x64 | — |
+| TIA Portal | V18 / V19 / V20 / V21, con **Openness** seleccionado durante la instalación | No se detecta; V16/V17 no son compatibles |
+| .NET Framework | 4.8 | El motor no arranca |
+| Grupo de usuarios | El usuario actual pertenece a `Siemens TIA Openness` | Se rechaza la conexión; tras cambiarlo hay que cerrar sesión y volver a entrar |
+| Disco | Unos 40 MB | — |
 
-### 2. 安装
+### 2. Instalación
 
 ```powershell
-# 先看它发现了什么（只读，不写配置）
+# Consultar primero lo detectado (solo lectura, sin escribir configuración)
 powershell -File tools\tiaportal-mcp\detect_tia_version.ps1 -List
 
-# 交互安装：列出本机 TIA → 你确认 → 写 MCP 配置
+# Instalación interactiva: listar las versiones locales de TIA → confirmar → escribir la configuración MCP
 powershell -ExecutionPolicy Bypass -File .\install-mcp.ps1
 ```
 
-手动挂载（只挂**一条**）：
+Configuración manual (registra **una sola** entrada):
 
 ```json
 {
   "mcpServers": {
     "tia-portal": {
       "command": "cmd",
-      "args": ["/c", "<解压目录>\\tools\\tiaportal-mcp\\tia_mcp_launcher.bat"],
+      "args": ["/c", "<directorio_extracción>\\tools\\tiaportal-mcp\\tia_mcp_launcher.bat"],
       "env": { "TIA_MCP_ATTACH_TIMEOUT_MS": "8000" }
     }
   }
 }
 ```
 
-### 3. 第一次调用
+### 3. Primera llamada
 
 ```
-ConnectIsolated(withUserInterface=false)      # 只读，不弹窗
-OpenProject("D:\\Work\\Line1\\Line1.ap20")    # 自动落到 V20 引擎
-GetProjectTree()                              # 拿 softwarePath
-GetBlocksWithHierarchy(softwarePath)          # 块清单 + 一致性 + 保护标志
+ConnectIsolated(withUserInterface=false)      # Solo lectura, sin ventana
+OpenProject("D:\\Work\\Line1\\Line1.ap20")    # Se dirige automáticamente al motor V20
+GetProjectTree()                              # Obtener softwarePath
+GetBlocksWithHierarchy(softwarePath)          # Lista de bloques e indicadores de coherencia y protección
 ```
 
-要改程序时换成 `ConnectIsolated(withUserInterface=true)`，否则写工具会拒绝并提示。
+Para modificar el programa, usa `ConnectIsolated(withUserInterface=true)`; de lo contrario, las herramientas de escritura rechazarán la operación y mostrarán un aviso.
 
 ---
 
-## 兼容性
+## Compatibilidad
 
-| 构建 | 输出目录 | TIA | 工具数 | 说明 |
+| Compilación | Directorio de salida | TIA | Herramientas | Descripción |
 |---|---|---|---|---|
-| V18 | `bin-v18` | V18 | 204 | 隐藏 23 个 Unified HMI + 5 个 VersionControl |
-| V20 | `bin-v20` | V20 | 232 | 完整工具集 |
-| V21 | `bin` | V21 | 232 | 上游构建 |
+| V18 | `bin-v18` | V18 | 204 | 23 herramientas Unified HMI y 5 VersionControl ocultas |
+| V20 | `bin-v20` | V20 | 232 | Conjunto completo de herramientas |
+| V21 | `bin` | V21 | 232 | Compilación del proyecto original |
 
 ---
 
-## 工程体检
+## Auditoría de proyectos
 
-离线规则引擎，可进 CI；不连 TIA 也能跑。
+Motor de reglas sin conexión, apto para CI; puede ejecutarse sin conectar a TIA.
 
 ```powershell
-python scripts\tia_project_audit.py --collect --project "<工程.apXX>" --software <PLC名> --out report.md
+python scripts\tia_project_audit.py --collect --project "<proyecto.apXX>" --software <PLC名> --out report.md
 python scripts\tia_project_audit.py --skeleton s.json --hierarchy h.json --out report.md
 ```
 
-| 规则 | 说明 |
+| Regla | Descripción |
 |---|---|
-| R0 / R0b | 骨架与层级**数据源对账**（块数 / 按类型计数），不一致即 P1 |
-| R1 / R3 / R5 | 根目录散块、编号未分区、编号空间稀疏 |
-| R7 | 未编译块（`isConsistent=false`） |
-| R8 | know-how 保护块 |
-| R11 / R12 | 空组、语言分布 |
-| R13 / R13b | 疑似孤儿块（启发式）+ 调用图覆盖率声明 |
+| R0 / R0b | **Conciliación de fuentes de datos** entre esqueleto y jerarquía (número de bloques y número por tipo); una discrepancia es P1 |
+| R1 / R3 / R5 | Bloques sueltos en la raíz, numeración sin particionar y espacio de números disperso |
+| R7 | Bloques sin compilar (`isConsistent=false`) |
+| R8 | Bloques protegidos por know-how |
+| R11 / R12 | Grupos vacíos y distribución por lenguaje |
+| R13 / R13b | Posibles bloques huérfanos (heurística) y declaración de cobertura del grafo de llamadas |
 
-命名规范类默认不检查（属你自己的程序框架），加 `--naming-check` 才报。
+Las convenciones de nombres no se comprueban por defecto, pues pertenecen al marco de trabajo propio; añade `--naming-check` para incluirlas.
 
 ---
 
-## 文档
+## Documentación
 
-| 文件 | 内容 |
+| Archivo | Contenido |
 |---|---|
-| [docs/INDEX.md](docs/INDEX.md) | 全部文档/脚本/清单的索引（自动生成） |
-| [docs/user-directives.md](docs/user-directives.md) | 硬约束（验证/安全/流程/文风） |
-| [docs/lessons-and-shortcuts.md](docs/lessons-and-shortcuts.md) | 踩过的坑与捷径（症状→根因→做法→证据） |
-| [CHANGELOG.md](CHANGELOG.md) | 逐版本变更 |
-| [AGENTS.md](AGENTS.md) | 接手这个仓库的第一步 |
+| [docs/INDEX.md](docs/INDEX.md) | Índice generado de documentos, scripts y manifiestos |
+| [docs/user-directives.md](docs/user-directives.md) | Restricciones obligatorias de verificación, seguridad, proceso y estilo |
+| [docs/lessons-and-shortcuts.md](docs/lessons-and-shortcuts.md) | Problemas y atajos (síntoma → causa → solución → evidencia) |
+| [CHANGELOG.md](CHANGELOG.md) | Cambios de cada versión |
+| [AGENTS.md](AGENTS.md) | Primera lectura al hacerse cargo del repositorio |
 
 ---
 
-## 其他工具
+## Otras herramientas
 
-同类开源项目（2026-10-29 查 GitHub API）：
+Proyectos comparables de código abierto (consultados el 2026-10-29 mediante la API de GitHub):
 
-| 项目 | 最新版 | 特点 |
+| Proyecto | Última versión | Características |
 |---|---|---|
-| [Czarnak/tia-portal-mcp](https://github.com/Czarnak/tia-portal-mcp) | v4.2.0 | .NET 10 · TIA V21 · 少量复合工具 + preview→apply |
+| [Czarnak/tia-portal-mcp](https://github.com/Czarnak/tia-portal-mcp) | v4.2.0 | .NET 10 · TIA V21 · pocas herramientas compuestas + vista previa→aplicación |
 | [asckye/TIA_Portal_Openness_MCP](https://github.com/asckye/TIA_Portal_Openness_MCP) | v3.3.0 | V14 SP1–V21 · Workbench + MCP |
-| [renanlido/tia-openness](https://github.com/renanlido/tia-openness) | app-v1.7.0 | V21 · HTTP/JSON 引擎 + 桥 |
-| [a4webdev/tiacommander-mcp](https://github.com/a4webdev/tiacommander-mcp) | v3.42.0 | 16 工具 / 166 操作 · V15.1–V21 |
-| **本项目** | **2.6.3** | V18/V19/V20/V21 四构建 + 自动路由 · 写窗口硬门 · 离线体检 |
+| [renanlido/tia-openness](https://github.com/renanlido/tia-openness) | app-v1.7.0 | V21 · motor HTTP/JSON + puente |
+| [a4webdev/tiacommander-mcp](https://github.com/a4webdev/tiacommander-mcp) | v3.42.0 | 16 herramientas / 166 operaciones · V15.1–V21 |
+| **Este proyecto** | **2.6.3** | Cuatro compilaciones V18/V19/V20/V21 y encaminamiento automático · ventana obligatoria para escritura · auditoría sin conexión |
 
-选型参考：要**单版本、少工具、带预览令牌**走 Czarnak；要**多版本共存、细粒度控制、自带体检**用本项目。
-
----
-
-## 贡献
-
-问题与建议走 GitHub Issues。改动请保持：
-工具数变更同步 `manifest/tools-list.json` 与 `docs/tool-capability-matrix.md`；
-提交前跑 `python scripts/Check-VersionConsistency.py`、`Check-ManifestConsistency.py`、`Check-DeadToolReferences.py`
-与离线套件（当前 228 passed）。
+Como orientación: para **una versión, pocas herramientas y tokens de vista previa**, usa Czarnak; para **varias versiones, control detallado y auditoría integrada**, usa este proyecto.
 
 ---
 
-## 许可与免责
+## Contribuciones
 
-MIT License，见 [LICENSE](LICENSE)。
+Envía problemas y sugerencias mediante GitHub Issues. Al cambiar el número de herramientas, mantén sincronizados
+`manifest/tools-list.json` y `docs/tool-capability-matrix.md`.
+Antes de enviar los cambios, ejecuta `python scripts/Check-VersionConsistency.py`, `Check-ManifestConsistency.py`, `Check-DeadToolReferences.py`
+y la batería de pruebas sin conexión (actualmente 228 superadas).
 
-本工具会**真实写入 TIA 工程**。AI 生成的 PLC 代码必须经人工复核后才能用于生产；
-写入前请自行备份（`ArchiveProject` 或版本控制），并在非在用设备上先验证。
+---
+
+## Licencia y aviso de responsabilidad
+
+Licencia MIT: consulta [LICENSE](LICENSE).
+
+Esta herramienta **escribe realmente en los proyectos TIA**. Una persona debe revisar el código PLC generado por IA antes de usarlo en producción;
+haz una copia de seguridad antes de escribir (`ArchiveProject` o control de versiones) y valida primero en un equipo que no esté en uso.

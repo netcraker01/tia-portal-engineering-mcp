@@ -11,8 +11,8 @@ using System.Text.RegularExpressions;
 namespace TiaMcpServer.ModelContextProtocol
 {
     /// <summary>
-    /// WinCC Unified HMI 动作脚本配方生成器。
-    /// 这里只做离线脚本生成和 lint，不连接 TIA，不写 HMI 项目。
+    /// Generador de recetas de scripts de acciones de WinCC Unified HMI.
+    /// Solo genera y analiza scripts sin conexión; no conecta con TIA ni escribe en proyectos HMI.
     /// </summary>
     public static class HmiActionScriptRecipeBuilder
     {
@@ -33,7 +33,7 @@ namespace TiaMcpServer.ModelContextProtocol
             var applyBlockedReason = "";
 
             if (string.IsNullOrWhiteSpace(eventName))
-                errors.Add("Event name is required.");
+                errors.Add("El nombre del evento es obligatorio.");
 
             switch (kind)
             {
@@ -50,13 +50,13 @@ namespace TiaMcpServer.ModelContextProtocol
                     script = BuildSetValueScript(tags, errors);
                     requiresSafetyPolicy = true;
                     applyBlockedReason = "SetValue is intentionally blocked until range validation, operator confirmation, permission checks, TIA SyntaxCheck, and ScriptCode readback are implemented for the target project.";
-                    warnings.Add("SetValue is high risk: use an explicit ConfirmWrite or project-specific validated write recipe before applying.");
+                    warnings.Add("SetValue es de alto riesgo: antes de aplicarlo, usa ConfirmWrite explícito o una receta de escritura validada para el proyecto.");
                     break;
                 case "confirm-write":
                     script = BuildConfirmWriteScript(tags, errors);
                     requiresSafetyPolicy = true;
                     applyBlockedReason = "ConfirmWrite is intentionally blocked until range validation, operator confirmation, permission checks, TIA SyntaxCheck, and ScriptCode readback are implemented for the target project.";
-                    warnings.Add("ConfirmWrite is high risk: range validation, operator confirmation, and TIA SyntaxCheck/readback are required.");
+                    warnings.Add("ConfirmWrite es de alto riesgo: requiere validación de rango, confirmación del operador y SyntaxCheck y lectura en TIA.");
                     break;
                 case "open-popup":
                     script = BuildOpenPopupScript(targetPopup, errors);
@@ -73,13 +73,13 @@ namespace TiaMcpServer.ModelContextProtocol
                         warnings.Add(applyBlockedReason);
                     break;
                 case "script":
-                    warnings.Add("Generic script recipe cannot be generated deterministically from action metadata.");
+                    warnings.Add("No se puede generar de forma determinista una receta genérica de script a partir de los metadatos de la acción.");
                     break;
                 case "project-binding-placeholder":
-                    warnings.Add("Navigation/popup placeholder is structural only; no ScriptCode is generated or applied.");
+                    warnings.Add("El marcador de navegación o ventana emergente es solo estructural; no se genera ni se aplica ScriptCode.");
                     break;
                 default:
-                    errors.Add("Unsupported recipe kind: " + recipeKind);
+                    errors.Add("Tipo de receta no compatible: " + recipeKind);
                     break;
             }
 
@@ -149,9 +149,9 @@ namespace TiaMcpServer.ModelContextProtocol
                 ["templateDirectory"] = templateDirectory,
                 ["safetyPolicy"] = new JsonObject
                 {
-                    ["tia"] = "离线生成 HMI 动作脚本，不连接 TIA Portal，不执行 SyntaxCheck。",
-                    ["write"] = "只写 reports 目录下的脚本配方探针报告，不修改 HMI 模板、参考项目或交付包。",
-                    ["apply"] = "真正应用到 HMI 时仍必须调用 TIA SyntaxCheck，并读回 ScriptCode。"
+                    ["tia"] = "Genera scripts de acciones HMI sin conexión; no conecta con TIA Portal ni ejecuta SyntaxCheck.",
+                    ["write"] = "Solo escribe informes de sondeo de recetas en reports; no modifica plantillas HMI, proyectos de referencia ni paquetes de entrega.",
+                    ["apply"] = "Al aplicar realmente a HMI, todavía hay que invocar SyntaxCheck de TIA y leer ScriptCode."
                 },
                 ["templateCount"] = (analysis["templates"] as JsonArray)?.Count ?? 0,
                 ["generatedActionCount"] = generated.Count,
@@ -196,15 +196,15 @@ namespace TiaMcpServer.ModelContextProtocol
         {
             if (tags.Length == 0)
             {
-                errors.Add("ConfirmWrite requires at least one target tag.");
+                errors.Add("ConfirmWrite requiere al menos una variable de destino.");
                 return "";
             }
 
             var sb = new StringBuilder();
-            sb.AppendLine("// 高风险写入：实际应用前必须增加范围校验和操作员确认。");
+            sb.AppendLine("// Escritura de alto riesgo: antes de aplicarla hay que añadir validación de rango y confirmación del operador.");
             foreach (var tag in tags)
             {
-                sb.AppendLine("// TODO: validate and write " + tag);
+                sb.AppendLine("// TODO: validar y escribir " + tag);
             }
             return sb.ToString().TrimEnd();
         }
@@ -213,13 +213,13 @@ namespace TiaMcpServer.ModelContextProtocol
         {
             if (tags.Length != 1)
             {
-                errors.Add("SetValue requires exactly one target tag.");
+                errors.Add("SetValue requiere exactamente una variable de destino.");
                 return "";
             }
 
             var sb = new StringBuilder();
-            sb.AppendLine("// 高风险写入：实际应用前必须增加范围校验、权限校验和操作员确认。");
-            sb.AppendLine("// TODO: validate value and write " + tags[0]);
+            sb.AppendLine("// Escritura de alto riesgo: antes de aplicarla hay que añadir validación de rango, permisos y confirmación del operador.");
+            sb.AppendLine("// TODO: validar el valor y escribir " + tags[0]);
             return sb.ToString().TrimEnd();
         }
 
@@ -227,11 +227,11 @@ namespace TiaMcpServer.ModelContextProtocol
         {
             if (string.IsNullOrWhiteSpace(targetPopup))
             {
-                errors.Add("OpenPopup requires TargetPopup.");
+                errors.Add("OpenPopup requiere TargetPopup.");
                 return "";
             }
 
-            return "// 打开弹窗：" + targetPopup + Environment.NewLine +
+            return "// Abrir ventana emergente: " + targetPopup + Environment.NewLine +
                    "// TODO: bind to the verified WinCC Unified popup-open API for this project version.";
         }
 
@@ -239,11 +239,11 @@ namespace TiaMcpServer.ModelContextProtocol
         {
             if (string.IsNullOrWhiteSpace(targetScreen))
             {
-                errors.Add("GotoScreen requires TargetScreen.");
+                errors.Add("GotoScreen requiere TargetScreen.");
                 return "";
             }
 
-            return "// 切换画面：" + targetScreen + Environment.NewLine +
+            return "// Cambiar de pantalla: " + targetScreen + Environment.NewLine +
                    "// TODO: bind to the verified WinCC Unified screen-navigation API for this project version.";
         }
 
@@ -255,15 +255,15 @@ namespace TiaMcpServer.ModelContextProtocol
                 return (warnings.ToArray(), errors.ToArray());
 
             if (Regex.IsMatch(script, @"Force", RegexOptions.IgnoreCase))
-                errors.Add("Generated script must not contain force-related text.");
+                errors.Add("El script generado no debe contener texto relacionado con forzado.");
             if (Regex.IsMatch(script, @"WatchTable|ForceTable", RegexOptions.IgnoreCase))
-                errors.Add("Generated script must not reference watch/force table operations.");
+                errors.Add("El script generado no debe referenciar operaciones de tablas de observación o forzado.");
             if (!Balanced(script, '(', ')'))
-                errors.Add("Generated script has unbalanced parentheses.");
+                errors.Add("El script generado tiene paréntesis sin equilibrar.");
             if (!Balanced(script, '"', '"'))
-                errors.Add("Generated script has unbalanced double quotes.");
+                errors.Add("El script generado tiene comillas dobles sin equilibrar.");
             if (script.Contains("TODO", StringComparison.OrdinalIgnoreCase))
-                warnings.Add("Generated script contains TODO placeholder and must not be applied without project-specific implementation.");
+                warnings.Add("El script generado contiene un marcador TODO y no debe aplicarse sin una implementación específica del proyecto.");
 
             return (warnings.ToArray(), errors.ToArray());
         }
@@ -401,26 +401,26 @@ namespace TiaMcpServer.ModelContextProtocol
         private static string BuildMarkdown(JsonObject root, string jsonPath)
         {
             var md = new StringBuilder();
-            md.AppendLine("# HMI Action Script Recipe Probe");
+            md.AppendLine("# Sondeo de recetas de scripts de acciones HMI");
             md.AppendLine();
-            md.AppendLine("Generated: " + root["timestamp"]);
+            md.AppendLine("Generado: " + root["timestamp"]);
             md.AppendLine("JSON: " + jsonPath);
             md.AppendLine();
-            md.AppendLine("## Safety");
-            md.AppendLine("- Offline script generation only; no TIA connection and no HMI project write.");
-            md.AppendLine("- Generated scripts still require TIA SyntaxCheck and ScriptCode readback before use.");
-            md.AppendLine("- Delivery package is not modified.");
+            md.AppendLine("## Seguridad");
+            md.AppendLine("- Solo genera scripts sin conexión; no conecta con TIA ni escribe en proyectos HMI.");
+            md.AppendLine("- Antes de usarlos, los scripts generados requieren SyntaxCheck y lectura de ScriptCode en TIA.");
+            md.AppendLine("- No modifica el paquete de entrega.");
             md.AppendLine();
-            md.AppendLine("## Summary");
+            md.AppendLine("## Resumen");
             md.AppendLine("- OK: " + root["ok"]);
-            md.AppendLine("- Template count: " + root["templateCount"]);
-            md.AppendLine("- Generated actions: " + root["generatedActionCount"]);
-            md.AppendLine("- API discovery blocked actions: " + root["apiDiscoveryRequiredCount"]);
-            md.AppendLine("- Apply blocked actions: " + root["applyBlockedCount"]);
-            md.AppendLine("- Safe deterministic apply candidates: " + root["safeDeterministicApplyCandidateCount"]);
-            md.AppendLine("- Safety self-test: " + root["safetySelfTest"]?["ok"]);
+            md.AppendLine("- Número de plantillas: " + root["templateCount"]);
+            md.AppendLine("- Acciones generadas: " + root["generatedActionCount"]);
+            md.AppendLine("- Acciones bloqueadas por descubrimiento de API: " + root["apiDiscoveryRequiredCount"]);
+            md.AppendLine("- Acciones cuya aplicación está bloqueada: " + root["applyBlockedCount"]);
+            md.AppendLine("- Candidatas seguras para aplicación determinista: " + root["safeDeterministicApplyCandidateCount"]);
+            md.AppendLine("- Autocomprobación de seguridad: " + root["safetySelfTest"]?["ok"]);
             md.AppendLine();
-            md.AppendLine("## Generated Recipes");
+            md.AppendLine("## Recetas generadas");
             foreach (var node in root["generated"] as JsonArray ?? new JsonArray())
             {
                 if (node is not JsonObject item) continue;

@@ -60,7 +60,7 @@
           <MultilingualTextItem ID="2" CompositionName="Items">
             <AttributeList>
               <Culture>zh-CN</Culture>
-              <Text>MCP 验证 v2: Eq/Ne/Le/Ge/Sub/Mul/Div/Mod/Convert + 取反触点</Text>
+          <Text>Verificación MCP v2: Eq/Ne/Le/Ge/Sub/Mul/Div/Mod/Convert + contacto negado</Text>
             </AttributeList>
           </MultilingualTextItem>
         </ObjectList>
@@ -307,7 +307,7 @@
           <ProgrammingLanguage>LAD</ProgrammingLanguage>
         </AttributeList>
         <ObjectList>
-          <MultilingualText ID="2C" CompositionName="Comment"><ObjectList><MultilingualTextItem ID="2D" CompositionName="Items"><AttributeList><Culture>zh-CN</Culture><Text>Convert Int -&gt; Real: V1 -&gt; REAL_OUT</Text></AttributeList></MultilingualTextItem></ObjectList></MultilingualText>
+          <MultilingualText ID="2C" CompositionName="Comment"><ObjectList><MultilingualTextItem ID="2D" CompositionName="Items"><AttributeList><Culture>zh-CN</Culture><Text>Conversión Int -&gt; Real: V1 -&gt; REAL_OUT</Text></AttributeList></MultilingualTextItem></ObjectList></MultilingualText>
           <MultilingualText ID="2E" CompositionName="Title"><ObjectList><MultilingualTextItem ID="2F" CompositionName="Items"><AttributeList><Culture>zh-CN</Culture><Text>N9-Convert</Text></AttributeList></MultilingualTextItem></ObjectList></MultilingualText>
         </ObjectList>
       </SW.Blocks.CompileUnit>
@@ -337,8 +337,8 @@
           <ProgrammingLanguage>LAD</ProgrammingLanguage>
         </AttributeList>
         <ObjectList>
-          <MultilingualText ID="31" CompositionName="Comment"><ObjectList><MultilingualTextItem ID="32" CompositionName="Items"><AttributeList><Culture>zh-CN</Culture><Text>取反触点: A AND NOT B -&gt; O_NEG</Text></AttributeList></MultilingualTextItem></ObjectList></MultilingualText>
-          <MultilingualText ID="33" CompositionName="Title"><ObjectList><MultilingualTextItem ID="34" CompositionName="Items"><AttributeList><Culture>zh-CN</Culture><Text>N10-取反触点</Text></AttributeList></MultilingualTextItem></ObjectList></MultilingualText>
+        <MultilingualText ID="31" CompositionName="Comment"><ObjectList><MultilingualTextItem ID="32" CompositionName="Items"><AttributeList><Culture>zh-CN</Culture><Text>Contacto negado: A AND NOT B -&gt; O_NEG</Text></AttributeList></MultilingualTextItem></ObjectList></MultilingualText>
+        <MultilingualText ID="33" CompositionName="Title"><ObjectList><MultilingualTextItem ID="34" CompositionName="Items"><AttributeList><Culture>zh-CN</Culture><Text>N10-Contacto negado</Text></AttributeList></MultilingualTextItem></ObjectList></MultilingualText>
         </ObjectList>
       </SW.Blocks.CompileUnit>
 
@@ -347,7 +347,7 @@
           <MultilingualTextItem ID="36" CompositionName="Items">
             <AttributeList>
               <Culture>zh-CN</Culture>
-              <Text>MCP LAD 原生指令验证 v2</Text>
+          <Text>Verificación MCP v2 de instrucciones LAD nativas</Text>
             </AttributeList>
           </MultilingualTextItem>
         </ObjectList>

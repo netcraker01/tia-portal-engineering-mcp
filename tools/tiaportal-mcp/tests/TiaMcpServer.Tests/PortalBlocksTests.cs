@@ -8,7 +8,7 @@ using TiaMcpServer.ModelContextProtocol;
 namespace TiaMcpServer.Tests
 {
     /// <summary>
-    /// G6: Unit tests for pure-logic helper methods that don't need a TIA Portal instance.
+    /// G6: Pruebas unitarias de funciones de lógica pura que no necesitan una instancia de TIA Portal.
     /// </summary>
     public class PortalBlocksTests
     {
@@ -93,7 +93,7 @@ namespace TiaMcpServer.Tests
             File.WriteAllText(tmp, xml, Encoding.UTF8);
 
             var name = Portal.ExtractBlockNameFromImportXml(tmp);
-            Assert.Equal("MyBlock", name); // fallback to filename
+            Assert.Equal("MyBlock", name); // Usar el nombre de archivo como alternativa.
 
             File.Delete(tmp);
         }
@@ -102,7 +102,7 @@ namespace TiaMcpServer.Tests
         public void ExtractBlockNameFromXml_FileNotFound_ReturnsFilenameStem()
         {
             var name = Portal.ExtractBlockNameFromImportXml(@"C:\nonexistent\FB10804.xml");
-            Assert.Equal("FB10804", name); // fallback to filename stem
+            Assert.Equal("FB10804", name); // Usar el nombre de archivo sin extensión como alternativa.
         }
 
         [Fact]
@@ -229,9 +229,9 @@ namespace TiaMcpServer.Tests
                 ex = new Exception($"level{i}", ex);
 
             var result = Portal.UnwrapImportError(ex);
-            // Should contain at most 6 layers (depth limit)
+            // Debe contener como máximo 6 niveles por el límite de profundidad.
             var parts = result.Split('|');
-            Assert.True(parts.Length <= 6, $"Expected <=6 parts, got {parts.Length}: {result}");
+            Assert.True(parts.Length <= 6, $"Se esperaban <=6 partes, se obtuvieron {parts.Length}: {result}");
         }
 
         #endregion

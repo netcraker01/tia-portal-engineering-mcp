@@ -1,10 +1,10 @@
 #Requires -Version 5.1
 <#
 .SYNOPSIS
-    Offline validation: required files, JSON parse, blueprint bundle list, tool roster count.
+    Validación sin conexión: archivos requeridos, JSON, lista de archivos y número de herramientas.
 .DESCRIPTION
-    Run from any directory. Default bundle root = parent of this script's folder (the delivery package root).
-    Does not start TiaMcpServer or TIA Portal.
+    Se puede ejecutar desde cualquier directorio. La raíz predeterminada es el directorio
+    superior a este script. No inicia TiaMcpServer ni TIA Portal.
 .EXAMPLE
     powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\Validate-Bundle.ps1
 .EXAMPLE
@@ -37,37 +37,37 @@ function Ok([string]$msg) {
     Write-Host "[ OK ] $msg" -ForegroundColor Green
 }
 
-Write-Host "Bundle root: $root"
+Write-Host "Raíz del paquete: $root"
 
 $exe = Join-Path $root "tools\tiaportal-mcp\src\TiaMcpServer\bin\Release\net48\TiaMcpServer.exe"
-if (-not (Test-Path -LiteralPath $exe)) { Fail "Missing server exe: $exe" } else { Ok "TiaMcpServer.exe present" }
+if (-not (Test-Path -LiteralPath $exe)) { Fail "Falta el ejecutable del servidor: $exe" } else { Ok "TiaMcpServer.exe presente" }
 
 $readme = Join-Path $root "README.md"
-if (-not (Test-Path -LiteralPath $readme)) { Fail "Missing README.md" } else { Ok "README.md present" }
+if (-not (Test-Path -LiteralPath $readme)) { Fail "Falta README.md" } else { Ok "README.md presente" }
 
 $skill = Join-Path $root "tools\tiaportal-mcp\skill\SKILL.md"
-if (-not (Test-Path -LiteralPath $skill)) { Fail "Missing SKILL.md" } else { Ok "SKILL.md present" }
+if (-not (Test-Path -LiteralPath $skill)) { Fail "Falta SKILL.md" } else { Ok "SKILL.md presente" }
 
 $blueprintPath = Join-Path $root "templates\project-blueprints\full_plc_hmi_project.json"
 if (-not (Test-Path -LiteralPath $blueprintPath)) {
-    Fail "Missing blueprint JSON"
+    Fail "Falta el JSON de la plantilla"
 }
 else {
     try {
         $blueprint = Get-Content -LiteralPath $blueprintPath -Raw -Encoding UTF8 | ConvertFrom-Json
-        Ok "Blueprint JSON parses"
+        Ok "El JSON de la plantilla es válido"
         if ($blueprint.requiredBundleFiles) {
             foreach ($rel in $blueprint.requiredBundleFiles) {
                 $p = Join-Path $root ($rel -replace "/", [IO.Path]::DirectorySeparatorChar)
                 if (-not (Test-Path -LiteralPath $p)) {
-                    Fail "Blueprint requiredBundleFiles missing: $rel"
+                    Fail "Falta un archivo de requiredBundleFiles: $rel"
                 }
             }
-            Ok ("Blueprint requiredBundleFiles all exist ({0} paths)" -f $blueprint.requiredBundleFiles.Count)
+            Ok ("Existen todos los archivos de requiredBundleFiles ({0} rutas)" -f $blueprint.requiredBundleFiles.Count)
         }
     }
     catch {
-        Fail ("Blueprint JSON invalid: " + $_.Exception.Message)
+        Fail ("JSON de la plantilla no válido: " + $_.Exception.Message)
     }
 }
 
@@ -75,27 +75,27 @@ $manifestPath = Join-Path $root "manifest\package-manifest.json"
 if (Test-Path -LiteralPath $manifestPath) {
     try {
         $manifest = Get-Content -LiteralPath $manifestPath -Raw -Encoding UTF8 | ConvertFrom-Json
-        Ok "package-manifest.json parses"
+        Ok "package-manifest.json es válido"
         $expectedTools = $manifest.capabilities.mcpToolCount
         $toolsPath = Join-Path $root "manifest\tools-list.json"
         if (Test-Path -LiteralPath $toolsPath) {
             $toolsDoc = Get-Content -LiteralPath $toolsPath -Raw -Encoding UTF8 | ConvertFrom-Json
             $n = @($toolsDoc.tools).Count
             if ($expectedTools -and ($n -ne $expectedTools)) {
-                $msg = "tools-list tool count ($n) != manifest mcpToolCount ($expectedTools)"
+                $msg = "Número de herramientas de tools-list ($n) != mcpToolCount del manifiesto ($expectedTools)"
                 if ($Strict) { Fail $msg } else { Write-Host "[WARN] $msg" -ForegroundColor Yellow }
             }
             else {
-                Ok ("tools-list count matches manifest ({0})" -f $n)
+                Ok ("El número de tools-list coincide con el manifiesto ({0})" -f $n)
             }
         }
     }
     catch {
-        Fail ("manifest JSON invalid: " + $_.Exception.Message)
+        Fail ("JSON del manifiesto no válido: " + $_.Exception.Message)
     }
 }
 else {
-    Fail "Missing manifest\package-manifest.json"
+    Fail "Falta manifest\package-manifest.json"
 }
 
 $plcJsonDir = Join-Path $root "templates\plc\plcbuild-json"
@@ -105,10 +105,10 @@ if (Test-Path -LiteralPath $plcJsonDir) {
             $null = Get-Content -LiteralPath $_.FullName -Raw -Encoding UTF8 | ConvertFrom-Json
         }
         catch {
-            Fail ("plcbuild-json invalid: $($_.Name) — " + $_.Exception.Message)
+            Fail ("plcbuild-json no válido: $($_.Name) — " + $_.Exception.Message)
         }
     }
-    Ok ("All plcbuild-json files parse ({0} files)" -f @((Get-ChildItem -LiteralPath $plcJsonDir -Filter "*.json" -File)).Count)
+    Ok ("Todos los archivos plcbuild-json son válidos ({0} archivos)" -f @((Get-ChildItem -LiteralPath $plcJsonDir -Filter "*.json" -File)).Count)
 }
 
 $hmiDir = Join-Path $root "templates\hmi"
@@ -118,18 +118,18 @@ if (Test-Path -LiteralPath $hmiDir) {
             $null = Get-Content -LiteralPath $_.FullName -Raw -Encoding UTF8 | ConvertFrom-Json
         }
         catch {
-            Fail ("HMI template JSON invalid: $($_.Name) — " + $_.Exception.Message)
+            Fail ("JSON de plantilla HMI no válido: $($_.Name) — " + $_.Exception.Message)
         }
     }
-    Ok ("All templates/hmi JSON files parse ({0} files)" -f @((Get-ChildItem -LiteralPath $hmiDir -Filter "*.json" -File)).Count)
+    Ok ("Todos los archivos JSON de templates/hmi son válidos ({0} archivos)" -f @((Get-ChildItem -LiteralPath $hmiDir -Filter "*.json" -File)).Count)
 }
 
 if ($failures.Count -gt 0) {
     Write-Host ""
-    Write-Host "Validation FAILED ($($failures.Count) issue(s))." -ForegroundColor Red
+    Write-Host "Validación FALLIDA ($($failures.Count) problemas)." -ForegroundColor Red
     exit 1
 }
 
 Write-Host ""
-Write-Host "Validation PASSED." -ForegroundColor Green
+Write-Host "Validación SUPERADA." -ForegroundColor Green
 exit 0

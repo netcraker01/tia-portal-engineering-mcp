@@ -8,10 +8,10 @@ using TiaMcpServer.ModelContextProtocol;
 namespace TiaMcpServer.Siemens
 {
     /// <summary>
-    /// Lightweight operation audit log for mutating TIA operations.
-    /// Records who / when / what for traceability (audit gap called out in the 2026-08-21 review).
-    /// Writes to the shared McpServer.Logger (if set) AND a daily rolling file next to the exe.
-    /// Designed to NEVER throw into the calling operation.
+    /// Registro de auditoría ligero para las operaciones de TIA que modifican datos.
+    /// Registra quién, cuándo y qué para la trazabilidad (carencia de auditoría señalada en la revisión del 2026-08-21).
+    /// Escribe en el McpServer.Logger compartido (si está configurado) Y en un archivo diario rotativo junto al ejecutable.
+    /// Diseñado para NO lanzar NUNCA excepciones hacia la operación que lo invoca.
     /// </summary>
     public static class AuditLogger
     {
@@ -29,16 +29,16 @@ namespace TiaMcpServer.Siemens
                 }
                 catch
                 {
-                    // WindowsIdentity may be unavailable in some host contexts; fall back to Environment.UserName.
+                    // WindowsIdentity puede no estar disponible en algunos contextos de host; se recurre a Environment.UserName.
                 }
 
                 var ts = DateTime.Now;
                 var line = $"{ts:yyyy-MM-dd HH:mm:ss}\t{who}\t{action}\t{detail}";
 
-                // 1) structured host logger (picked up by the WorkBuddy/logging pipeline)
-                McpServer.Logger?.LogInformation("[AUDIT] {Action} by {Who}: {Detail}", action, who, detail);
+                // 1) Registrador estructurado del host (lo recoge la canalización de registro de WorkBuddy)
+                McpServer.Logger?.LogInformation("[AUDIT] {Action} por {Who}: {Detail}", action, who, detail);
 
-                // 2) rolling file next to the executable: <exeDir>/audit/audit-YYYY-MM-DD.log
+                // 2) Archivo rotativo junto al ejecutable: <exeDir>/audit/audit-YYYY-MM-DD.log
                 try
                 {
                     var baseDir = Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location) ?? ".";
@@ -52,12 +52,12 @@ namespace TiaMcpServer.Siemens
                 }
                 catch
                 {
-                    // file sink is best-effort only
+                    // El archivo de destino es solo de mejor esfuerzo
                 }
             }
             catch
             {
-                // audit must never break the operation it traces
+                // La auditoría nunca debe romper la operación que rastrea
             }
         }
     }

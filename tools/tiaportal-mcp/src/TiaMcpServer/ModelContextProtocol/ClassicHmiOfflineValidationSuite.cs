@@ -9,8 +9,8 @@ using System.Text.Json.Nodes;
 namespace TiaMcpServer.ModelContextProtocol
 {
     /// <summary>
-    /// Classic/Basic HMI 离线总验收套件。
-    /// 用一条命令覆盖：PLC 符号提取、HMI 文件包生成、HMI tag 引用校验、PLC-HMI 符号同步正负例。
+    /// Suite de aceptación integral sin conexión de Classic/Basic HMI.
+    /// Un comando cubre la extracción de símbolos PLC, la generación de paquetes HMI y la validación de referencias y sincronización PLC-HMI.
     /// </summary>
     public static class ClassicHmiOfflineValidationSuite
     {
@@ -54,12 +54,12 @@ namespace TiaMcpServer.ModelContextProtocol
             var packageBad = ClassicHmiMinimalPackageBuilder.ValidateFiles(badHmiDir);
 
             var items = new JsonArray(
-                SuiteItem("plc-symbol-manifest", "PLC 符号清单提取", plcManifest),
-                SuiteItem("classic-hmi-package-write", "Classic HMI 文件包生成", packageWrite),
-                SuiteItem("classic-hmi-package-validate", "Classic HMI tag 引用校验", packageValidation),
-                SuiteItem("classic-hmi-plc-sync-good", "PLC-HMI 同步正例", syncGood),
-                NegativeSuiteItem("classic-hmi-plc-sync-bad", "PLC-HMI 同步负例：缺少 DB1_MotorData.SpeedSet", syncBad, "missingPlcSymbolCount"),
-                NegativeSuiteItem("classic-hmi-tag-bad", "HMI tag 引用负例：缺少 Speed_Set", packageBad, "missingTagCount"));
+                SuiteItem("plc-symbol-manifest", "Extracción del manifiesto de símbolos PLC", plcManifest),
+                SuiteItem("classic-hmi-package-write", "Generación del paquete Classic HMI", packageWrite),
+                SuiteItem("classic-hmi-package-validate", "Validación de referencias de variables Classic HMI", packageValidation),
+                SuiteItem("classic-hmi-plc-sync-good", "Caso positivo de sincronización PLC-HMI", syncGood),
+                NegativeSuiteItem("classic-hmi-plc-sync-bad", "Caso negativo de sincronización PLC-HMI: falta DB1_MotorData.SpeedSet", syncBad, "missingPlcSymbolCount"),
+                NegativeSuiteItem("classic-hmi-tag-bad", "Caso negativo de referencias HMI: falta Speed_Set", packageBad, "missingTagCount"));
 
             var ok = items.OfType<JsonObject>().All(x => x["ok"]?.GetValue<bool>() == true);
             var root = new JsonObject
@@ -71,9 +71,9 @@ namespace TiaMcpServer.ModelContextProtocol
                 ["suiteDirectory"] = suiteDir,
                 ["safetyPolicy"] = new JsonObject
                 {
-                    ["tia"] = "离线总验收：不连接 TIA Portal，不打开工程，不导入 PLC/HMI 对象。",
-                    ["write"] = "只写 reports 目录下的套件文件和报告，不修改工程、reference 或交付包。",
-                    ["binding"] = "所有 HMI 控件/事件引用必须能对上 HMI tag；所有 HMI ControllerTag 必须能对上 PLC XML 导出的符号清单。"
+                    ["tia"] = "Aceptación integral sin conexión: no conecta con TIA Portal, no abre proyectos ni importa objetos PLC/HMI.",
+                    ["write"] = "Solo escribe archivos de la suite e informes en reports; no modifica proyectos, reference ni paquetes de entrega.",
+                    ["binding"] = "Todas las referencias de controles y eventos HMI deben coincidir con variables HMI; cada ControllerTag HMI debe coincidir con el manifiesto de símbolos exportado del XML PLC."
                 },
                 ["items"] = items,
                 ["plcManifest"] = plcManifest,
@@ -212,28 +212,28 @@ namespace TiaMcpServer.ModelContextProtocol
         private static string BuildMarkdown(JsonObject root, string jsonPath)
         {
             var md = new StringBuilder();
-            md.AppendLine("# Classic HMI Offline Validation Suite");
+            md.AppendLine("# Suite de validación sin conexión de Classic HMI");
             md.AppendLine();
-            md.AppendLine("Generated: " + root["timestamp"]);
+            md.AppendLine("Generado: " + root["timestamp"]);
             md.AppendLine("JSON: " + jsonPath);
             md.AppendLine();
-            md.AppendLine("## Safety");
-            md.AppendLine("- 离线总验收，不连接 TIA Portal，不打开工程，不导入 PLC/HMI 对象。");
-            md.AppendLine("- 只写 reports 目录下的套件文件和报告，不修改工程、reference 或交付包。");
+            md.AppendLine("## Seguridad");
+            md.AppendLine("- Aceptación integral sin conexión: no conecta con TIA Portal, no abre proyectos ni importa objetos PLC/HMI.");
+            md.AppendLine("- Solo escribe archivos de la suite e informes en reports; no modifica proyectos, reference ni paquetes de entrega.");
             md.AppendLine();
-            md.AppendLine("## Summary");
+            md.AppendLine("## Resumen");
             md.AppendLine("- OK: " + root["ok"]);
-            md.AppendLine("- Suite directory: " + root["suiteDirectory"]);
+            md.AppendLine("- Directorio de la suite: " + root["suiteDirectory"]);
             md.AppendLine();
-            md.AppendLine("## Items");
+            md.AppendLine("## Elementos");
             foreach (var item in root["items"] as JsonArray ?? new JsonArray())
             {
                 if (item is not JsonObject obj) continue;
-                md.AppendLine("- " + obj["title"] + ": " + (obj["ok"]?.GetValue<bool>() == true ? "PASS" : "FAIL") + " (" + obj["summary"] + ")");
+                md.AppendLine("- " + obj["title"] + ": " + (obj["ok"]?.GetValue<bool>() == true ? "CORRECTO" : "FALLO") + " (" + obj["summary"] + ")");
             }
             md.AppendLine();
-            md.AppendLine("## Next Validation");
-            md.AppendLine("- 离线套件通过后，下一步仍需导入临时 Classic/Basic HMI 工程，读回 HMI tags/items/bindings/events 并编译诊断。");
+            md.AppendLine("## Siguiente validación");
+            md.AppendLine("- Tras superar la suite sin conexión, aún es necesario importar un proyecto Classic/Basic HMI temporal, leer tags/items/bindings/events y compilar para diagnosticar.");
             return md.ToString();
         }
     }

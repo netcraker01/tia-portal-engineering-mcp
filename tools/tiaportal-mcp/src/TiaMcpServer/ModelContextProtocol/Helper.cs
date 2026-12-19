@@ -17,7 +17,7 @@ namespace TiaMcpServer.ModelContextProtocol
                 {
                     object value;
                     try { value = obj.GetAttribute(attr.Name); }
-                    catch (Exception ex) { value = $"<unreadable: {ex.GetType().Name}>"; }
+                    catch (Exception ex) { value = $"<ilegible: {ex.GetType().Name}>"; }
                     attributes.Add(new Attribute
                     {
                         Name = attr.Name,
@@ -30,15 +30,15 @@ namespace TiaMcpServer.ModelContextProtocol
             return attributes;
         }
 
-        // Convert non-primitive attribute values to a safe representation to avoid JSON cycle errors
-        // (e.g. CultureInfo.Parent.Parent.Parent... chain triggers JsonException at depth 64).
+        // Convierte los valores de atributo no primitivos en una representación segura para evitar errores de ciclo JSON
+        // (p. ej., la cadena CultureInfo.Parent.Parent.Parent... provoca JsonException a profundidad 64).
         private static object ToSerializableValue(object value)
         {
             if (value == null) return null!;
             var t = value.GetType();
             if (t.IsPrimitive || value is string || value is decimal || value is DateTime || value is TimeSpan || value is Guid || t.IsEnum)
                 return value;
-            // Anything else (CultureInfo, Siemens engineering objects, etc.) → string form
+            // Cualquier otro valor (CultureInfo, objetos de ingeniería de Siemens, etc.) → forma de cadena
             try { return value.ToString(); }
             catch { return $"<{t.Name}>"; }
         }

@@ -1,51 +1,51 @@
-# HMI 连接驱动选择表
+# Tabla de selección del controlador de conexión HMI
 
-本文件给出 `EnsureUnifiedHmiConnection` 与 TIA 内创建 HMI 连接时，**通讯驱动（CommunicationDriver）** 的取值规则。驱动错配会导致 HMI 变量整列红字、运行时无值或连接处显示「未连接」。
+Este documento describe cómo elegir el **controlador de comunicación (CommunicationDriver)** al crear conexiones HMI mediante `EnsureUnifiedHmiConnection` o en TIA. Un controlador incorrecto puede hacer que toda la columna de variables HMI aparezca en rojo, que no haya valores en ejecución o que la conexión indique «sin conexión».
 
-## 选择规则
+## Reglas de selección
 
-| PLC CPU 系列 | 典型订货号前缀 | CommunicationDriver（包含子串） |
+| Familia de CPU PLC | Prefijo habitual de referencia | CommunicationDriver (contiene la cadena) |
 |--------------|------------------|----------------------------------|
 | S7-1500 | `6ES7 5xx-…` | `SIMATIC S7 1500` |
 | S7-1200 | `6ES7 21x-…` | `SIMATIC S7 1200` |
 | S7-300 | `6ES7 31x-…` | `SIMATIC S7 300/400` |
 | S7-400 | `6ES7 41x-…` | `SIMATIC S7 300/400` |
 | SIMATIC ET 200SP CPU | `6ES7 51x-…` | `SIMATIC S7 1500` |
-| SoftPLC / S7-PLCSIM Adv. | （仿真目标） | `SIMATIC S7 1500` 或 `SIMATIC S7 1200`（取决于仿真 CPU 类型） |
+| SoftPLC / S7-PLCSIM Adv. | Destino de simulación | `SIMATIC S7 1500` o `SIMATIC S7 1200`, según el tipo de CPU simulada |
 
-匹配方式：MCP 实现按 PLC 设备 `TypeIdentifier` 中的「订货号」推断系列。**注意**：TIA 目录里订货号常带空格（如 `6ES7 211-1BE40-0XB0`）。旧版实现若只匹配无空格的 `6ES721…`，会误判为 UNKNOWN，连接仍显示默认的 **S7-300/400** 驱动。已在源码 `Portal.cs` → `InferUnifiedPlcFamilyFromSoftwarePath` 中去除空格后再匹配；**请重新编译 `TiaMcpServer.exe` 并替换交付包内同名可执行文件**（或直接用仓库 `tools/tiaportal-mcp` 下新生成的 Release 输出）。
+El MCP deduce la familia a partir de la referencia del dispositivo PLC en `TypeIdentifier`. **Atención**: las referencias del catálogo TIA suelen contener espacios, por ejemplo `6ES7 211-1BE40-0XB0`. Si una implementación antigua solo busca `6ES721…` sin espacios, puede clasificarla erróneamente como UNKNOWN y dejar el controlador predeterminado **S7-300/400**. En el código fuente, `Portal.cs` → `InferUnifiedPlcFamilyFromSoftwarePath` elimina los espacios antes de comparar; **vuelve a compilar `TiaMcpServer.exe` y sustituye el ejecutable homónimo del paquete** (o usa directamente la nueva salida Release generada bajo `tools/tiaportal-mcp`).
 
-若仍命中默认的 `SIMATIC S7 300/400`，应 **手工在 TIA 中切换** 为对应驱动后，再用 `DescribeObject` 读回校验。
+Si sigue seleccionándose por defecto `SIMATIC S7 300/400`, cambia **manualmente en TIA** al controlador correspondiente y vuelve a leerlo con `DescribeObject` para verificarlo.
 
-## 根因速查（S7-1200 却显示 300/400）
+## Diagnóstico rápido (S7-1200 muestra 300/400)
 
-| 根因 | 说明 |
-|------|------|
-| 订货号带空格 | `TypeIdentifier` 含 `6ES7 211…` 而非 `6ES7211…`，旧逻辑未识别 → 升级 MCP 可执行文件（见上） |
-| 未连 PN 子网 | 仅影响在线，不总改驱动显示，但变量会红 | `ConnectDeviceNodesToProfinetSubnet` 或手工拖子网 |
-| 枚举名地区差异 | 极少数安装语言下字符串写入失败 | TIA 内手动选驱动一次 |
-
-## 关键参数
-
-| 字段 | 取值规则 |
-|------|----------|
-| `Partner` | PLC 设备名（与 `GetProjectTree` 中 `Devices` 节点名一致，例如 `PLC_Main`） |
-| `Station` | 多 CPU 项目下选 CPU 所在 Station |
-| `Node` | PROFINET 接口名，例如 `PROFINET 接口_1` |
-| `InitialAddress` | PLC PN 口 IP，例如 `192.168.0.1`（在线读取） |
-| `CommunicationDriver` | 见上表 |
-
-## 自检清单
-
-1. `DescribeObject(HmiConnection)` 读回 `CommunicationDriver` 名称包含正确子串。  
-2. HMI 与 PLC PN 口在 **同一子网**（`ConnectDeviceNodesToProfinetSubnet`）。  
-3. PLC 已编译通过；HMI 标签所引用的 DB 已存在并编译。  
-4. HMI 接口 DB 采用 **非优化（Standard）** 访问，便于以绝对地址寻址。
-
-## 常见错配
-
-| 现象 | 原因 | 处理 |
+| Causa | Explicación | Acción |
 |------|------|------|
-| 全列红 | 驱动落到 `SIMATIC S7 300/400`、PLC 实际是 1200/1500 | 在 TIA 中把 CommunicationDriver 切换到匹配项，保存后重读 |
-| 仅部分 Tag 红 | 地址越界 / DB 编号或字节偏移错 | 用 `DBn.DBW/DBD` 字宽与对齐重核对 |
-| 连接灰色 | Partner/Station/Node 三个字段未配齐 | 重建 `EnsureUnifiedHmiConnection` 或在 TIA 内补齐 |
+| Referencia con espacios | `TypeIdentifier` contiene `6ES7 211…` en lugar de `6ES7211…` y la lógica antigua no lo reconoce | Actualiza el ejecutable MCP (véase arriba) |
+| Sin conexión a la subred PN | Solo afecta a la conexión en línea; no siempre cambia el controlador mostrado, pero las variables aparecerán en rojo | `ConnectDeviceNodesToProfinetSubnet` o conexión manual a la subred |
+| Diferencia regional en nombres de enumeración | En algunos idiomas de instalación puede fallar la escritura de la cadena | Selecciona el controlador manualmente en TIA una vez |
+
+## Parámetros importantes
+
+| Campo | Regla de selección |
+|------|----------|
+| `Partner` | Nombre del dispositivo PLC, igual al nodo `Devices` en `GetProjectTree`, por ejemplo `PLC_Main` |
+| `Station` | En proyectos con varias CPU, selecciona la estación que contiene la CPU |
+| `Node` | Nombre de la interfaz PROFINET, por ejemplo `PROFINET 接口_1` |
+| `InitialAddress` | IP del puerto PN del PLC, por ejemplo `192.168.0.1` (lectura en línea) |
+| `CommunicationDriver` | Véase la tabla anterior |
+
+## Lista de comprobación
+
+1. La lectura de `DescribeObject(HmiConnection)` muestra que el nombre de `CommunicationDriver` contiene la cadena correcta.
+2. Los puertos PN de HMI y PLC están en la **misma subred** (`ConnectDeviceNodesToProfinetSubnet`).
+3. El PLC se ha compilado correctamente; los DB referenciados por las variables HMI existen y están compilados.
+4. El DB de interfaz HMI usa acceso **no optimizado (Standard)** para facilitar el direccionamiento absoluto.
+
+## Errores de selección frecuentes
+
+| Síntoma | Causa | Solución |
+|------|------|------|
+| Toda la columna está en rojo | El controlador es `SIMATIC S7 300/400`, pero el PLC es un 1200/1500 | Cambia CommunicationDriver al controlador correspondiente en TIA, guarda y vuelve a leer |
+| Solo algunos Tag están en rojo | Dirección fuera de rango o número de DB o desplazamiento de bytes incorrecto | Comprueba de nuevo el ancho y la alineación con `DBn.DBW/DBD` |
+| Conexión en gris | Faltan valores en Partner/Station/Node | Vuelve a crearla con `EnsureUnifiedHmiConnection` o completa los campos en TIA |

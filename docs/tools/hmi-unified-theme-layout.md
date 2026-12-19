@@ -1,20 +1,20 @@
-# Unified HMI Theme/Layout Tools
+# Herramientas de tema y diseño de HMI Unified
 
-Document id: `hmi-unified-theme-layout`
+Identificador del documento: `hmi-unified-theme-layout`
 
-This document is the stable contract for high-level WinCC Unified screen styling tools.
+Este documento define el contrato estable de las herramientas de alto nivel para dar estilo a pantallas WinCC Unified.
 
-## Tool Selection
+## Selección de herramientas
 
-| Tool | Use | Writes Project |
+| Herramienta | Uso | Escribe en el proyecto |
 |---|---|---|
-| `BuildUnifiedHmiThemeDesignJson` | Build theme/palette execution JSON offline | No |
-| `BuildUnifiedHmiLayoutDesignJson` | Build grid layout execution JSON offline | No |
-| `ApplyUnifiedHmiTheme` | Apply a theme to a real Unified screen through `ApplyUnifiedHmiScreenDesignJson` | Yes |
-| `ApplyUnifiedHmiLayout` | Apply a grid layout to a real Unified screen through `ApplyUnifiedHmiScreenDesignJson` | Yes |
-| `ApplyUnifiedHmiScreenDesignJson` | Low-level design executor used by the high-level tools | Yes |
+| `BuildUnifiedHmiThemeDesignJson` | Genera sin conexión el JSON de ejecución del tema o la paleta | No |
+| `BuildUnifiedHmiLayoutDesignJson` | Genera sin conexión el JSON de ejecución del diseño de cuadrícula | No |
+| `ApplyUnifiedHmiTheme` | Aplica un tema a una pantalla Unified real mediante `ApplyUnifiedHmiScreenDesignJson` | Sí |
+| `ApplyUnifiedHmiLayout` | Aplica un diseño de cuadrícula a una pantalla Unified real mediante `ApplyUnifiedHmiScreenDesignJson` | Sí |
+| `ApplyUnifiedHmiScreenDesignJson` | Ejecutor de diseño de bajo nivel utilizado por las herramientas de alto nivel | Sí |
 
-## Theme Input
+## Entrada del tema
 
 ```json
 {
@@ -28,9 +28,9 @@ This document is the stable contract for high-level WinCC Unified screen styling
 }
 ```
 
-Colors must use TIA ARGB strings such as `0xFFF4F6F8`.
+Los colores deben usar cadenas ARGB de TIA como `0xFFF4F6F8`.
 
-## Layout Input
+## Entrada del diseño
 
 ```json
 {
@@ -42,28 +42,28 @@ Colors must use TIA ARGB strings such as `0xFFF4F6F8`.
   "cellWidth": 160,
   "cellHeight": 80,
   "items": [
-    { "name": "Card_Run", "type": "Rectangle", "text": "运行" },
-    { "name": "Card_Fault", "type": "Rectangle", "colSpan": 2, "text": "故障" }
+    { "name": "Card_Run", "type": "Rectangle", "text": "En marcha" },
+    { "name": "Card_Fault", "type": "Rectangle", "colSpan": 2, "text": "Fallo" }
   ]
 }
 ```
 
-The builder calculates `left`, `top`, `width`, and `height` from row/column settings and snaps them to the configured grid.
+El generador calcula `left`, `top`, `width` y `height` a partir de la configuración de filas y columnas y los ajusta a la cuadrícula configurada.
 
-## Real Apply Checklist
+## Lista de comprobación para aplicar en un proyecto real
 
-1. Run `BuildUnifiedHmiThemeDesignJson` or `BuildUnifiedHmiLayoutDesignJson` first.
-2. Inspect the generated execution JSON.
-3. Run `Connect`, `GetProjectTree`, and `ValidateAutomationContext`.
-4. Resolve the actual HMI software path and screen name.
-5. Apply with `ApplyUnifiedHmiTheme` or `ApplyUnifiedHmiLayout`.
-6. Read back changed objects with `DescribeHmiScreenItem`.
-7. For buttons/events, run the action recipe flow and keep `SyntaxCheck` 0 error evidence.
-8. Save only after readback succeeds.
+1. Ejecuta primero `BuildUnifiedHmiThemeDesignJson` o `BuildUnifiedHmiLayoutDesignJson`.
+2. Inspecciona el JSON de ejecución generado.
+3. Ejecuta `Connect`, `GetProjectTree` y `ValidateAutomationContext`.
+4. Identifica la ruta real del software HMI y el nombre de la pantalla.
+5. Aplica el diseño con `ApplyUnifiedHmiTheme` o `ApplyUnifiedHmiLayout`.
+6. Lee los objetos modificados con `DescribeHmiScreenItem` para verificar los cambios.
+7. Para botones y eventos, ejecuta el flujo de receta de acciones y conserva la evidencia de que `SyntaxCheck` tiene 0 errores.
+8. Guarda solo después de verificar correctamente los cambios mediante lectura.
 
-## Safety Rules
+## Reglas de seguridad
 
-- Theme/Layout tools must not create PLC tags or guessed bindings.
-- Layout tools only position/style screen items; PLC-HMI synchronization is handled by the PLC symbol precheck suite.
-- Real project writes require readback evidence before saving.
-- HMI event scripts still require the separate action recipe safety contract and `SyntaxCheck` evidence.
+- Las herramientas de tema y diseño no deben crear variables PLC ni enlaces basados en suposiciones.
+- Las herramientas de diseño solo posicionan y dan estilo a los elementos de pantalla; la sincronización PLC-HMI corresponde al conjunto de comprobaciones previas de símbolos PLC.
+- Las escrituras en proyectos reales requieren evidencia de lectura antes de guardar.
+- Los scripts de eventos HMI siguen requiriendo el contrato de seguridad independiente de las recetas de acciones y evidencia de `SyntaxCheck`.

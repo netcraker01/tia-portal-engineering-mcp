@@ -10,36 +10,38 @@ using TiaMcpServer.Siemens;
 namespace TiaMcpServer.ModelContextProtocol
 {
     /// <summary>
-    /// Partial: 删除族 —— 程序块（含全局 DB / 背景 DB / FB / FC / OB）、PLC 变量表、用户数据类型。
-    /// 三个工具一个规格：dryRun 默认 true、路径必须精确、预览要把代价说清楚、
-    /// 实删之后必须读回确认对象真的不在了。
+    /// Partial: familia de borrado — bloques de programa (incluidos DB globales / DB de instancia / FB / FC / OB),
+    /// tablas de variables PLC y tipos de datos de usuario.
+    /// Las tres herramientas siguen la misma especificación: dryRun es true por defecto, la ruta debe ser exacta,
+    /// la previsualización debe explicar con claridad el coste y, tras el borrado real, hay que volver a leer
+    /// para confirmar que el objeto ya no existe.
     ///
-    /// 关于「成功」的口径（这一族最容易骗人的地方）：
-    /// 本线的 ResponseMessage 只有 Message/Meta，没有三态 Outcome，所以「删成功」和
-    /// 「删是删了，但关键判据没拿到」只能靠 Message + Warnings 区分。规矩定死：
-    ///   · Portal 抛异常 → 这里转成 McpException，**绝不**吞成一条空 Message 报成功；
-    ///   · 删完回读没确认对象消失 → Ok=false + 消息里明写「未验证」，不算成功；
-    ///   · dryRun 预览里交叉引用取不到 → Ok 仍为 true（预览本身是做成了的），
-    ///     但消息与 Warnings 必须写明「查不到 ≠ 没人用」，免得被读成「确认可以删」。
+    /// Sobre el criterio de «éxito» (el punto donde esta familia puede resultar más engañosa):
+    /// el ResponseMessage de esta línea solo tiene Message/Meta, sin Outcome de tres estados, así que «borrado con éxito» y
+    /// «se borró, pero no se obtuvo el criterio clave» solo se distinguen mediante Message + Warnings. Reglas fijas:
+    ///   · Si Portal lanza una excepción → aquí se convierte en McpException; **nunca** se absorbe en un Message vacío que informe de éxito;
+    ///   · Si la relectura posterior al borrado no confirma que el objeto ha desaparecido → Ok=false + el mensaje indica expresamente «no verificado»; no cuenta como éxito;
+    ///   · Si en la previsualización dryRun no se obtienen las referencias cruzadas → Ok sigue siendo true (la previsualización en sí se ha realizado),
+    ///     pero el mensaje y Warnings deben indicar que «no encontrarlas ≠ que nadie lo use», para que no se interprete como «confirmado, se puede borrar».
     /// </summary>
     public static partial class McpServer
     {
         #region delete blocks / tag tables / types
 
         [McpServerTool(Name = "DeletePlcBlock"), Description(
-            "[L2][PLC-Software][Destructive] Preview or delete exactly one PLC block by its exact path, including "
-            + "blocks inside nested groups. THIS IS ALSO THE TOOL FOR DELETING A DATA BLOCK: global DB, instance DB, "
-            + "ARRAY DB, FB, FC and OB are all PLC blocks, so there is no separate DeleteGlobalDb / DeleteDb / "
-            + "DeleteFunctionBlock tool - use this one. Defaults to dryRun=true, which changes nothing and reports "
-            + "the resolved target plus its cross references. It never deletes instance DBs or callers "
-            + "automatically. Before dryRun=false, review the previewed cross references (or run GetCrossReferences) "
-            + "and back the block up with ExportBlock / ExportBlocks; compile with CompileSoftware after deletion and "
-            + "before SaveProject. Regex and wildcards are rejected. To delete a tag table use DeletePlcTagTable, "
-            + "a UDT use DeletePlcType.")]
+            "[L2][PLC-Software][Destructive] Previsualiza o elimina exactamente un bloque PLC por su ruta exacta, incluidos "
+            + "los bloques dentro de grupos anidados. ESTA ES TAMBIÉN LA HERRAMIENTA PARA ELIMINAR UN BLOQUE DE DATOS: DB global, DB de instancia, "
+            + "DB ARRAY, FB, FC y OB son todos bloques PLC, por lo que no existe una herramienta aparte DeleteGlobalDb / DeleteDb / "
+            + "DeleteFunctionBlock: usa esta. Por defecto dryRun=true, que no cambia nada e informa "
+            + "del destino resuelto junto con sus referencias cruzadas. Nunca elimina automáticamente DB de instancia ni llamadores. "
+            + "Antes de dryRun=false, revisa las referencias cruzadas previsualizadas (o ejecuta GetCrossReferences) "
+            + "y haz una copia de seguridad del bloque con ExportBlock / ExportBlocks; compila con CompileSoftware tras el borrado y "
+            + "antes de SaveProject. Se rechazan las expresiones regulares y los comodines. Para eliminar una tabla de variables usa DeletePlcTagTable; "
+            + "para un UDT, DeletePlcType.")]
         public static ResponseJsonReport DeletePlcBlock(
-            [Description("softwarePath: path in the project structure to the PLC software, e.g. 'PLC_1'")] string softwarePath,
-            [Description("blockPath: exact block path, e.g. 'DB_Test' or 'GroupA/FB_Motor'. Regex and wildcards are rejected.")] string blockPath,
-            [Description("dryRun: true (default) only resolves and reports the target; false performs Delete() and verifies the block is absent")] bool dryRun = true)
+            [Description("softwarePath: ruta en la estructura del proyecto hasta el software PLC, p. ej. 'PLC_1'")] string softwarePath,
+            [Description("blockPath: ruta exacta del bloque, p. ej. 'DB_Test' o 'GroupA/FB_Motor'. Se rechazan las expresiones regulares y los comodines.")] string blockPath,
+            [Description("dryRun: true (por defecto) solo resuelve e informa del destino; false ejecuta Delete() y verifica que el bloque ya no existe")] bool dryRun = true)
         {
             try
             {
@@ -47,34 +49,35 @@ namespace TiaMcpServer.ModelContextProtocol
                 bool crossRefOk = data["crossReferenceAvailable"]?.GetValue<bool>() ?? false;
                 int? pinned = data["pinnedBlockNumber"]?.GetValue<int>();
 
-                // 🔴 显式块号是**在删除这一刻**丢的，事后再提醒已经晚了：
-                // 把 FB 钉成 103（AutoNumber=false）→ 删掉 → 从同一份外部源重建 →
-                // 新块拿到自动分配的号，103 一去不返，依赖它的实例 DB 关联随之断裂，全程无报错。
-                // 「不删、直接对已有块重新生成」是安全的，编号原样保留 —— 所以这里要说的不是
-                // 「别删」，而是「删了就拿不回来，想保号就别删」。
+                // 🔴 El número de bloque explícito se pierde **en el momento del borrado**; avisar después llega tarde:
+                // se fija un FB en 103 (AutoNumber=false) → se borra → se reconstruye desde la misma fuente externa →
+                // el bloque nuevo recibe un número asignado automáticamente, el 103 no vuelve, y las asociaciones de los
+                // DB de instancia que dependían de él se rompen, todo sin ningún error.
+                // «No borrar y regenerar directamente sobre el bloque existente» es seguro, porque la numeración se conserva tal cual; por eso lo que hay
+                // que decir aquí no es «no borres», sino «lo borrado no se recupera; si quieres conservar el número, no borres».
                 string? pinnedWarning = pinned == null ? null
-                    : $"该块钉着显式块号 {pinned}（AutoNumber=false）。"
-                      + (dryRun ? "一旦真的删除，这个号就没了 —— " : "这个号已经随块一起没了 —— ")
-                      + "从外部源重建时新块会拿到自动分配的号，依赖原块号的实例 DB 关联会断，且不会有任何报错。"
-                      + "若只是想更新块内容，请不要删，直接对已有块 GenerateBlocksFromExternalSource，编号会保留。"
-                      + $"确实要删并重建的话，重建后用 InvokeObject 把号改回去：SetAttribute(\"AutoNumber\", false) 然后 SetAttribute(\"Number\", {pinned})。";
+                    : $"Este bloque tiene fijado el número de bloque explícito {pinned} (AutoNumber=false). "
+                      + (dryRun ? "En cuanto se borre de verdad, este número se pierde — " : "Este número se ha perdido junto con el bloque — ")
+                      + "al reconstruirlo desde una fuente externa, el bloque nuevo recibirá un número asignado automáticamente, las asociaciones de los DB de instancia que dependían del número original se romperán y no habrá ningún error. "
+                      + "Si solo quieres actualizar el contenido del bloque, no lo borres: ejecuta GenerateBlocksFromExternalSource directamente sobre el bloque existente y la numeración se conservará. "
+                      + $"Si de verdad hay que borrar y reconstruir, tras la reconstrucción restablece el número con InvokeObject: SetAttribute(\"AutoNumber\", false) y después SetAttribute(\"Number\", {pinned}).";
 
                 return BuildDeletionReport(
                     data, dryRun, crossRefOk,
-                    objectLabel: $"程序块 '{data["resolvedBlockPath"]}'",
-                    dryRunTail: "确认无误后用 dryRun=false 实际删除。",
+                    objectLabel: $"el bloque de programa '{data["resolvedBlockPath"]}'",
+                    dryRunTail: "Cuando todo sea correcto, usa dryRun=false para borrarlo realmente.",
                     extraWarning: pinnedWarning,
                     nextActions: dryRun
                         ? new JsonArray
                         {
-                            "ExportBlock / ExportBlocks —— 删之前先把这个块导出备份",
-                            "GetCrossReferences —— 逐个看还有谁在调用它",
-                            "确认后再 DeletePlcBlock(dryRun=false)"
+                            "ExportBlock / ExportBlocks: antes de borrar, exporta este bloque como copia de seguridad",
+                            "GetCrossReferences: comprueba uno por uno quién más lo llama",
+                            "Tras confirmarlo, DeletePlcBlock(dryRun=false)"
                         }
                         : new JsonArray
                         {
-                            "CompileSoftware —— 看调用方有没有变成悬空引用",
-                            "SaveProject —— 确认无误后再存盘"
+                            "CompileSoftware: comprueba si los llamadores han quedado con referencias colgantes",
+                            "SaveProject: guarda cuando todo sea correcto"
                         });
             }
             catch (PortalException pex)
@@ -92,18 +95,18 @@ namespace TiaMcpServer.ModelContextProtocol
         }
 
         [McpServerTool(Name = "DeletePlcTagTable"), Description(
-            "[L2][PLC-Software][Destructive] Preview or delete ONE PLC tag table (variable table / tag list) "
-            + "by name, including tables nested in user groups. Defaults to dryRun=true, which only reports what "
-            + "the table contains and deletes nothing. DANGER: deleting a tag table removes the SYMBOLS of every "
-            + "tag in it. HMI panels bind PLC tags by symbolic name, so the PLC may still compile clean while the "
-            + "HMI silently loses its bindings - always review the previewed tag list and cross references first. "
-            + "The default tag table (IsDefault) is refused. Cross references are attempted but may be unavailable "
-            + "at tag-table level; the response says explicitly whether they were obtained. Regex and wildcards are "
-            + "rejected. Back up first with ExportPlcTagTable.")]
+            "[L2][PLC-Software][Destructive] Previsualiza o elimina UNA tabla de variables PLC (tabla de variables / lista de variables) "
+            + "por su nombre, incluidas las tablas anidadas en grupos de usuario. Por defecto dryRun=true, que solo informa de lo que "
+            + "contiene la tabla y no elimina nada. PELIGRO: eliminar una tabla de variables elimina los SÍMBOLOS de todas "
+            + "las variables que contiene. Los paneles HMI enlazan las variables PLC por nombre simbólico, así que el PLC puede seguir compilando "
+            + "sin errores mientras el HMI pierde sus enlaces en silencio: revisa siempre antes la lista de variables y las referencias cruzadas previsualizadas. "
+            + "Se rechaza la tabla de variables predeterminada (IsDefault). Se intenta obtener las referencias cruzadas, pero puede que no estén disponibles "
+            + "a nivel de tabla de variables; la respuesta indica explícitamente si se obtuvieron. Se rechazan las expresiones regulares y los "
+            + "comodines. Haz antes una copia de seguridad con ExportPlcTagTable.")]
         public static ResponseJsonReport DeletePlcTagTable(
-            [Description("softwarePath: path in the project structure to the PLC software, e.g. 'PLC_1'")] string softwarePath,
-            [Description("tagTableName: bare table name, or the group-qualified path from GetPlcTagTables (e.g. 'Drives/VFD tags'). Regex and wildcards are rejected.")] string tagTableName,
-            [Description("dryRun: true (default) only resolves the table and lists its contents; false performs Delete() and verifies the table is absent")] bool dryRun = true)
+            [Description("softwarePath: ruta en la estructura del proyecto hasta el software PLC, p. ej. 'PLC_1'")] string softwarePath,
+            [Description("tagTableName: nombre simple de la tabla, o la ruta calificada con el grupo devuelta por GetPlcTagTables (p. ej. 'Drives/VFD tags'). Se rechazan las expresiones regulares y los comodines.")] string tagTableName,
+            [Description("dryRun: true (por defecto) solo resuelve la tabla y lista su contenido; false ejecuta Delete() y verifica que la tabla ya no existe")] bool dryRun = true)
         {
             try
             {
@@ -113,21 +116,21 @@ namespace TiaMcpServer.ModelContextProtocol
 
                 var report = BuildDeletionReport(
                     data, dryRun, crossRefOk,
-                    objectLabel: $"变量表 '{data["resolvedTagTablePath"]}'（{tagCount} 个变量）",
-                    dryRunTail: "确认无误后用 dryRun=false 实际删除。",
+                    objectLabel: $"la tabla de variables '{data["resolvedTagTablePath"]}' ({tagCount} variables)",
+                    dryRunTail: "Cuando todo sea correcto, usa dryRun=false para borrarla realmente.",
                     extraWarning: null,
                     nextActions: dryRun
                         ? new JsonArray
                         {
-                            "ExportPlcTagTable —— 删之前先把这张表导出备份",
-                            "逐个 GetCrossReferences 相关块 —— 表级交叉引用未必可用，块级可用",
-                            "确认后再 DeletePlcTagTable(dryRun=false)"
+                            "ExportPlcTagTable: antes de borrar, exporta esta tabla como copia de seguridad",
+                            "GetCrossReferences de cada bloque relacionado: las referencias cruzadas a nivel de tabla pueden no estar disponibles, a nivel de bloque sí",
+                            "Tras confirmarlo, DeletePlcTagTable(dryRun=false)"
                         }
                         : new JsonArray
                         {
-                            "CompileSoftware —— 看 PLC 侧有没有断链",
-                            "⚠️ HMI 侧的符号绑定编译查不出来，请单独核对画面变量",
-                            "SaveProject —— 确认无误后再存盘"
+                            "CompileSoftware: comprueba si ha quedado algún enlace roto en el lado PLC",
+                            "⚠️ La compilación no detecta los enlaces de símbolos del lado HMI; comprueba por separado las variables de las pantallas",
+                            "SaveProject: guarda cuando todo sea correcto"
                         });
 
                 report.Meta!["tagCount"] = tagCount;
@@ -148,15 +151,15 @@ namespace TiaMcpServer.ModelContextProtocol
         }
 
         [McpServerTool(Name = "DeletePlcType"), Description(
-            "[L2][PLC-Software][Destructive] Preview or delete ONE PLC user data type (UDT / PlcType) by its exact "
-            + "path. Defaults to dryRun=true. Deleting a UDT breaks every DB and block interface declared with it, "
-            + "so the preview reports its cross references (GetCrossReferences works at type level) before you "
-            + "commit - review them first. Regex and wildcards are rejected. Export the type first with ExportType, "
-            + "and CompileSoftware afterwards.")]
+            "[L2][PLC-Software][Destructive] Previsualiza o elimina UN tipo de datos de usuario PLC (UDT / PlcType) por su ruta "
+            + "exacta. Por defecto dryRun=true. Eliminar un UDT rompe todos los DB y las interfaces de bloque declarados con él, "
+            + "por lo que la previsualización informa de sus referencias cruzadas (GetCrossReferences funciona a nivel de tipo) antes de que "
+            + "te comprometas: revísalas primero. Se rechazan las expresiones regulares y los comodines. Exporta antes el tipo con ExportType "
+            + "y ejecuta CompileSoftware después.")]
         public static ResponseJsonReport DeletePlcType(
-            [Description("softwarePath: path in the project structure to the PLC software, e.g. 'PLC_1'")] string softwarePath,
-            [Description("typePath: exact UDT path, e.g. 'UDT_Motor' or 'GroupA/UDT_Motor'. Regex and wildcards are rejected.")] string typePath,
-            [Description("dryRun: true (default) only resolves the type and reports its cross references; false performs Delete() and verifies the type is absent")] bool dryRun = true)
+            [Description("softwarePath: ruta en la estructura del proyecto hasta el software PLC, p. ej. 'PLC_1'")] string softwarePath,
+            [Description("typePath: ruta exacta del UDT, p. ej. 'UDT_Motor' o 'GroupA/UDT_Motor'. Se rechazan las expresiones regulares y los comodines.")] string typePath,
+            [Description("dryRun: true (por defecto) solo resuelve el tipo e informa de sus referencias cruzadas; false ejecuta Delete() y verifica que el tipo ya no existe")] bool dryRun = true)
         {
             try
             {
@@ -165,20 +168,20 @@ namespace TiaMcpServer.ModelContextProtocol
 
                 return BuildDeletionReport(
                     data, dryRun, crossRefOk,
-                    objectLabel: $"UDT '{typePath}'",
-                    dryRunTail: "确认无误后用 dryRun=false 实际删除。",
+                    objectLabel: $"el UDT '{typePath}'",
+                    dryRunTail: "Cuando todo sea correcto, usa dryRun=false para borrarlo realmente.",
                     extraWarning: null,
                     nextActions: dryRun
                         ? new JsonArray
                         {
-                            "ExportType —— 删之前先把这个 UDT 导出备份",
-                            "GetCrossReferences —— 看还有哪些 DB / 块用它做数据类型",
-                            "确认后再 DeletePlcType(dryRun=false)"
+                            "ExportType: antes de borrar, exporta este UDT como copia de seguridad",
+                            "GetCrossReferences: comprueba qué otros DB / bloques lo usan como tipo de datos",
+                            "Tras confirmarlo, DeletePlcType(dryRun=false)"
                         }
                         : new JsonArray
                         {
-                            "CompileSoftware —— 失去类型定义的 DB / 块会在这里暴露",
-                            "SaveProject —— 确认无误后再存盘"
+                            "CompileSoftware: los DB / bloques que se queden sin la definición del tipo se detectarán aquí",
+                            "SaveProject: guarda cuando todo sea correcto"
                         });
             }
             catch (PortalException pex)
@@ -196,8 +199,9 @@ namespace TiaMcpServer.ModelContextProtocol
         }
 
         /// <summary>
-        /// 三个删除工具共用的成品报告。抽出来是因为「什么算成功」这条口径必须三处完全一致 ——
-        /// 分开写迟早会有一处漏掉「回读未确认」或「交叉引用查不到」的措辞，而那正是这一族的命门。
+        /// Informe final compartido por las tres herramientas de borrado. Se ha extraído porque el criterio de «qué cuenta como éxito» debe ser
+        /// exactamente el mismo en los tres sitios: si se escribiera por separado, tarde o temprano en alguno faltaría la redacción sobre
+        /// «relectura no confirmada» o «referencias cruzadas no encontradas», y eso es justamente el punto crítico de esta familia.
         /// </summary>
         private static ResponseJsonReport BuildDeletionReport(
             JsonObject data, bool dryRun, bool crossRefOk,
@@ -217,27 +221,28 @@ namespace TiaMcpServer.ModelContextProtocol
             bool ok;
             if (dryRun)
             {
-                // 预览路径：工程一行没动。交叉引用是预览的全部价值，取不到就必须明说，
-                // 否则「成功」会被读成「确认可以删」—— 删除类工具里这是代价最大的错档。
+                // Ruta de previsualización: el proyecto no se ha tocado en absoluto. Las referencias cruzadas son todo el valor
+                // de la previsualización, y si no se obtienen hay que decirlo con claridad; de lo contrario «éxito» se leería como
+                // «confirmado, se puede borrar», el error de nivel más costoso en las herramientas de borrado.
                 ok = true;
-                message = $"[dryRun] 未做任何改动。目标 {objectLabel}，"
+                message = $"[dryRun] No se ha realizado ningún cambio. Destino: {objectLabel}, "
                         + (crossRefOk
-                            ? $"交叉引用 {data["crossReferenceCount"]} 条（见 data.crossReferences）。"
-                            : "⚠️ 交叉引用查不到 —— 这不等于没人引用它，请先自行核对。")
+                            ? $"{data["crossReferenceCount"]} referencias cruzadas (véase data.crossReferences). "
+                            : "⚠️ no se han podido obtener las referencias cruzadas — esto no equivale a que nadie lo referencie; compruébalo antes por tu cuenta. ")
                         + dryRunTail;
             }
             else if (deleted && verifiedAbsent)
             {
                 ok = true;
-                message = $"{objectLabel} 已删除，并已重新读回确认它确实不在了。";
+                message = $"Se ha eliminado {objectLabel} y se ha vuelto a leer para confirmar que realmente ya no existe.";
             }
             else
             {
-                // 走到这里说明 Delete() 调过但回读没能确认对象消失。绝不当成功报。
+                // Si se llega aquí, Delete() se ha llamado pero la relectura no ha podido confirmar que el objeto haya desaparecido. Nunca se notifica como éxito.
                 ok = false;
-                message = $"⚠️ 未验证：{objectLabel} 的删除结果无法确认（deleted={deleted}, verifiedAbsent={verifiedAbsent}）。"
-                        + "请在 TIA 里手工确认该对象是否还在，不要按「已删除」继续操作。";
-                warnings.Add("删除后的回读确认没有通过，本次结果不可信。");
+                message = $"⚠️ No verificado: no se puede confirmar el resultado del borrado ({objectLabel}; deleted={deleted}, verifiedAbsent={verifiedAbsent}). "
+                        + "Confirma manualmente en TIA si el objeto sigue existiendo y no continúes como si «ya estuviera eliminado».";
+                warnings.Add("La confirmación mediante relectura posterior al borrado no se ha superado; este resultado no es fiable.");
             }
 
             return new ResponseJsonReport

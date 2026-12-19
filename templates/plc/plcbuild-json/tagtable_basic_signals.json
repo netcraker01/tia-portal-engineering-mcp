@@ -1,7 +1,7 @@
 {
   "kind": "tagtable",
   "tool": "PlcBuildAndImport",
-  "description": "通用基础信号变量表骨架，地址仅为示例，真实项目应按硬件重新分配。",
+  "description": "Base genérica de tabla de variables de señales. Las direcciones son ejemplos y deben reasignarse según el hardware del proyecto real.",
   "json": {
     "tableName": "Basic_Signals",
     "tags": [

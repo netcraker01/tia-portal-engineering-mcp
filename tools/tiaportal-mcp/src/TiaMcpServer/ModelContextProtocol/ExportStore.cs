@@ -6,41 +6,41 @@ using System.Linq;
 namespace TiaMcpServer.ModelContextProtocol
 {
     // ───────────────────────────────────────────────────────────────────────────
-    //  大响应寄存 —— 判定与切片逻辑，零依赖，可单测。接线层在 McpServer.Exports.cs。
+    //  Almacenamiento de respuestas grandes: lógica de detección y paginación sin dependencias y comprobable mediante pruebas.
+    //  La integración está en McpServer.Exports.cs.
     //
-    //  在此之前引擎对超大响应什么都没有：宿主按上限一刀截断，截断即丢，模型拿不到
-    //  剩下的部分，只能换个更窄的参数重跑一遍整个工具调用 —— 一次 GetBlocks 或
-    //  ExportBlocksAsDocuments 的重跑要几十秒，而且它凭什么知道该窄多少。
+    //  Antes, el anfitrión truncaba las respuestas demasiado grandes y se perdía el resto.
+    //  El modelo debía repetir la llamada con parámetros más restrictivos; repetir GetBlocks o
+    //  ExportBlocksAsDocuments puede tardar decenas de segundos y no es evidente cuánto restringirlos.
     //
-    //  这里把「截断」换成「寄存 + 分页」：超阈值的响应整份存进这个库，返回头部
-    //  切片加一个 exportId，模型用 GetExport(exportId, offset) 往后翻，或者
-    //  SaveExport 一次落盘。上下文占用被阈值钉死，内容一点不丢。
+    //  En lugar de truncar, se almacena la respuesta completa y se devuelve una primera página
+    //  con exportId. El modelo puede continuar con GetExport(exportId, offset) o guardar todo
+    //  con SaveExport. El umbral limita el contexto sin perder contenido.
     //
-    //  为什么只存在内存里、不落盘：引擎是随会话起停的进程，句柄的寿命本来就不该
-    //  超过会话。落盘要管清理、管并发、管跨会话的陈旧句柄，都是这条需求没有的。
+    //  Solo se guarda en memoria porque el motor vive durante la sesión y los identificadores
+    //  no deben sobrevivirla. Guardarlos en disco exigiría gestionar limpieza, concurrencia y caducidad entre sesiones.
     //
-    //  Id 里带着建立时刻，是为了让「过期了」和「压根没这个 id」能分开报。对模型
-    //  这是两件事：前者该重跑原工具，后者是它把 id 记错了。
+    //  Id incluye la fecha de creación para distinguir un identificador caducado de uno inexistente:
+    //  en el primer caso hay que repetir la herramienta; en el segundo, corregir el identificador.
     // ───────────────────────────────────────────────────────────────────────────
 
-    /// <summary>寄存的一份完整响应。</summary>
+    /// <summary>Una respuesta completa almacenada.</summary>
     public sealed class ExportEntry
     {
         public string Id { get; set; } = "";
-        /// <summary>产生它的工具名。</summary>
+        /// <summary>Nombre de la herramienta que la generó.</summary>
         public string Tool { get; set; } = "";
-        /// <summary>调用目标的简述（块路径/设备名等），只为 ListExports 好认。</summary>
+        /// <summary>Descripción breve del destino de la llamada, como ruta de bloque o nombre de dispositivo, para ListExports.</summary>
         public string Target { get; set; } = "";
         public DateTime CreatedUtc { get; set; }
-        /// <summary>最后一次被读到的时刻。淘汰按它排（LRU），**不能按 CreatedUtc**：
-        /// 这套机制的典型用法就是「寄存一份大的，一边干活一边分页读」，
-        /// 正在被翻的那份必然创建最早 —— 按创建时间淘汰等于优先删掉正在用的那个。</summary>
+        /// <summary>Última lectura. El desalojo se ordena por este valor (LRU), no por CreatedUtc:
+        /// una respuesta que se está leyendo por páginas puede ser la más antigua y debe conservarse mientras se use.</summary>
         public DateTime LastTouchUtc { get; set; }
         public string Content { get; set; } = "";
         public int Length => Content.Length;
     }
 
-    /// <summary>一次分页读取的结果。Error 非空时其余字段无意义。</summary>
+    /// <summary>Resultado de una lectura paginada. Si Error no es null, los demás campos no son significativos.</summary>
     public sealed class ExportSlice
     {
         public string Id { get; set; } = "";
@@ -48,12 +48,12 @@ namespace TiaMcpServer.ModelContextProtocol
         public int Offset { get; set; }
         public int Returned { get; set; }
         public int TotalLength { get; set; }
-        /// <summary>还有后续时给出下一段的 offset；读到末尾为 null。</summary>
+        /// <summary>Desplazamiento de la página siguiente; null al llegar al final.</summary>
         public int? NextOffset { get; set; }
         public bool Eof { get; set; }
-        /// <summary>"expired"（超过 TTL）/ "evicted"（寄存区满被挤掉，内容没过期但已丢）/
-        /// "unknown"（本引擎没发过这个 id）/ null（正常）。三种对模型是三种不同的下一步：
-        /// expired 和 evicted 都该重跑原工具，unknown 是它把 id 记错了 —— 别混成一句话。</summary>
+        /// <summary>"expired" (superó el TTL), "evicted" (desalojado sin caducar),
+        /// "unknown" (identificador no emitido por este motor) o null (correcto).
+        /// Para expired y evicted hay que repetir la herramienta; para unknown, comprobar el identificador.</summary>
         public string? Error { get; set; }
         public string? Message { get; set; }
     }
@@ -62,11 +62,11 @@ namespace TiaMcpServer.ModelContextProtocol
     {
         public const int DefaultTtlHours = 24;
 
-        /// <summary>一次 GetExport 最多给多少字符。再大就失去分页的意义了。</summary>
+        /// <summary>Máximo de caracteres por llamada a GetExport.</summary>
         public const int MaxSliceChars = 20000;
 
-        // 总量上限：句柄是内存里的整份响应，不设顶的话一个长会话能把进程撑爆。
-        // 超了就淘汰最老的 —— 最老的那个模型早就翻完或者放弃了。
+        // Límites de memoria: sin ellos una sesión larga podría agotar el proceso.
+        // Al superarlos se desaloja la entrada menos recientemente utilizada.
         private const int MaxEntries = 32;
         private const int MaxTotalChars = 8_000_000;
 
@@ -75,19 +75,18 @@ namespace TiaMcpServer.ModelContextProtocol
             new Dictionary<string, ExportEntry>(StringComparer.Ordinal);
         private static int _counter;
 
-        // 墓碑：被淘汰/被删的 id 记一笔，好让 Slice 能报 "evicted" 而不是 "unknown"。
-        // 「你的句柄被挤掉了，重跑原工具」和「没这个 id，你记错了」给出的下一步完全不同，
-        // 后者会把模型引到 ListExports 去找一个注定不在那儿的东西。
+        // Marcas de desalojo: registran identificadores eliminados para que Slice indique "evicted"
+        // en vez de "unknown"; cada caso requiere una acción diferente.
         private const int MaxTombstones = 512;
         private static readonly HashSet<string> _tombstones = new HashSet<string>(StringComparer.Ordinal);
         private static readonly Queue<string> _tombstoneOrder = new Queue<string>();
 
-        /// <summary>可注入的时钟，只为单测能造过期。生产恒为 UtcNow。</summary>
+        /// <summary>Reloj inyectable para simular caducidad en pruebas; en producción usa UtcNow.</summary>
         internal static Func<DateTime> NowUtc = () => DateTime.UtcNow;
 
-        // ── 写入 ────────────────────────────────────────────────────────────
+        // ── Escritura ───────────────────────────────────────────────────────
 
-        /// <summary>寄存一份内容，返回句柄 id。content 为 null 按空串处理。</summary>
+        /// <summary>Almacena contenido y devuelve su identificador; trata content null como cadena vacía.</summary>
         public static string Put(string tool, string target, string? content)
         {
             lock (_lock) { return PutLocked(tool, target, content); }
@@ -108,19 +107,18 @@ namespace TiaMcpServer.ModelContextProtocol
                 LastTouchUtc = now,
                 Content = content ?? ""
             };
-            // 淘汰在插入之后做，且永远不动刚插进来的这条 —— 否则一份超大响应
-            // 会把自己挤掉，返回一个当场就查不到的 id。
+            // Se desaloja después de insertar y se conserva la entrada nueva para no devolver
+            // un identificador que ya no pueda consultarse.
             EvictLocked(id);
             return id;
         }
 
-        /// <summary>寄存并**在同一把锁里**取出头部切片。
+        /// <summary>Almacena el contenido y obtiene la primera página bajo el mismo bloqueo.
         ///
-        /// 为什么要有这个原子操作：Put 之后再 Slice 是两次独立加锁，中间那一瞬别的线程
-        /// 也在 Put，它的淘汰只保证不删自己刚插的那条，完全可能把我们刚插的挤掉 ——
-        /// 于是 Slice 拿到 Error!=null、Text=""，调用方若不检查就把一份**成功但空**的响应
-        /// 交给模型，原文既不在上下文也不在句柄里，彻底丢失且无任何报错。
-        /// 合成一个原子操作，这个窗口从根上不存在。</summary>
+        /// Si Put y Slice tomaran el bloqueo por separado, otro hilo podría desalojar la entrada
+        /// entre ambas operaciones. Slice devolvería Error!=null y Text=""; si el llamador no lo
+        /// comprobara, el modelo recibiría una respuesta vacía y el contenido se perdería sin aviso.
+        /// La operación atómica elimina esa ventana.</summary>
         public static (string id, ExportSlice head) PutAndSlice(
             string tool, string target, string? content, int headLength)
         {
@@ -131,10 +129,9 @@ namespace TiaMcpServer.ModelContextProtocol
             }
         }
 
-        // ── 读取 ────────────────────────────────────────────────────────────
+        // ── Lectura ─────────────────────────────────────────────────────────
 
-        /// <summary>取一段。offset/length 越界一律夹紧，不抛异常 —— 分页的调用者
-        /// 就是会算错边界，为这个抛异常等于逼它再猜一次。</summary>
+        /// <summary>Obtiene una página y ajusta offset/length fuera de rango sin lanzar excepciones.</summary>
         public static ExportSlice Slice(string? id, int offset, int length)
         {
             lock (_lock) { return SliceLocked(id, offset, length, NowUtc()); }
@@ -147,10 +144,10 @@ namespace TiaMcpServer.ModelContextProtocol
 
             if (entry == null)
             {
-                // 三种状态给三种下一步，别混成一句话：
-                //   evicted 寄存区满被挤掉（内容没过期，但没了）→ 重跑原工具
-                //   expired 超过 TTL                            → 重跑原工具
-                //   unknown 本引擎没发过这个 id                  → 是你把 id 记错了
+                // Cada estado requiere una indicación distinta:
+                //   evicted: contenido desalojado → repetir la herramienta.
+                //   expired: TTL superado → repetir la herramienta.
+                //   unknown: identificador no emitido → comprobarlo.
                 string err = _tombstones.Contains(id ?? "") ? "evicted"
                            : LooksLikeIssuedId(id, now) ? "expired" : "unknown";
                 return new ExportSlice
@@ -158,26 +155,25 @@ namespace TiaMcpServer.ModelContextProtocol
                     Id = id ?? "",
                     Error = err,
                     Message = err == "evicted"
-                        ? $"句柄 {id} 已被淘汰：寄存区放满了，最久没被读到的先出局。内容没过期但已丢弃，"
-                          + "请重跑产生它的那个工具；要整份就直接 SaveExport 落盘，别一页页翻。"
+                        ? $"El identificador {id} se ha desalojado: el almacén estaba lleno y se descarta primero lo que lleva más tiempo sin leerse. El contenido no había caducado, pero se ha descartado; "
+                          + "vuelve a ejecutar la herramienta que lo generó. Para obtenerlo completo, usa SaveExport en lugar de paginar."
                         : err == "expired"
-                        ? $"句柄 {id} 已过期（寄存只保留 {DefaultTtlHours} 小时）。内容已经丢弃，"
-                          + "要拿全量请重跑产生它的那个工具。"
-                        : $"没有句柄 {id}。用 ListExports 看当前还有哪些，"
-                          + "或者重跑产生它的工具拿一个新的。"
+                        ? $"El identificador {id} ha caducado (el contenido se conserva {DefaultTtlHours} horas). Se ha descartado; "
+                          + "para obtenerlo completo, vuelve a ejecutar la herramienta que lo generó."
+                        : $"No existe el identificador {id}. Usa ListExports para consultar los disponibles "
+                          + "o vuelve a ejecutar la herramienta que lo generó para obtener uno nuevo."
                 };
             }
 
-            entry.LastTouchUtc = now;      // LRU：读过就不算「最久没用」
+            entry.LastTouchUtc = now;      // LRU: la lectura actualiza el último uso.
             int total = entry.Content.Length;
             if (offset < 0) offset = 0;
             if (offset > total) offset = total;
             if (length <= 0) length = MaxSliceChars;
             if (length > MaxSliceChars) length = MaxSliceChars;
 
-            // 代理对：offset 落在低位代理上就退一格，切片末尾落在高位代理上就缩一格。
-            // 留下半个代理对，序列化成 UTF-8 时就是一个坏字节序列 —— 整个响应报废，
-            // 而且报的错跟分页毫无关系，排查起来根本想不到这儿。
+            // Pares sustitutos: si offset cae en la unidad baja, retrocede; si el final cae
+            // después de la unidad alta, retrocede también para no serializar medio par en UTF-8.
             if (offset > 0 && offset < total
                 && char.IsLowSurrogate(entry.Content[offset])
                 && char.IsHighSurrogate(entry.Content[offset - 1]))
@@ -193,13 +189,12 @@ namespace TiaMcpServer.ModelContextProtocol
                 end--;
             }
 
-            // 零进展保护：length=1 且切点正好落在代理对上时，上面的「末尾缩一格」会把 end
-            // 缩回 offset —— Returned=0 而 NextOffset==Offset，调用方照着 NextOffset 翻页
-            // 就在同一个位置**无限打转**。这种时候宁可多给一个 char（整个代理对一起给），
-            // 也绝不能返回一个不前进的 NextOffset。
+            // Evitar la falta de avance: con length=1, ajustar el final puede devolverlo a offset.
+            // Eso produciría Returned=0 y NextOffset==Offset, causando un bucle infinito.
+            // En ese caso se devuelve el par completo, aunque incluya un char adicional.
             if (end == offset && offset < total)
             {
-                end = Math.Min(total, offset + 2);   // 代理对是 2 个 char，一起给
+                end = Math.Min(total, offset + 2);   // Un par sustituto contiene dos char.
             }
 
             int returned = end - offset;
@@ -216,7 +211,7 @@ namespace TiaMcpServer.ModelContextProtocol
             };
         }
 
-        /// <summary>整份内容；不存在/已过期返回 null。给 SaveExport 用。</summary>
+        /// <summary>Obtiene el contenido completo para SaveExport; devuelve null si no existe o ha caducado.</summary>
         public static ExportEntry? Get(string? id)
         {
             var now = NowUtc();
@@ -224,12 +219,12 @@ namespace TiaMcpServer.ModelContextProtocol
             {
                 PurgeExpiredLocked(now);
                 _entries.TryGetValue(id ?? "", out var e);
-                if (e != null) e.LastTouchUtc = now;   // LRU：SaveExport 读过也算用过
+                if (e != null) e.LastTouchUtc = now;   // LRU: la lectura de SaveExport cuenta como uso.
                 return e;
             }
         }
 
-        /// <summary>当前还在的句柄，新的在前。</summary>
+        /// <summary>Identificadores disponibles, empezando por los más recientes.</summary>
         public static IList<ExportEntry> List(string? toolFilter, int limit)
         {
             var now = NowUtc();
@@ -246,9 +241,9 @@ namespace TiaMcpServer.ModelContextProtocol
             }
         }
 
-        // ── 清理 ────────────────────────────────────────────────────────────
+        // ── Limpieza ────────────────────────────────────────────────────────
 
-        /// <summary>删一个，返回是否真的删掉了。</summary>
+        /// <summary>Elimina una entrada e indica si existía.</summary>
         public static bool Delete(string? id)
         {
             lock (_lock)
@@ -259,7 +254,7 @@ namespace TiaMcpServer.ModelContextProtocol
             }
         }
 
-        /// <summary>删掉早于 olderThanHours 的；传 0 或负数表示全清。返回删了几个。</summary>
+        /// <summary>Elimina entradas anteriores a olderThanHours; con cero o un valor negativo elimina todas. Devuelve el número eliminado.</summary>
         public static int Clear(int olderThanHours)
         {
             var now = NowUtc();
@@ -274,7 +269,7 @@ namespace TiaMcpServer.ModelContextProtocol
             }
         }
 
-        /// <summary>当前句柄数和总字符数，给 admin 类工具报状态。</summary>
+        /// <summary>Número de identificadores y caracteres para herramientas administrativas.</summary>
         public static (int count, long chars) Stats()
         {
             lock (_lock)
@@ -284,23 +279,23 @@ namespace TiaMcpServer.ModelContextProtocol
             }
         }
 
-        /// <summary>只给单测用：清空并复位计数。</summary>
+        /// <summary>Solo para pruebas: vacía el almacén y restablece el contador.</summary>
         internal static void ResetForTests()
         {
             lock (_lock) { _entries.Clear(); _tombstones.Clear(); _tombstoneOrder.Clear(); _counter = 0; }
         }
 
-        // ── 内部 ────────────────────────────────────────────────────────────
+        // ── Internos ────────────────────────────────────────────────────────
 
         private static void PurgeExpiredLocked(DateTime now)
         {
             var doomed = _entries.Where(kv => (now - kv.Value.CreatedUtc).TotalHours >= DefaultTtlHours)
                                  .Select(kv => kv.Key).ToList();
-            foreach (var k in doomed) _entries.Remove(k);   // 过期不留墓碑：LooksLikeIssuedId 按时间就能判出 expired
+            foreach (var k in doomed) _entries.Remove(k);   // Sin marca: LooksLikeIssuedId detecta expired por la fecha.
         }
 
-        /// <summary>记一笔墓碑，好让后来的 Slice 能报 "evicted" 而不是 "unknown"。
-        /// 上限之内先进先出 —— 这只是为了给出更准的提示，不必无限保留。</summary>
+        /// <summary>Registra una marca para que Slice indique "evicted" en vez de "unknown".
+        /// Se eliminan por orden de llegada al alcanzar el límite; solo mejoran el diagnóstico.</summary>
         private static void TombstoneLocked(string id)
         {
             if (string.IsNullOrEmpty(id) || !_tombstones.Add(id)) return;
@@ -314,8 +309,8 @@ namespace TiaMcpServer.ModelContextProtocol
             while (_entries.Count > MaxEntries
                    || (_entries.Count > 1 && _entries.Values.Sum(e => (long)e.Length) > MaxTotalChars))
             {
-                // 按**最后一次被读到**排，不是按创建时间：正在被分页翻的那份必然创建最早，
-                // 按创建时间淘汰等于优先干掉正在用的那个（模型翻到一半句柄就没了）。
+                // Ordenar por última lectura, no por creación, para no desalojar una respuesta
+                // antigua que aún se esté leyendo por páginas.
                 var oldest = _entries.Values.Where(e => e.Id != keepId)
                                      .OrderBy(e => e.LastTouchUtc).ThenBy(e => e.Id)
                                      .FirstOrDefault();
@@ -325,8 +320,8 @@ namespace TiaMcpServer.ModelContextProtocol
             }
         }
 
-        /// <summary>这个 id 是不是本引擎发过的格式，且时间上已经该过期了。
-        /// 用来把「过期」和「记错了」分开报。</summary>
+        /// <summary>Comprueba si id tiene el formato emitido por el motor y ya debería haber caducado.
+        /// Permite distinguir la caducidad de un identificador incorrecto.</summary>
         private static bool LooksLikeIssuedId(string? id, DateTime now)
         {
             if (string.IsNullOrEmpty(id) || !id!.StartsWith("ex_", StringComparison.Ordinal)) return false;

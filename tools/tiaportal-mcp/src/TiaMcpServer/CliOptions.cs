@@ -3,11 +3,11 @@ namespace TiaMcpServer
     public class CliOptions
     {
         public int? TiaMajorVersion { get; set; }
-        public string? TiaPortalLocation { get; set; } // explicit install root, e.g. D:\app\TIA20\Portal V20
+        public string? TiaPortalLocation { get; set; } // raíz de instalación explícita, p. ej. D:\app\TIA20\Portal V20
         public int? Logging { get; set; } // 1=stderr, 2=Debug, 3=EventLog
-        public string? Transport { get; set; } // "stdio" (default) or "http"
-        public string? HttpPrefix { get; set; } // e.g. "http://127.0.0.1:8765/"
-        public string? HttpApiKey { get; set; } // optional X-API-Key header value
+        public string? Transport { get; set; } // "stdio" (predeterminado) o "http"
+        public string? HttpPrefix { get; set; } // p. ej. "http://127.0.0.1:8765/"
+        public string? HttpApiKey { get; set; } // valor opcional del encabezado X-API-Key
         public bool RunFlowLightTest { get; set; }
         public bool FixCurrentFlowBinding { get; set; }
         public bool ProbeS71200Device { get; set; }
@@ -110,8 +110,8 @@ namespace TiaMcpServer
         public string? ProjectDirectory { get; set; }
         public string? ProjectName { get; set; }
         public int? TiaStepTimeoutSeconds { get; set; }
-        public bool PortalWithUserInterface { get; set; } // --with-ui: launch TIA with full GUI (slower) instead of headless
-        public bool NoAutoJoinGroup { get; set; } // --no-auto-join-group: do NOT auto-add the user to 'Siemens TIA Openness' group; check-only
+        public bool PortalWithUserInterface { get; set; } // --with-ui: inicia TIA con interfaz gráfica completa (más lento) en lugar de sin interfaz
+        public bool NoAutoJoinGroup { get; set; } // --no-auto-join-group: NO agrega automáticamente al usuario al grupo 'Siemens TIA Openness'; solo comprueba
 
         public static CliOptions ParseArgs(string[] args)
         {

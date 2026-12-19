@@ -4,15 +4,15 @@ using System.Linq;
 namespace TiaMcpServer.Siemens
 {
     /// <summary>
-    /// Features whose availability depends on the connected TIA Portal major version.
-    /// Only model differences that actually fork the code today — extend deliberately.
+    /// Funciones cuya disponibilidad depende de la versión principal de TIA Portal conectada.
+    /// Modela solo las diferencias que hoy bifurcan realmente el código; amplíalo de forma deliberada.
     /// </summary>
     public enum TiaFeature
     {
-        /// <summary>Hardware-level HMI connection creation via Siemens.Engineering.HW.CommunicationConnections (V21+ only; absent on V20).</summary>
+        /// <summary>Creación de conexiones HMI a nivel de hardware mediante Siemens.Engineering.HW.CommunicationConnections (solo V21+; no existe en V20).</summary>
         HardwareHmiConnection,
 
-        /// <summary>SIMATIC SD / S7DCL document export (ExportAsDocuments), available V20 and newer.</summary>
+        /// <summary>Exportación de documentos SIMATIC SD / S7DCL (ExportAsDocuments), disponible en V20 y posteriores.</summary>
         DocumentExport
     }
 
@@ -25,13 +25,13 @@ namespace TiaMcpServer.Siemens
     }
 
     /// <summary>
-    /// Single source of truth for version-gated feature availability. Replaces scattered
-    /// silent no-ops with an explicit, queryable answer so the model knows up front what
-    /// the connected portal can do instead of discovering it through a failed call.
+    /// Fuente única de verdad sobre la disponibilidad de funciones según la versión. Sustituye las
+    /// operaciones vacías silenciosas y dispersas por una respuesta explícita y consultable, para que el modelo
+    /// sepa de antemano qué puede hacer el portal conectado en lugar de descubrirlo tras una llamada fallida.
     /// </summary>
     internal static class Capability
     {
-        // Minimum TIA major version that supports each feature.
+        // Versión principal mínima de TIA que admite cada función.
         private static readonly IReadOnlyDictionary<TiaFeature, int> MinVersion =
             new Dictionary<TiaFeature, int>
             {
@@ -42,32 +42,32 @@ namespace TiaMcpServer.Siemens
         private static readonly IReadOnlyDictionary<TiaFeature, string> Notes =
             new Dictionary<TiaFeature, string>
             {
-                [TiaFeature.HardwareHmiConnection] = "Siemens.Engineering.HW.CommunicationConnections is not exposed on TIA V19/V20; hardware HMI connection creation requires V21 or newer.",
-                [TiaFeature.DocumentExport] = "ExportAsDocuments (SIMATIC SD / S7DCL) requires TIA Portal V20 or newer."
+                [TiaFeature.HardwareHmiConnection] = "Siemens.Engineering.HW.CommunicationConnections no está expuesto en TIA V19/V20; la creación de conexiones HMI de hardware requiere V21 o posterior.",
+                [TiaFeature.DocumentExport] = "ExportAsDocuments (SIMATIC SD / S7DCL) requiere TIA Portal V20 o posterior."
             };
 
-        /// <summary>True when the connected portal version supports the feature. Unknown version (0) is treated as supported to avoid false negatives.</summary>
+        /// <summary>True si la versión del portal conectado admite la función. Una versión desconocida (0) se trata como compatible para evitar falsos negativos.</summary>
         public static bool IsSupported(TiaFeature feature)
         {
             int major = Engineering.TiaMajorVersion;
-            if (major <= 0) return true; // version unknown -> don't block; the call itself will surface any real error
+            if (major <= 0) return true; // Versión desconocida -> no bloquear; la propia llamada mostrará cualquier error real
             return major >= MinVersion[feature];
         }
 
-        /// <summary>Throws <see cref="PortalException"/> (NotSupportedOnVersion) when the feature is unavailable on the connected version.</summary>
+        /// <summary>Lanza <see cref="PortalException"/> (NotSupportedOnVersion) si la función no está disponible en la versión conectada.</summary>
         public static void RequireSupported(TiaFeature feature)
         {
             if (!IsSupported(feature))
                 throw new PortalException(PortalErrorCode.NotSupportedOnVersion, Describe(feature));
         }
 
-        /// <summary>Human-readable explanation of why a feature is/isn't available, including the version requirement.</summary>
+        /// <summary>Explicación legible de por qué una función está o no disponible, incluido el requisito de versión.</summary>
         public static string Describe(TiaFeature feature)
         {
-            return Notes.TryGetValue(feature, out var note) ? note : $"{feature} requires TIA Portal V{MinVersion[feature]} or newer.";
+            return Notes.TryGetValue(feature, out var note) ? note : $"{feature} requiere TIA Portal V{MinVersion[feature]} o posterior.";
         }
 
-        /// <summary>Snapshot of every feature's availability against the connected version, for Bootstrap to advertise.</summary>
+        /// <summary>Instantánea de la disponibilidad de cada función frente a la versión conectada, para que Bootstrap la anuncie.</summary>
         public static List<CapabilityInfo> Snapshot()
         {
             return MinVersion.Keys

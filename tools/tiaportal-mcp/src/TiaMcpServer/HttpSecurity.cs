@@ -4,20 +4,20 @@ using System.Net;
 namespace TiaMcpServer
 {
     /// <summary>
-    /// Security decisions for the HTTP transport, kept free of HttpListener so they are easy to reason
-    /// about (and to pin from the offline suite). This endpoint can download to a PLC and delete blocks,
-    /// so "who may call it" is not a detail.
-    /// Ported from upstream bulaofen0036-coder/TIA_Portal_Openness_MCP (commit 53731356).
+    /// Decisiones de seguridad del transporte HTTP, separadas de HttpListener para que sean fáciles de razonar
+    /// (y de fijar desde el conjunto de pruebas sin conexión). Este endpoint puede descargar a un PLC y eliminar bloques,
+    /// así que «quién puede llamarlo» no es un detalle menor.
+    /// Portado del repositorio original bulaofen0036-coder/TIA_Portal_Openness_MCP (commit 53731356).
     /// </summary>
     internal static class HttpSecurity
     {
-        /// <summary>Browsers attach Origin to cross-site requests; a page on any other site must not be
-        /// able to drive this server (a text/plain POST needs no CORS preflight). Clients that are not
-        /// browsers send no Origin and are allowed.</summary>
+        /// <summary>Los navegadores adjuntan Origin a las solicitudes entre sitios; una página de cualquier otro sitio no debe
+        /// poder controlar este servidor (un POST text/plain no necesita comprobación previa CORS). Los clientes que no son
+        /// navegadores no envían Origin y se permiten.</summary>
         public static bool IsAllowedOrigin(string? origin)
         {
             if (string.IsNullOrEmpty(origin)) return true;
-            // Sandboxed frames and file:// pages send the literal "null", which we do not trust.
+            // Los marcos aislados y las páginas file:// envían el literal "null", en el que no confiamos.
             if (!Uri.TryCreate(origin, UriKind.Absolute, out var uri)) return false;
             if (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps) return false;
             return IsLoopbackHost(uri.Host);

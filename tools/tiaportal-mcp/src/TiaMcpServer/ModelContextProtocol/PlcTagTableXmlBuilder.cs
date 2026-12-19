@@ -11,19 +11,19 @@ using System.Xml.Linq;
 namespace TiaMcpServer.ModelContextProtocol
 {
     /// <summary>
-    /// PLC 变量表 XML 构造器。
-    /// 目标是把“手拼 XML”收敛为可复用、可验证的结构化生成能力。
+    /// Constructor XML de tablas de variables PLC.
+    /// Sustituye la construcción manual de XML por generación estructurada reutilizable y verificable.
     /// </summary>
     public static class PlcTagTableXmlBuilder
     {
         public static XDocument BuildDocument(string tableName, IEnumerable<PlcTagDefinition> tags)
         {
             if (string.IsNullOrWhiteSpace(tableName))
-                throw new ArgumentException("变量表名称不能为空。", nameof(tableName));
+                throw new ArgumentException("El nombre de la tabla de variables no puede estar vacío.", nameof(tableName));
 
             var normalizedTags = tags?.ToList() ?? throw new ArgumentNullException(nameof(tags));
             if (normalizedTags.Count == 0)
-                throw new ArgumentException("变量表至少需要 1 个变量。", nameof(tags));
+                throw new ArgumentException("La tabla de variables necesita al menos una variable.", nameof(tags));
 
             ValidateTags(normalizedTags);
 
@@ -86,8 +86,8 @@ namespace TiaMcpServer.ModelContextProtocol
                 ["generatedPath"] = generatedPath,
                 ["safetyPolicy"] = new JsonObject
                 {
-                    ["tia"] = "离线生成和解析 XML，不连接 TIA Portal，不导入 PLC 变量表。",
-                    ["write"] = "只写 reports 目录下的生成样本和探针报告，不修改 TMP_EXPORT 或交付包。"
+                    ["tia"] = "Genera y analiza XML sin conexión; no conecta con TIA Portal ni importa tablas de variables PLC.",
+                    ["write"] = "Solo escribe muestras generadas e informes de sondeo en reports; no modifica TMP_EXPORT ni paquetes de entrega."
                 },
                 ["golden"] = golden,
                 ["generated"] = generated,
@@ -120,7 +120,7 @@ namespace TiaMcpServer.ModelContextProtocol
             if (!File.Exists(path))
             {
                 root["ok"] = false;
-                root["error"] = "文件不存在。";
+                root["error"] = "El archivo no existe.";
                 return root;
             }
 
@@ -185,22 +185,22 @@ namespace TiaMcpServer.ModelContextProtocol
         private static string BuildProbeMarkdown(JsonObject root, string jsonPath)
         {
             var md = new StringBuilder();
-            md.AppendLine("# PLC Tag Table Builder Probe");
+            md.AppendLine("# Sondeo del constructor de tablas de variables PLC");
             md.AppendLine();
-            md.AppendLine("Generated: " + root["timestamp"]);
+            md.AppendLine("Generado: " + root["timestamp"]);
             md.AppendLine("JSON: " + jsonPath);
             md.AppendLine();
-            md.AppendLine("## Safety");
-            md.AppendLine("- 离线生成和解析 XML，不连接 TIA Portal，不导入 PLC 变量表。");
-            md.AppendLine("- 只写 reports 目录下的生成样本和探针报告，不修改 TMP_EXPORT 或交付包。");
+            md.AppendLine("## Seguridad");
+            md.AppendLine("- Genera y analiza XML sin conexión; no conecta con TIA Portal ni importa tablas de variables PLC.");
+            md.AppendLine("- Solo escribe muestras e informes de sondeo en reports; no modifica TMP_EXPORT ni paquetes de entrega.");
             md.AppendLine();
-            md.AppendLine("## Summary");
+            md.AppendLine("## Resumen");
             md.AppendLine("- OK: " + root["ok"]);
-            md.AppendLine("- Semantic equal to golden: " + root["semanticEqual"]);
-            md.AppendLine("- Golden: " + root["goldenPath"]);
-            md.AppendLine("- Generated: " + root["generatedPath"]);
+            md.AppendLine("- Equivalencia semántica con la referencia: " + root["semanticEqual"]);
+            md.AppendLine("- Referencia: " + root["goldenPath"]);
+            md.AppendLine("- Generado: " + root["generatedPath"]);
             md.AppendLine();
-            md.AppendLine("## Generated Tags");
+            md.AppendLine("## Variables generadas");
             if (root["generated"] is JsonObject generated && generated["tags"] is JsonArray tags)
             {
                 foreach (var tag in tags.OfType<JsonObject>())
@@ -219,18 +219,18 @@ namespace TiaMcpServer.ModelContextProtocol
                 .Select(x => x.Key)
                 .ToArray();
             if (duplicates.Length > 0)
-                throw new ArgumentException("PLC 变量名重复: " + string.Join(", ", duplicates));
+                throw new ArgumentException("Nombres de variables PLC duplicados: " + string.Join(", ", duplicates));
 
             foreach (var tag in tags)
             {
                 if (string.IsNullOrWhiteSpace(tag.Name))
-                    throw new ArgumentException("PLC 变量名不能为空。");
+                    throw new ArgumentException("El nombre de una variable PLC no puede estar vacío.");
                 if (string.IsNullOrWhiteSpace(tag.DataTypeName))
-                    throw new ArgumentException("PLC 变量数据类型不能为空: " + tag.Name);
+                    throw new ArgumentException("El tipo de datos de una variable PLC no puede estar vacío: " + tag.Name);
                 if (string.IsNullOrWhiteSpace(tag.LogicalAddress))
-                    throw new ArgumentException("PLC 变量地址不能为空: " + tag.Name);
+                    throw new ArgumentException("La dirección de una variable PLC no puede estar vacía: " + tag.Name);
                 if (!tag.LogicalAddress.StartsWith("%", StringComparison.Ordinal))
-                    throw new ArgumentException("PLC 变量地址必须使用 TIA 绝对地址格式，例如 %I0.0、%Q0.0: " + tag.Name);
+                    throw new ArgumentException("La dirección de una variable PLC debe usar el formato de dirección absoluta de TIA, por ejemplo %I0.0 o %Q0.0: " + tag.Name);
             }
         }
 

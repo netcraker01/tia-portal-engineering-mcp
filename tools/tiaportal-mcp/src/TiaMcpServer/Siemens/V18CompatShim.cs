@@ -62,9 +62,9 @@ using System.Collections.Generic;
 
 namespace Siemens.Engineering
 {
-    // TIA V19 has no document-import result types or ImportDocumentOptions. Keep
-    // the source-level method signatures available while the runtime path fails
-    // closed for document import, which is intentionally a V20+ capability.
+    // TIA V19 no tiene tipos de resultado de importación de documentos ni ImportDocumentOptions. Mantiene
+    // disponibles las firmas de método a nivel de código fuente, mientras que la ruta en tiempo de ejecución falla
+    // de forma cerrada para la importación de documentos, que es intencionadamente una capacidad de V20+.
     public enum ImportDocumentOptions
     {
         None = 0,

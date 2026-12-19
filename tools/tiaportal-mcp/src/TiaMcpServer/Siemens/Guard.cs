@@ -6,30 +6,30 @@ using System.Linq;
 namespace TiaMcpServer.Siemens
 {
     /// <summary>
-    /// Replaces scattered null-check + return-false patterns with single-line assertions
-    /// that throw <see cref="PortalException"/> on failure, letting the MCP layer handle
-    /// error mapping uniformly.
+    /// Sustituye las comprobaciones dispersas de valores nulos y retornos de false por
+    /// aserciones que lanzan <see cref="PortalException"/> en caso de fallo, para que
+    /// la capa MCP gestione la asignación de errores de manera uniforme.
     /// </summary>
     internal static class Guard
     {
-        /// <summary>Throws <see cref="PortalException"/> (NotFound) if <paramref name="value"/> is null.</summary>
+        /// <summary>Lanza <see cref="PortalException"/> (NotFound) si <paramref name="value"/> es null.</summary>
         public static T RequireNotNull<T>(T? value, string kind, string path)
             where T : class
         {
             if (value == null)
-                throw new PortalException(PortalErrorCode.NotFound, $"{kind} not found: '{path}'");
+                throw new PortalException(PortalErrorCode.NotFound, $"{kind} no encontrado: '{path}'");
             return value;
         }
 
-        /// <summary>Throws <see cref="PortalException"/> (InvalidParams) if <paramref name="value"/> is null or whitespace.</summary>
+        /// <summary>Lanza <see cref="PortalException"/> (InvalidParams) si <paramref name="value"/> es null o contiene solo espacios.</summary>
         public static string RequireNonEmpty(string? value, string paramName)
         {
             if (string.IsNullOrWhiteSpace(value))
-                throw new PortalException(PortalErrorCode.InvalidParams, $"Parameter '{paramName}' must not be empty.");
+                throw new PortalException(PortalErrorCode.InvalidParams, $"El parámetro '{paramName}' no debe estar vacío.");
             return value!;
         }
 
-        /// <summary>Throws <see cref="PortalException"/> (InvalidState) if <paramref name="condition"/> is false.</summary>
+        /// <summary>Lanza <see cref="PortalException"/> (InvalidState) si <paramref name="condition"/> es false.</summary>
         public static void Require(bool condition, string message)
         {
             if (!condition)
@@ -37,37 +37,38 @@ namespace TiaMcpServer.Siemens
         }
 
         /// <summary>
-        /// Returns <paramref name="candidates"/> formatted as a "Did you mean …?" hint string,
-        /// or an empty string when the list is empty. Intended for <see cref="PortalException"/> messages.
+        /// Devuelve <paramref name="candidates"/> como una sugerencia «¿Quiso decir…?»,
+        /// o una cadena vacía si la lista está vacía. Se usa en mensajes de <see cref="PortalException"/>.
         /// </summary>
         public static string DidYouMean(IEnumerable<string>? candidates)
         {
             if (candidates == null) return string.Empty;
             var list = new List<string>(candidates);
             if (list.Count == 0) return string.Empty;
-            return " Did you mean: " + string.Join(", ", list) + "?";
+            return " ¿Quiso decir: " + string.Join(", ", list) + "?";
         }
 
         /// <summary>
-        /// Tolerant resolution of a (possibly sloppy) softwarePath <paramref name="token"/> against the
-        /// available PLC software names. Returns the single resolved name, or null when there is no
-        /// match or the match is ambiguous. Pure/deterministic (no Openness) — unit-testable offline.
-        /// Order: case-insensitive exact (after trim) → a single-PLC project accepts any token →
-        /// unique case-insensitive substring (either direction, e.g. "plc" → "PLC_1").
+        /// Resolución tolerante de un softwarePath <paramref name="token"/> frente a los nombres
+        /// disponibles de software PLC. Devuelve el único nombre resuelto, o null si no hay
+        /// coincidencia o es ambigua. Es determinista y permite pruebas sin conexión ni Openness.
+        /// Orden: coincidencia exacta sin distinguir mayúsculas (tras eliminar espacios) →
+        /// un proyecto con un único PLC acepta cualquier token → subcadena única sin distinguir
+        /// mayúsculas en cualquier dirección (por ejemplo, "plc" → "PLC_1").
         /// </summary>
         public static string? MatchPlcName(IReadOnlyList<string>? available, string? token)
         {
             if (available == null || available.Count == 0) return null;
             var t = (token ?? string.Empty).Trim();
 
-            // 1) case-insensitive exact (covers wrong case + surrounding whitespace)
+            // 1) Coincidencia exacta sin distinguir mayúsculas ni espacios en los extremos
             var exact = available.Where(n => string.Equals(n?.Trim(), t, StringComparison.OrdinalIgnoreCase)).ToList();
             if (exact.Count == 1) return exact[0];
 
-            // 2) a single-PLC project resolves any token to its sole PLC
+            // 2) Un proyecto con un único PLC resuelve cualquier token a ese PLC
             if (exact.Count == 0 && available.Count == 1) return available[0];
 
-            // 3) unique case-insensitive substring match in either direction
+            // 3) Coincidencia única de subcadena en cualquier dirección, sin distinguir mayúsculas
             if (exact.Count == 0 && t.Length > 0)
             {
                 var sub = available.Where(n => !string.IsNullOrEmpty(n) && (
@@ -79,14 +80,14 @@ namespace TiaMcpServer.Siemens
         }
 
         /// <summary>
-        /// Validates that <paramref name="path"/> resolves to a location within <paramref name="baseDirectory"/>.
-        /// Throws <see cref="PortalException"/> (InvalidParams) if the path escapes the base directory boundary.
-        /// Handles relative path components (..) and symbolic links by resolving to full canonical paths.
+        /// Comprueba que <paramref name="path"/> se resuelve dentro de <paramref name="baseDirectory"/>.
+        /// Lanza <see cref="PortalException"/> (InvalidParams) si la ruta sale del directorio base.
+        /// Procesa componentes relativos (..) y enlaces simbólicos al resolver rutas canónicas completas.
         /// </summary>
         public static string RequireWithinBaseDirectory(string path, string baseDirectory, string paramName)
         {
             if (string.IsNullOrWhiteSpace(path))
-                throw new PortalException(PortalErrorCode.InvalidParams, $"Parameter '{paramName}' must not be empty.");
+                throw new PortalException(PortalErrorCode.InvalidParams, $"El parámetro '{paramName}' no debe estar vacío.");
 
             var fullPath = Path.GetFullPath(path);
             var fullBase = Path.GetFullPath(baseDirectory);
@@ -94,15 +95,15 @@ namespace TiaMcpServer.Siemens
             if (!IsSubdirectory(fullBase, fullPath))
             {
                 throw new PortalException(PortalErrorCode.InvalidParams,
-                    $"Path traversal denied: '{path}' resolves outside the allowed directory '{baseDirectory}'.");
+                    $"Acceso fuera del directorio denegado: '{path}' se resuelve fuera del directorio permitido '{baseDirectory}'.");
             }
 
             return fullPath;
         }
 
         /// <summary>
-        /// Determines whether <paramref name="path"/> is located under <paramref name="baseDirectory"/>.
-        /// Uses case-insensitive comparison on Windows.
+        /// Determina si <paramref name="path"/> está dentro de <paramref name="baseDirectory"/>.
+        /// Usa una comparación sin distinguir mayúsculas en Windows.
         /// </summary>
         public static bool IsSubdirectory(string baseDirectory, string path)
         {
@@ -112,27 +113,28 @@ namespace TiaMcpServer.Siemens
             var fullBase = Path.GetFullPath(baseDirectory).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
             var fullPath = Path.GetFullPath(path).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
 
-            // Case-insensitive comparison on Windows
+            // Comparación sin distinguir mayúsculas en Windows
             var comparison = StringComparison.OrdinalIgnoreCase;
 
-            // Check if fullPath starts with fullBase + separator
+            // Comprueba si fullPath comienza por fullBase + separador
             return fullPath.StartsWith(fullBase + Path.DirectorySeparatorChar, comparison) ||
                    fullPath.Equals(fullBase, comparison);
         }
 
         /// <summary>
-        /// Validates a file path for export/import operations, ensuring it doesn't contain directory traversal
-        /// patterns and doesn't escape the allowed base directory. Returns the normalized full path.
+        /// Valida una ruta de archivo para operaciones de exportación e importación y comprueba
+        /// que no contenga patrones de recorrido de directorios ni salga del directorio base permitido.
+        /// Devuelve la ruta completa normalizada.
         /// </summary>
         public static string ValidateExportPath(string path, string baseDirectory, string paramName)
         {
             if (string.IsNullOrWhiteSpace(path))
-                throw new PortalException(PortalErrorCode.InvalidParams, $"Parameter '{paramName}' must not be empty.");
+                throw new PortalException(PortalErrorCode.InvalidParams, $"El parámetro '{paramName}' no debe estar vacío.");
 
-            // Reject obvious traversal attempts
+            // Rechaza los intentos evidentes de recorrido de directorios
             if (path.Contains(".."))
                 throw new PortalException(PortalErrorCode.InvalidParams,
-                    $"Path traversal denied: '{paramName}' contains relative path components.");
+                    $"Acceso fuera del directorio denegado: '{paramName}' contiene componentes de ruta relativos.");
 
             return RequireWithinBaseDirectory(path, baseDirectory, paramName);
         }

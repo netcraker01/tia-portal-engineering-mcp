@@ -1,83 +1,83 @@
-# 内容索引（自动生成，别手改）
+# Índice de contenido (generado automáticamente; no editar a mano)
 
-> 由 `scripts/Generate-DocIndex.py` 生成；`--check` 校验是否过期，CI 的 `content-index` 会查。
-> 换机器 / 换 agent 时**先读这里**：每份文件是干什么的、什么时候该用、需要什么环境。
-> 新增文件后要重跑生成器，否则索引与实际脱节。
+> Generado por `scripts/Generate-DocIndex.py`; `--check` comprueba su vigencia en `content-index` de CI.
+> Al cambiar de equipo o agente, **lee primero este índice**: finalidad, uso y entorno de cada archivo.
+> Tras añadir archivos, vuelve a ejecutar el generador para mantener actualizado el índice.
 
-| 共 45 项 | 环境：`none` 纯本机 · `python` 需 Python · `dotnet` 需 .NET SDK · `tia` 需 TIA Portal |
+| 45 elementos | Entorno: `none` local · `python` requiere Python · `dotnet` requiere .NET SDK · `tia` requiere TIA Portal |
 
 ## entry（1）
 
-| 文件 | 说明 | 何时用 | 环境 |
+| Archivo | Descripción | Cuándo usarlo | Entorno |
 |---|---|---|---|
-| [`AGENTS.md`](../AGENTS.md) | 任何 agent / 任何人接手本仓库时的唯一入口：这是什么、先读什么、怎么自检、硬规则、加东西时的义务 | 第一次接触本仓库（换电脑、换 agent、换人）时最先读这一份 | `none` |
+| [`AGENTS.md`](../AGENTS.md) | Punto de entrada para quien asuma el repositorio: qué contiene, qué leer, cómo comprobarlo, reglas y obligaciones al añadir contenido | Leer primero al conocer el repositorio o cambiar de ordenador, agente o responsable | `none` |
 
 ## doc（18）
 
-| 文件 | 说明 | 何时用 | 环境 |
+| Archivo | Descripción | Cuándo usarlo | Entorno |
 |---|---|---|---|
-| [`CHANGELOG.md`](../CHANGELOG.md) | 版本变更记录：每版的新增 / 变更（含行为变更）/ 修复 / 移除，以及工具总数 | 升级前、排查回归、确认某个行为从哪一版开始变 | `none` |
-| [`README.en.md`](../README.en.md) | An MCP server built on Siemens Openness. It lets MCP clients and AI agents (WorkBuddy, Claude Desktop, | — | `none` |
-| [`README.md`](../README.md) | 基于 Siemens Openness 的 MCP 服务端，让 AI 客户端（WorkBuddy / Claude Desktop / Cursor / VS Code 等） | — | `none` |
-| [`docs/AI_spec_prompt.md`](AI_spec_prompt.md) | 把下面这段（连同 tia schema 的输出）贴给任意 AI（Claude / GPT / Gemini / 国产模型均可）， | — | `none` |
-| [`docs/CLI_quickstart.md`](CLI_quickstart.md) | v2.0 起，交付包里的 同一个 exe 既是 MCP 服务，也是命令行 tia。 | — | `none` |
+| [`CHANGELOG.md`](../CHANGELOG.md) | Registro de versiones, novedades, cambios de comportamiento, correcciones, eliminaciones y número total de herramientas | Antes de actualizar, al investigar regresiones o para identificar desde qué versión cambió un comportamiento | `none` |
+| [`README.en.md`](../README.en.md) | Servidor MCP basado en Siemens Openness. Permite a clientes MCP y agentes de IA (WorkBuddy, Claude Desktop, | — | `none` |
+| [`README.md`](../README.md) | Servidor MCP basado en Siemens Openness que permite a clientes de IA (WorkBuddy / Claude Desktop / Cursor / VS Code, ent… | — | `none` |
+| [`docs/AI_spec_prompt.md`](AI_spec_prompt.md) | Pega el siguiente texto junto con la salida de tia schema en cualquier IA | — | `none` |
+| [`docs/CLI_quickstart.md`](CLI_quickstart.md) | Desde la versión v2.0, el mismo ejecutable del paquete funciona como servicio MCP y como línea de comandos tia. | — | `none` |
 | [`docs/HMI_Unified_画面生成规范与模板.md`](HMI_Unified_画面生成规范与模板.md) | 本规范用于生成 WinCC Unified 画面、标签、按钮动作和动态化绑定。模板文件位于 templates/hmi/，均为可读、可修改、可直接应用的 designJson。 | — | `none` |
-| [`docs/basic-plc-template-library.md`](basic-plc-template-library.md) | 本说明用于配合 templates/plc/ 生成通用 PLC 程序结构。模板覆盖 SCL、LAD 调用网络、变量表、UDT、全局 DB、FC、FB 和 HMI 接口 DB。 | — | `none` |
-| [`docs/full-project-generation-runbook.md`](full-project-generation-runbook.md) | 本手册描述从空项目生成 PLC + WinCC Unified 工程的完整流程。所有文件均在交付包内。 | — | `none` |
-| [`docs/hmi-connection-driver-matrix.md`](hmi-connection-driver-matrix.md) | 本文件给出 EnsureUnifiedHmiConnection 与 TIA 内创建 HMI 连接时，通讯驱动（CommunicationDriver） 的取值规则。驱动错配会导致 HMI 变量整列红字、运行时无值或连接处显示「未连接」。 | — | `none` |
-| [`docs/hmi-plc-tag-binding-and-addressing.md`](hmi-plc-tag-binding-and-addressing.md) | 本包统一以 绝对地址 方式建立 WinCC Unified 与 PLC 的变量互连。原因： | — | `none` |
+| [`docs/basic-plc-template-library.md`](basic-plc-template-library.md) | Esta guía acompaña a templates/plc/ para generar estructuras genéricas de programas PLC. Las plantillas cubren SCL, rede… | — | `none` |
+| [`docs/full-project-generation-runbook.md`](full-project-generation-runbook.md) | Este manual describe el proceso completo para generar un proyecto PLC + WinCC Unified desde un proyecto vacío. Todos los… | — | `none` |
+| [`docs/hmi-connection-driver-matrix.md`](hmi-connection-driver-matrix.md) | Este documento describe cómo elegir el controlador de comunicación (CommunicationDriver) al crear conexiones HMI mediant… | — | `none` |
+| [`docs/hmi-plc-tag-binding-and-addressing.md`](hmi-plc-tag-binding-and-addressing.md) | Este paquete utiliza direcciones absolutas para conectar las variables de WinCC Unified con el PLC. Motivos: | — | `none` |
 | [`docs/mcp-ide-and-tool-visibility.md`](mcp-ide-and-tool-visibility.md) | Configure MCP clients and control which TIA Portal tools are exposed to an agent. | Connecting an MCP client or reducing the visible tool surface. | `none` |
 | [`docs/optional-reference-materials.md`](optional-reference-materials.md) | Guidelines for keeping optional TIA Portal reference projects and libraries outside the delivery bundle. | Adding project-specific examples, exported blocks, or reference libraries. | `tia` |
-| [`docs/plc-network-patterns-expanded.md`](plc-network-patterns-expanded.md) | 本页在 docs/basic-plc-template-library.md 与 tools/tiaportal-mcp/skill/SKILL.md（LAD §9–11、SCL §10）基础上，补充 常用网络结构 与 扩展指令方向，便于在… | — | `none` |
+| [`docs/plc-network-patterns-expanded.md`](plc-network-patterns-expanded.md) | Esta página complementa docs/basic-plc-template-library.md y tools/tiaportal-mcp/skill/SKILL.md (LAD §9–11, SCL §10) con… | — | `none` |
 | [`docs/project-roadmap.md`](project-roadmap.md) | Project identity, scope, architecture, and phased plan for TIA Portal V19 support. | Planning implementation, deployment, or verification of this project. | `none` |
-| [`docs/tool-capability-matrix.md`](tool-capability-matrix.md) | 本文件由源码中的 McpServerTool 静态抽取生成，运行时仍以 tools/list 为准。 | — | `none` |
-| [`docs/在线实时读值_使用指南.md`](在线实时读值_使用指南.md) | 在线实时读值使用指南：如何在不改程序的前提下读取 PLC 当前变量值 | 要在真机上读实时值时 | `none` |
-| [`docs/工具使用说明与介绍.md`](工具使用说明与介绍.md) | 一个驱动西门子 TIA Portal（博途） 做自动化工程的工具：连接博途、建项目、加硬件（PLC / WinCC Unified HMI）、生成 PLC 程序（UDT / 全局 DB / 标签表 / SCL / 梯形图）、生成 HMI 画… | — | `none` |
-| [`tools/tiaportal-mcp/skill/SKILL.md`](../tools/tiaportal-mcp/skill/SKILL.md) | This is the operating skill for TIA Portal MCP automation. The | — | `none` |
+| [`docs/tool-capability-matrix.md`](tool-capability-matrix.md) | Este archivo se genera mediante extracción estática de McpServerTool en el código fuente; en ejecución prevalece tools/l… | — | `none` |
+| [`docs/在线实时读值_使用指南.md`](在线实时读值_使用指南.md) | Guía de lectura en línea：cómo leer variables actuales del PLC sin modificar el programa | Al leer valores en tiempo real en un equipo físico | `none` |
+| [`docs/工具使用说明与介绍.md`](工具使用说明与介绍.md) | Una herramienta para realizar proyectos de automatización con TIA Portal de Siemens: conectar con TIA, crear proyectos, … | — | `none` |
+| [`tools/tiaportal-mcp/skill/SKILL.md`](../tools/tiaportal-mcp/skill/SKILL.md) | Esta es la habilidad operativa para la automatización de TIA Portal MCP. El | — | `none` |
 
 ## script（23）
 
-| 文件 | 说明 | 何时用 | 环境 |
+| Archivo | Descripción | Cuándo usarlo | Entorno |
 |---|---|---|---|
-| `bootstrap.ps1` | 一行式安装入口：可直接从 GitHub 拉取并调用 install-mcp.ps1；不带版本时只探测并给出下一条命令（不猜） | 别人要把本 MCP 装到自己机器上时，复制 README 里那条一行命令即可 | `python` |
-| `install-mcp.ps1` | 单文件安装器：探测本机 TIA（≥V18）→ 选构建/启动器 → 写进已装客户端配置 → 体检；幂等、改前备份 | 新机器或同事的机器要装这套 MCP 时（先 -DryRun 看计划） | `python` |
-| `scripts/Check-DeadToolReferences.py` | 死引用闸：工具描述里点名的工具，必须真的注册过。 | — | `python` |
-| `scripts/Check-LiteProfile.py` | lite 档闸门：只拿到精简工具集的模型仍必须能走完黄金路径 | 改 lite 名册或核心工具时 | `python` |
-| `scripts/Check-ManifestConsistency.py` | Manifest 一致性闸：两份 manifest 必须彼此自洽。 | — | `python` |
-| `scripts/Check-VersionConsistency.py` | 版本一致性闸：csproj 与 package-manifest 的版本号必须彼此一致 | 发版或改版本号时 | `python` |
-| `scripts/Generate-DocIndex.py` | 生成并校验 docs/INDEX.md + docs/index.json：把全部文档/脚本/清单编成可检索索引 | 新增或改名任何文档、脚本、清单之后；CI 的 content-index 也会跑 --check | `python` |
-| `scripts/Generate-ToolCapabilityMatrix.ps1` | Regenerate docs/tool-capability-matrix.md from the [McpServerTool] attributes in McpServer.cs. | — | `none` |
-| `scripts/Generate-ToolsList.py` | Regenerate manifest/tools-list.json from a built MCP engine's real tools/list response. | — | `python` |
+| `bootstrap.ps1` | Entrada de instalación en una línea: puede descargarse de GitHub e invocar install-mcp.ps1; sin versión solo detecta y muestra el siguiente comando (sin adivinar) | Cuando otra persona quiere instalar este MCP en su equipo; basta copiar la línea de comando del README | `python` |
+| `install-mcp.ps1` | Instalador de un solo archivo: detecta TIA local (≥V18) → elige compilación/lanzador → escribe en los clientes instalados → comprobación; idempotente, con copia previa | Cuando hay que instalar este MCP en un equipo nuevo o en el de un compañero (primero -DryRun para ver el plan) | `python` |
+| `scripts/Check-DeadToolReferences.py` | Comprueba que las herramientas nombradas en las descripciones estén registradas. | — | `python` |
+| `scripts/Check-LiteProfile.py` | Comprobación del perfil lite：el conjunto reducido debe permitir completar el recorrido principal | Al cambiar el perfil lite o las herramientas principales | `python` |
+| `scripts/Check-ManifestConsistency.py` | Barrera de coherencia de manifiestos: los dos manifiestos deben ser coherentes entre sí. | — | `python` |
+| `scripts/Check-VersionConsistency.py` | Comprobación de versiones：las versiones de csproj y package-manifest deben coincidir | Al publicar o cambiar la versión | `python` |
+| `scripts/Generate-DocIndex.py` | Genera y comprueba docs/INDEX.md y docs/index.json como índice de documentos, scripts y manifiestos | Tras añadir o renombrar documentos, scripts o manifiestos; content-index de CI también ejecuta --check | `python` |
+| `scripts/Generate-ToolCapabilityMatrix.ps1` | Regenera docs/tool-capability-matrix.md a partir de atributos [McpServerTool]. | — | `none` |
+| `scripts/Generate-ToolsList.py` | Regenera manifest/tools-list.json desde la respuesta tools/list del motor MCP. | — | `python` |
 | `scripts/Set-TiaVersion.ps1` | Set-TiaVersion.ps1 | — | `tia` |
-| `scripts/Smoke-ArgDiagnostics.py` | 端到端验「参数诊断」接线真的生效（不需要 TIA）。 | — | `python` |
-| `scripts/Smoke-ConnectIsolated.py` | ConnectIsolated 的真机冒烟 —— **仅本地手动跑，绝不要放进 CI**。 | — | `python` |
-| `scripts/Smoke-ResponseParking.py` | 端到端验「大响应寄存」的接线真的生效（不是只编译通过）。 | — | `python` |
-| `scripts/Validate-Bundle.ps1` | Offline validation: required files, JSON parse, blueprint bundle list, tool roster count. | — | `none` |
-| `scripts/tia_project_audit.py` | TIA 工程体检（只读）v0.2 —— 采集 + 分析 + 出报告。 | — | `python` |
-| `switch-version.ps1` | 切换 MCP 使用的 TIA 版本：列出本机已装版本 → 让用户选 → 改写配置里的 TIA_MCP_VERSION（只改这一项） | 想换一个 TIA 版本工作、或安装时选了"跟随当前 TIA"现在想固定下来 | `python` |
-| `tia-v20.cmd` | 命令行入口：同一个 exe 的 tia 子命令（如 doctor） | — | `python` |
-| `tia.cmd` | 命令行入口：同一个 exe 的 tia 子命令（如 doctor） | — | `python` |
+| `scripts/Smoke-ArgDiagnostics.py` | Comprueba de extremo a extremo la integración del diagnóstico de argumentos. | — | `python` |
+| `scripts/Smoke-ConnectIsolated.py` | Prueba de humo en equipo real de ConnectIsolated: **ejecútala solo de forma manual en local; nunca la incluyas en CI**. | — | `python` |
+| `scripts/Smoke-ResponseParking.py` | Comprueba de extremo a extremo la integración del almacenamiento de respuestas grandes. | — | `python` |
+| `scripts/Validate-Bundle.ps1` | Validación sin conexión: archivos requeridos, JSON, lista de archivos y número de herramientas. | — | `none` |
+| `scripts/tia_project_audit.py` | Auditoría de proyectos TIA (solo lectura) v0.2: recopilación, análisis e informe. | — | `python` |
+| `switch-version.ps1` | Cambia la versión de TIA usada por MCP: enumera las instaladas, permite elegir y modifica solo TIA_MCP_VERSION | Al cambiar de versión de TIA o fijar una versión después de elegir el seguimiento automático | `python` |
+| `tia-v20.cmd` | Entrada de línea de comandos: subcomandos tia del mismo ejecutable (como doctor) | — | `python` |
+| `tia.cmd` | Entrada de línea de comandos: subcomandos tia del mismo ejecutable (como doctor) | — | `python` |
 | `tools/tiaportal-mcp/detect_tia_version.ps1` | TIA Portal installation discovery for tia_mcp_launcher.bat | — | `tia` |
-| `tools/tiaportal-mcp/tia_mcp_launcher.bat` | 命令行入口：同一个 exe 的 tia 子命令（如 doctor） | — | `python` |
-| `配置MCP-v18.bat` | 按 TIA 版本一键把本 MCP 注册进已安装客户端（转调 install-mcp.ps1，改前备份） | — | `python` |
-| `配置MCP-v20.bat` | 按 TIA 版本一键把本 MCP 注册进已安装客户端（转调 install-mcp.ps1，改前备份） | — | `python` |
-| `配置MCP.bat` | 按 TIA 版本一键把本 MCP 注册进已安装客户端（转调 install-mcp.ps1，改前备份） | — | `python` |
+| `tools/tiaportal-mcp/tia_mcp_launcher.bat` | Entrada de línea de comandos: subcomandos tia del mismo ejecutable (como doctor) | — | `python` |
+| `配置MCP-v18.bat` | Registra MCP en los clientes instalados según la versión de TIA (invoca install-mcp.ps1 y crea copias) | — | `python` |
+| `配置MCP-v20.bat` | Registra MCP en los clientes instalados según la versión de TIA (invoca install-mcp.ps1 y crea copias) | — | `python` |
+| `配置MCP.bat` | Registra MCP en los clientes instalados según la versión de TIA (invoca install-mcp.ps1 y crea copias) | — | `python` |
 
 ## manifest（3）
 
-| 文件 | 说明 | 何时用 | 环境 |
+| Archivo | Descripción | Cuándo usarlo | Entorno |
 |---|---|---|---|
-| `cursor-mcp.example.json` | MCP 客户端配置示例（Cursor/mcp.json 格式，复制粘贴用） | — | `none` |
-| `manifest/package-manifest.json` | 交付包元数据：版本号、能力快照、入口与自检记录 | — | `none` |
-| `manifest/tools-list.json` | 工具权威清单（由真引擎 tools/list 生成；改工具后必须重生成） | — | `none` |
+| `cursor-mcp.example.json` | Ejemplo de configuración del cliente MCP (formato Cursor/mcp.json) | — | `none` |
+| `manifest/package-manifest.json` | Metadatos del paquete: versión, capacidades, entradas y comprobaciones | — | `none` |
+| `manifest/tools-list.json` | Lista autorizada de herramientas (generada desde tools/list del motor; regenerar tras cambios) | — | `none` |
 
 ---
 
-## 怎么加新内容
+## Cómo añadir contenido
 
-1. 文件开头写 front-matter：`summary` / `kind` / `when` / `env`。
-2. 跑 `python scripts/Generate-DocIndex.py`。
-3. 跑 `python scripts/Generate-DocIndex.py --check`，必须返回 0。
+1. Añade metadatos iniciales al archivo: `summary` / `kind` / `when` / `env`.
+2. Ejecuta `python scripts/Generate-DocIndex.py`.
+3. Ejecuta `python scripts/Generate-DocIndex.py --check`; debe devolver 0.
 
-第 1 步漏了不会失败（用正文首段兜底），但**第 2 步漏了 CI 会红**——故意的：
-索引一旦能和实际文件脱节，就等于没有索引。
+Omitir el paso 1 no provoca un fallo (se usa el primer párrafo), pero **omitir el paso 2 hace fallar CI**:
+un índice que no coincide con los archivos deja de ser útil.

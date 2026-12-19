@@ -6,8 +6,8 @@ using System.Text.Json.Nodes;
 namespace TiaMcpServer.ModelContextProtocol
 {
     /// <summary>
-    /// 发布清单构建器。
-    /// 面向交付/商用前的机器可读索引，记录验证过的能力、报告路径、安全红线和仍需阻断的事项。
+    /// Genera un manifiesto de publicación legible por máquina con capacidades
+    /// verificadas, rutas de informes, límites de seguridad y bloqueos pendientes.
     /// </summary>
     public static class ReleaseManifestBuilder
     {
@@ -30,8 +30,8 @@ namespace TiaMcpServer.ModelContextProtocol
                 ["suiteOk"] = suiteOk,
                 ["releaseReady"] = suiteOk && noFailedItems && !hasKnownBlocks,
                 ["releaseReadinessReason"] = suiteOk && noFailedItems && !hasKnownBlocks
-                    ? "All release gates are green and no known blocking signals remain."
-                    : "Offline gates are usable, but known blocking signals remain; do not claim final release readiness until they are closed and temporary TIA project validation passes.",
+                    ? "Todas las comprobaciones de publicación son satisfactorias y no quedan señales de bloqueo conocidas."
+                    : "Las comprobaciones sin conexión son utilizables, pero quedan señales de bloqueo conocidas; no declare que la publicación está lista hasta resolverlas y superar la validación en un proyecto TIA temporal.",
                 ["workspaceRoot"] = suiteRoot["workspaceRoot"]?.ToString() ?? "",
                 ["reports"] = new JsonObject
                 {
@@ -57,11 +57,11 @@ namespace TiaMcpServer.ModelContextProtocol
                 ["safetyRedlines"] = diagnostics["safetyRedlines"]?.DeepClone() ?? new JsonArray(),
                 ["requiredBeforeDeliveryPackageSync"] = new JsonArray
                 {
-                    "Run offline release suite and keep OK=true.",
-                    "Review diagnostics and runbook.",
-                    "Close or explicitly document all known blocks.",
-                    "Run temporary TIA V21 project import/readback/SyntaxCheck/compile diagnostics for write-capable flows.",
-                    "Only then synchronize changed content into the delivery package when explicitly permitted."
+                    "Ejecute la suite de publicación sin conexión y mantenga OK=true.",
+                    "Revise el diagnóstico y el manual operativo.",
+                    "Resuelva o documente explícitamente todos los bloqueos conocidos.",
+                    "Para los flujos de escritura, verifique la importación, lectura posterior, SyntaxCheck y diagnósticos de compilación en un proyecto TIA V21 temporal.",
+                    "Solo entonces sincronice el contenido modificado con el paquete de entrega, si se autoriza expresamente."
                 },
                 ["quickStartCommands"] = runbook["quickStartCommands"]?.DeepClone() ?? new JsonArray(),
                 ["ok"] = true
@@ -74,54 +74,54 @@ namespace TiaMcpServer.ModelContextProtocol
         public static string BuildMarkdown(JsonObject manifest, string jsonPath)
         {
             var md = new StringBuilder();
-            md.AppendLine("# TIA MCP Release Manifest");
+            md.AppendLine("# Manifiesto de publicación de TIA MCP");
             md.AppendLine();
-            md.AppendLine("Generated: " + manifest["timestamp"]);
+            md.AppendLine("Generado: " + manifest["timestamp"]);
             md.AppendLine("JSON: " + jsonPath);
             md.AppendLine();
-            md.AppendLine("## Readiness");
-            md.AppendLine("- Suite OK: " + manifest["suiteOk"]);
-            md.AppendLine("- Release ready: " + manifest["releaseReady"]);
-            md.AppendLine("- Reason: " + manifest["releaseReadinessReason"]);
+            md.AppendLine("## Preparación");
+            md.AppendLine("- Suite correcta: " + manifest["suiteOk"]);
+            md.AppendLine("- Publicación lista: " + manifest["releaseReady"]);
+            md.AppendLine("- Motivo: " + manifest["releaseReadinessReason"]);
             if (manifest["releaseReadinessGate"] is JsonObject gate)
             {
-                md.AppendLine("- Readiness gate failed: " + gate["failedGateCount"]);
+                md.AppendLine("- Comprobaciones de preparación fallidas: " + gate["failedGateCount"]);
             }
             md.AppendLine();
-            md.AppendLine("## Reports");
+            md.AppendLine("## Informes");
             var reports = manifest["reports"] as JsonObject ?? new JsonObject();
-            md.AppendLine("- Main: " + reports["main"]);
-            md.AppendLine("- Diagnostics: " + reports["diagnostics"]);
-            md.AppendLine("- Runbook: " + reports["runbook"]);
+            md.AppendLine("- Principal: " + reports["main"]);
+            md.AppendLine("- Diagnóstico: " + reports["diagnostics"]);
+            md.AppendLine("- Manual operativo: " + reports["runbook"]);
             md.AppendLine();
-            md.AppendLine("## Verified Capabilities");
+            md.AppendLine("## Capacidades verificadas");
             foreach (var node in manifest["verifiedCapabilities"] as JsonArray ?? new JsonArray())
             {
                 if (node is not JsonObject item) continue;
                 md.AppendLine("- " + item["id"] + ": " + item["summary"]);
             }
             md.AppendLine();
-            md.AppendLine("## Known Blocks");
+            md.AppendLine("## Bloqueos conocidos");
             var blocks = manifest["knownBlocks"] as JsonArray ?? new JsonArray();
             if (blocks.Count == 0)
-                md.AppendLine("- None.");
+                md.AppendLine("- Ninguno.");
             foreach (var node in blocks)
             {
                 if (node is not JsonObject block) continue;
                 md.AppendLine("- " + block["id"] + ": " + block["status"] + " - " + block["detail"]);
             }
             md.AppendLine();
-            md.AppendLine("## Release Readiness Gaps");
+            md.AppendLine("## Carencias para la publicación");
             var gaps = manifest["releaseReadinessGate"]?["gaps"] as JsonArray ?? new JsonArray();
             if (gaps.Count == 0)
-                md.AppendLine("- None.");
+                md.AppendLine("- Ninguna.");
             foreach (var node in gaps)
             {
                 if (node is not JsonObject gap) continue;
                 md.AppendLine("- " + gap["id"] + ": " + gap["nextAction"]);
             }
             md.AppendLine();
-            md.AppendLine("## Before Delivery Package Sync");
+            md.AppendLine("## Antes de sincronizar el paquete de entrega");
             foreach (var item in manifest["requiredBeforeDeliveryPackageSync"] as JsonArray ?? new JsonArray())
             {
                 md.AppendLine("- " + item);

@@ -10,19 +10,19 @@ using System.Text.Json.Nodes;
 namespace TiaMcpServer.ModelContextProtocol
 {
     /// <summary>
-    /// Unified HMI 模板与 PLC 符号同步预检套件。
-    /// 只做离线读取和报告输出，用于阻断“凭空绑定变量”的风险。
+    /// Suite de comprobación previa de sincronización de plantillas Unified HMI y símbolos PLC.
+    /// Solo lee y genera informes sin conexión para impedir enlaces a variables inventadas.
     /// </summary>
     public static class HmiTemplatePlcSyncPrecheckSuite
     {
         public static JsonObject Run(string templateDirectory, string plcXmlPath, string reportDirectory, string mappingFilePath = "")
         {
             if (string.IsNullOrWhiteSpace(templateDirectory))
-                throw new ArgumentException("Template directory is required.", nameof(templateDirectory));
+                throw new ArgumentException("El directorio de plantillas es obligatorio.", nameof(templateDirectory));
             if (string.IsNullOrWhiteSpace(plcXmlPath))
-                throw new ArgumentException("PLC XML path is required.", nameof(plcXmlPath));
+                throw new ArgumentException("La ruta XML del PLC es obligatoria.", nameof(plcXmlPath));
             if (string.IsNullOrWhiteSpace(reportDirectory))
-                throw new ArgumentException("Report directory is required.", nameof(reportDirectory));
+                throw new ArgumentException("El directorio de informes es obligatorio.", nameof(reportDirectory));
 
             templateDirectory = Path.GetFullPath(templateDirectory);
             plcXmlPath = Path.GetFullPath(plcXmlPath);
@@ -50,9 +50,9 @@ namespace TiaMcpServer.ModelContextProtocol
                          && selfTest["ok"]?.GetValue<bool>() == true,
                 ["safetyPolicy"] = new JsonObject
                 {
-                    ["tia"] = "离线同步预检：不连接 TIA Portal，不打开工程，不导入 PLC/HMI 对象。",
-                    ["write"] = "只写 reports 目录下的报告；不修改模板、reference、交付包或真实工程。",
-                    ["binding"] = "只有完整 PLC 符号存在且数据类型兼容时，模板绑定才标记为 ready；缺失或不兼容必须阻断。"
+                    ["tia"] = "Comprobación de sincronización sin conexión: no conecta con TIA Portal, no abre proyectos ni importa objetos PLC/HMI.",
+                    ["write"] = "Solo escribe informes en reports; no modifica plantillas, reference, paquetes de entrega ni proyectos reales.",
+                    ["binding"] = "El enlace solo se marca como ready si existe el símbolo PLC completo y su tipo es compatible; si falta o es incompatible debe bloquearse."
                 },
                 ["templateCount"] = precheck.Count,
                 ["readyTemplateCount"] = readyCount,
@@ -125,10 +125,10 @@ namespace TiaMcpServer.ModelContextProtocol
                         ["mappingRequired"] = !string.IsNullOrWhiteSpace(mappedPlcTag),
                         ["status"] = symbolFound && typeCompatible ? "ready" : "blocked",
                         ["reason"] = !symbolFound
-                            ? "PLC 完整符号不存在，禁止绑定。"
+                            ? "El símbolo PLC completo no existe; se prohíbe el enlace."
                             : !typeCompatible
-                                ? "PLC 数据类型与 HMI 变量类型不兼容，禁止绑定。"
-                                : "PLC 完整符号存在且类型兼容。"
+                                ? "El tipo de datos PLC no es compatible con el tipo de la variable HMI; se prohíbe el enlace."
+                                : "El símbolo PLC completo existe y su tipo es compatible."
                     };
                     bindingChecks.Add(check);
                     if (!symbolFound) missing.Add(check.DeepClone());
@@ -148,8 +148,8 @@ namespace TiaMcpServer.ModelContextProtocol
                     ["status"] = blocked ? "blocked" : "ready",
                     ["gate"] = blocked ? "do-not-apply" : "ready-for-temporary-project-validation",
                     ["note"] = blocked
-                        ? "模板仍可用于设计分析，但不能执行 HMI 变量创建、动态化绑定或事件写入。"
-                        : "离线符号预检通过，下一步仍需临时 TIA 工程导入/读回/诊断验证。"
+                        ? "La plantilla aún puede usarse para analizar el diseño, pero no para crear variables HMI, enlaces dinámicos ni escrituras de eventos."
+                        : "La comprobación de símbolos sin conexión ha pasado; aún se requiere importar, leer y diagnosticar en un proyecto TIA temporal."
                 });
             }
 
@@ -235,7 +235,7 @@ namespace TiaMcpServer.ModelContextProtocol
             try
             {
                 var json = JsonNode.Parse(File.ReadAllText(mappingFilePath, Encoding.UTF8)) as JsonObject
-                    ?? throw new InvalidOperationException("Mapping root must be a JSON object.");
+                    ?? throw new InvalidOperationException("La raíz del mapeo debe ser un objeto JSON.");
                 var entries = root["entries"] as JsonArray ?? new JsonArray();
                 foreach (var templateNode in json["Templates"] as JsonArray ?? new JsonArray())
                 {
@@ -304,25 +304,25 @@ namespace TiaMcpServer.ModelContextProtocol
         private static string BuildMarkdown(JsonObject root, string jsonPath)
         {
             var md = new StringBuilder();
-            md.AppendLine("# HMI Template PLC Sync Precheck");
+            md.AppendLine("# Comprobación previa de sincronización PLC de plantillas HMI");
             md.AppendLine();
-            md.AppendLine("Generated: " + root["timestamp"]);
+            md.AppendLine("Generado: " + root["timestamp"]);
             md.AppendLine("JSON: " + jsonPath);
             md.AppendLine();
-            md.AppendLine("## Safety");
-            md.AppendLine("- 离线预检，不连接 TIA Portal，不打开或修改工程。");
-            md.AppendLine("- 只输出 reports 报告；不修改模板、reference 或交付包。");
-            md.AppendLine("- PLC 完整符号不存在或类型不兼容时，HMI 绑定必须阻断。");
+            md.AppendLine("## Seguridad");
+            md.AppendLine("- Comprobación sin conexión: no conecta con TIA Portal ni abre o modifica proyectos.");
+            md.AppendLine("- Solo genera informes en reports; no modifica plantillas, reference ni paquetes de entrega.");
+            md.AppendLine("- Debe bloquearse el enlace HMI si el símbolo PLC completo no existe o su tipo es incompatible.");
             md.AppendLine();
-            md.AppendLine("## Summary");
+            md.AppendLine("## Resumen");
             md.AppendLine("- OK: " + root["ok"]);
-            md.AppendLine("- Templates: " + root["templateCount"]);
-            md.AppendLine("- Ready: " + root["readyTemplateCount"]);
-            md.AppendLine("- Blocked: " + root["blockedTemplateCount"]);
-            md.AppendLine("- PLC symbols: " + root["plcSymbolCount"]);
-            md.AppendLine("- Embedded self-test: " + root["selfTest"]?["ok"]);
+            md.AppendLine("- Plantillas: " + root["templateCount"]);
+            md.AppendLine("- Preparadas: " + root["readyTemplateCount"]);
+            md.AppendLine("- Bloqueadas: " + root["blockedTemplateCount"]);
+            md.AppendLine("- Símbolos PLC: " + root["plcSymbolCount"]);
+            md.AppendLine("- Autocomprobación integrada: " + root["selfTest"]?["ok"]);
             md.AppendLine();
-            md.AppendLine("## Templates");
+            md.AppendLine("## Plantillas");
             foreach (var node in root["templates"] as JsonArray ?? new JsonArray())
             {
                 if (node is not JsonObject template) continue;

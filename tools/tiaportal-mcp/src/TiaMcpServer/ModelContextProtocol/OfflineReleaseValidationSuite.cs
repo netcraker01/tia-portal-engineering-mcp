@@ -9,17 +9,17 @@ using System.Text.Json.Nodes;
 namespace TiaMcpServer.ModelContextProtocol
 {
     /// <summary>
-    /// 发布级离线总验收套件。
-    /// 用于交付/商用前一条命令验证核心离线能力和在线安全红线，不连接 TIA Portal，不修改工程。
+    /// Suite integral de aceptación sin conexión para versiones.
+    /// Valida las capacidades esenciales y las restricciones de seguridad antes de la entrega; no conecta con TIA Portal ni modifica proyectos.
     /// </summary>
     public static class OfflineReleaseValidationSuite
     {
         public static JsonObject Run(string workspaceRoot, string reportDirectory)
         {
             if (string.IsNullOrWhiteSpace(workspaceRoot))
-                throw new ArgumentException("Workspace root is required.", nameof(workspaceRoot));
+                throw new ArgumentException("La raíz del espacio de trabajo es obligatoria.", nameof(workspaceRoot));
             if (string.IsNullOrWhiteSpace(reportDirectory))
-                throw new ArgumentException("Report directory is required.", nameof(reportDirectory));
+                throw new ArgumentException("El directorio de informes es obligatorio.", nameof(reportDirectory));
 
             workspaceRoot = Path.GetFullPath(workspaceRoot);
             Directory.CreateDirectory(reportDirectory);
@@ -46,14 +46,14 @@ namespace TiaMcpServer.ModelContextProtocol
             var safety = BuildSafetyResult();
 
             var items = new JsonArray(
-                SuiteItem("plc-builder-offline-suite", "PLC Builder 离线套件", plcSuite),
-                SuiteItem("classic-hmi-offline-suite", "Classic HMI 离线套件", classicSuite),
-                SuiteItem("classic-hmi-temporary-import-preflight", "Classic HMI 临时导入预检", classicImportPreflight),
-                SuiteItem("plc-symbol-manifest-probe", "PLC 符号清单提取探针", plcSymbolProbe),
-                SuiteItem("unified-hmi-template-layout", "Unified HMI 模板布局 QA", hmiLayout),
-                SuiteItem("hmi-action-script-recipe", "HMI 动作脚本配方探针", hmiAction),
-                SuiteItem("hmi-template-plc-sync-precheck", "Unified HMI 模板 PLC 符号同步预检", hmiPlcSync),
-                SuiteItem("online-monitoring-safety", "在线监视安全红线自检", safety));
+                SuiteItem("plc-builder-offline-suite", "Suite sin conexión de PLC Builder", plcSuite),
+                SuiteItem("classic-hmi-offline-suite", "Suite sin conexión de Classic HMI", classicSuite),
+                SuiteItem("classic-hmi-temporary-import-preflight", "Comprobación previa de importación temporal de Classic HMI", classicImportPreflight),
+                SuiteItem("plc-symbol-manifest-probe", "Sondeo de extracción del manifiesto de símbolos PLC", plcSymbolProbe),
+                SuiteItem("unified-hmi-template-layout", "Control de calidad del diseño de plantillas Unified HMI", hmiLayout),
+                SuiteItem("hmi-action-script-recipe", "Sondeo de recetas de scripts de acciones HMI", hmiAction),
+                SuiteItem("hmi-template-plc-sync-precheck", "Comprobación previa de sincronización de símbolos PLC de plantillas Unified HMI", hmiPlcSync),
+                SuiteItem("online-monitoring-safety", "Autocomprobación de seguridad de supervisión en línea", safety));
 
             var ok = items.OfType<JsonObject>().All(x => x["ok"]?.GetValue<bool>() == true);
             var root = new JsonObject
@@ -66,9 +66,9 @@ namespace TiaMcpServer.ModelContextProtocol
                 ["ok"] = ok,
                 ["safetyPolicy"] = new JsonObject
                 {
-                    ["tia"] = "发布级离线验收：不连接 TIA Portal，不打开工程，不导入 PLC/HMI 对象。",
-                    ["write"] = "只写 reports 目录下的套件文件和报告，不修改工程、reference 或交付包。",
-                    ["online"] = "在线监视仅执行静态安全自检，确认没有 Force 工具并保留只读红线。"
+                    ["tia"] = "Aceptación de versión sin conexión: no conecta con TIA Portal, no abre proyectos ni importa objetos PLC/HMI.",
+                    ["write"] = "Solo escribe archivos de suite e informes en reports; no modifica proyectos, reference ni paquetes de entrega.",
+                    ["online"] = "La supervisión en línea solo ejecuta una autocomprobación estática de seguridad para confirmar que no hay herramientas Force y preservar la restricción de solo lectura."
                 },
                 ["items"] = items,
                 ["plcSuite"] = plcSuite,
@@ -216,50 +216,50 @@ namespace TiaMcpServer.ModelContextProtocol
         private static string BuildHmiLayoutMarkdown(JsonObject root, string jsonPath)
         {
             var md = new StringBuilder();
-            md.AppendLine("# Unified HMI Template Layout Release QA");
+            md.AppendLine("# Control de calidad de diseño de plantillas Unified HMI para la versión");
             md.AppendLine();
-            md.AppendLine("Generated: " + root["timestamp"]);
+            md.AppendLine("Generado: " + root["timestamp"]);
             md.AppendLine("JSON: " + jsonPath);
             md.AppendLine();
-            md.AppendLine("## Summary");
+            md.AppendLine("## Resumen");
             md.AppendLine("- OK: " + root["ok"]);
-            md.AppendLine("- Template count: " + root["templateCount"]);
-            md.AppendLine("- Failed: " + root["failed"]);
-            md.AppendLine("- Warnings: " + root["warnings"]);
+            md.AppendLine("- Número de plantillas: " + root["templateCount"]);
+            md.AppendLine("- Fallidas: " + root["failed"]);
+            md.AppendLine("- Advertencias: " + root["warnings"]);
             return md.ToString();
         }
 
         private static string BuildMarkdown(JsonObject root, string jsonPath)
         {
             var md = new StringBuilder();
-            md.AppendLine("# TIA MCP Offline Release Validation Suite");
+            md.AppendLine("# Suite de validación de versiones TIA MCP sin conexión");
             md.AppendLine();
-            md.AppendLine("Generated: " + root["timestamp"]);
+            md.AppendLine("Generado: " + root["timestamp"]);
             md.AppendLine("JSON: " + jsonPath);
             md.AppendLine();
-            md.AppendLine("## Safety");
-            md.AppendLine("- 发布级离线验收，不连接 TIA Portal，不打开工程，不导入 PLC/HMI 对象。");
-            md.AppendLine("- 只写 reports 目录下的套件文件和报告，不修改工程、reference 或交付包。");
-            md.AppendLine("- 在线监视仅执行静态安全自检，确认无 Force 工具并保留只读红线。");
+            md.AppendLine("## Seguridad");
+            md.AppendLine("- Aceptación de versión sin conexión: no conecta con TIA Portal, no abre proyectos ni importa objetos PLC/HMI.");
+            md.AppendLine("- Solo escribe archivos de suite e informes en reports; no modifica proyectos, reference ni paquetes de entrega.");
+            md.AppendLine("- La supervisión en línea solo ejecuta una autocomprobación estática para confirmar la ausencia de herramientas Force y preservar la restricción de solo lectura.");
             md.AppendLine();
-            md.AppendLine("## Summary");
+            md.AppendLine("## Resumen");
             md.AppendLine("- OK: " + root["ok"]);
-            md.AppendLine("- Suite directory: " + root["suiteDirectory"]);
-            md.AppendLine("- Diagnostic report: " + root["diagnosticMarkdownPath"]);
-            md.AppendLine("- Runbook: " + root["runbookMarkdownPath"]);
-            md.AppendLine("- Manifest: " + root["manifestMarkdownPath"]);
+            md.AppendLine("- Directorio de la suite: " + root["suiteDirectory"]);
+            md.AppendLine("- Informe de diagnóstico: " + root["diagnosticMarkdownPath"]);
+            md.AppendLine("- Guía operativa: " + root["runbookMarkdownPath"]);
+            md.AppendLine("- Manifiesto: " + root["manifestMarkdownPath"]);
             md.AppendLine();
-            md.AppendLine("## Items");
+            md.AppendLine("## Elementos");
             foreach (var node in root["items"] as JsonArray ?? new JsonArray())
             {
                 if (node is not JsonObject item) continue;
-                md.AppendLine("- " + item["title"] + ": " + (item["ok"]?.GetValue<bool>() == true ? "PASS" : "FAIL") + " (" + item["summary"] + ")");
+                md.AppendLine("- " + item["title"] + ": " + (item["ok"]?.GetValue<bool>() == true ? "CORRECTO" : "FALLO") + " (" + item["summary"] + ")");
                 if (!string.IsNullOrWhiteSpace(item["markdownPath"]?.ToString()))
-                    md.AppendLine("  - report: " + item["markdownPath"]);
+                    md.AppendLine("  - informe: " + item["markdownPath"]);
             }
             md.AppendLine();
-            md.AppendLine("## Next Validation");
-            md.AppendLine("- 该套件通过后，下一步仍需执行临时 TIA 工程导入/读回/编译诊断，补齐真实 Openness 验证链。");
+            md.AppendLine("## Siguiente validación");
+            md.AppendLine("- Tras superar la suite, aún hay que importar, leer y compilar en un proyecto TIA temporal para completar la validación real de Openness.");
             return md.ToString();
         }
     }

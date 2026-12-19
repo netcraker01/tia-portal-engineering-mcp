@@ -9,8 +9,8 @@ using System.Text.Json.Nodes;
 namespace TiaMcpServer.ModelContextProtocol
 {
     /// <summary>
-    /// PLC Builder 离线总验证套件。
-    /// 每个 Builder 增量都应该接入这里，避免“功能写了但没跑过”。
+    /// Suite de validación integral sin conexión de PLC Builder.
+    /// Cada ampliación de un Builder debe incorporarse aquí para evitar funcionalidades sin probar.
     /// </summary>
     public static class PlcBuilderOfflineValidationSuite
     {
@@ -35,13 +35,13 @@ namespace TiaMcpServer.ModelContextProtocol
             var flgNetCall = FlgNetCallXmlBuilder.RunProbe(ResolveWorkspaceRoot(fixtureDirectory), probeReportDir);
 
             var items = new JsonArray(
-                SuiteItem("fixture-readiness", "PLC Builder 金样本就绪检查", fixture),
-                SuiteItem("tag-table-builder", "PLC 变量表 Builder", tagTable),
-                SuiteItem("udt-builder", "PLC UDT Builder", udt),
-                SuiteItem("structured-text-builder", "SCL StructuredText Builder", structuredText),
-                SuiteItem("fc-block-composer", "PLC FC Block Composer", fcBlock),
-                SuiteItem("global-db-builder", "PLC Global DB Builder", globalDb),
-                SuiteItem("flgnet-call-builder", "LAD FlgNet Call Builder", flgNetCall));
+                SuiteItem("fixture-readiness", "Comprobación de muestras de referencia de PLC Builder", fixture),
+                SuiteItem("tag-table-builder", "Constructor de tablas de variables PLC", tagTable),
+                SuiteItem("udt-builder", "Constructor de UDT PLC", udt),
+                SuiteItem("structured-text-builder", "Constructor de StructuredText SCL", structuredText),
+                SuiteItem("fc-block-composer", "Compositor de bloques FC PLC", fcBlock),
+                SuiteItem("global-db-builder", "Constructor de DB global PLC", globalDb),
+                SuiteItem("flgnet-call-builder", "Constructor de llamadas FlgNet LAD", flgNetCall));
 
             var root = new JsonObject
             {
@@ -51,8 +51,8 @@ namespace TiaMcpServer.ModelContextProtocol
                 ["suiteDirectory"] = suiteDir,
                 ["safetyPolicy"] = new JsonObject
                 {
-                    ["tia"] = "离线总验证：不连接 TIA Portal，不打开项目，不导入 PLC 对象。",
-                    ["write"] = "只写 reports 目录下的 suite 报告和生成样本，不修改 TMP_EXPORT、参考项目或交付包。"
+                    ["tia"] = "Validación integral sin conexión: no conecta con TIA Portal, no abre proyectos ni importa objetos PLC.",
+                    ["write"] = "Solo escribe informes de la suite y muestras generadas en reports; no modifica TMP_EXPORT, proyectos de referencia ni paquetes de entrega."
                 },
                 ["items"] = items,
                 ["ok"] = items.OfType<JsonObject>().All(x => x["ok"]?.GetValue<bool>() == true)
@@ -103,33 +103,33 @@ namespace TiaMcpServer.ModelContextProtocol
         private static string BuildMarkdown(JsonObject root, string jsonPath)
         {
             var md = new StringBuilder();
-            md.AppendLine("# PLC Builder Offline Validation Suite");
+            md.AppendLine("# Suite de validación sin conexión de PLC Builder");
             md.AppendLine();
-            md.AppendLine("Generated: " + root["timestamp"]);
+            md.AppendLine("Generado: " + root["timestamp"]);
             md.AppendLine("JSON: " + jsonPath);
             md.AppendLine();
-            md.AppendLine("## Safety");
-            md.AppendLine("- 离线总验证，不连接 TIA Portal，不打开项目，不导入 PLC 对象。");
-            md.AppendLine("- 只写 reports 目录下的 suite 报告和生成样本，不修改 TMP_EXPORT、reference 或交付包。");
+            md.AppendLine("## Seguridad");
+            md.AppendLine("- Validación integral sin conexión: no conecta con TIA Portal, no abre proyectos ni importa objetos PLC.");
+            md.AppendLine("- Solo escribe informes y muestras generadas en reports; no modifica TMP_EXPORT, reference ni paquetes de entrega.");
             md.AppendLine();
-            md.AppendLine("## Summary");
+            md.AppendLine("## Resumen");
             md.AppendLine("- OK: " + root["ok"]);
-            md.AppendLine("- Fixture directory: " + root["fixtureDirectory"]);
-            md.AppendLine("- Suite directory: " + root["suiteDirectory"]);
+            md.AppendLine("- Directorio de muestras: " + root["fixtureDirectory"]);
+            md.AppendLine("- Directorio de la suite: " + root["suiteDirectory"]);
             md.AppendLine();
-            md.AppendLine("## Items");
+            md.AppendLine("## Elementos");
             if (root["items"] is JsonArray items)
             {
                 foreach (var item in items.OfType<JsonObject>())
                 {
-                    md.AppendLine("- " + item["title"] + ": " + (item["ok"]?.GetValue<bool>() == true ? "PASS" : "FAIL"));
+                    md.AppendLine("- " + item["title"] + ": " + (item["ok"]?.GetValue<bool>() == true ? "CORRECTO" : "FALLO"));
                     if (!string.IsNullOrWhiteSpace(item["markdownPath"]?.ToString()))
                     {
-                        md.AppendLine("  - report: " + item["markdownPath"]);
+                        md.AppendLine("  - informe: " + item["markdownPath"]);
                     }
                     if (!string.IsNullOrWhiteSpace(item["generatedPath"]?.ToString()))
                     {
-                        md.AppendLine("  - generated: " + item["generatedPath"]);
+                        md.AppendLine("  - generado: " + item["generatedPath"]);
                     }
                     if (item["semanticEqual"] != null)
                     {

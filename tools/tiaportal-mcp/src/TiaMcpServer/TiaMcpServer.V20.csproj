@@ -31,7 +31,7 @@
     <Reference Include="System.Management">
       <HintPath>C:\Program Files (x86)\Reference Assemblies\Microsoft\Framework\.NETFramework\v4.8\System.Management.dll</HintPath>
     </Reference>
-    <!-- Openness STA message pump requires Dispatcher (WindowsBase). -->
+    <!-- El bucle de mensajes STA de Openness requiere Dispatcher (WindowsBase). -->
     <Reference Include="WindowsBase" />
   </ItemGroup>
   <ItemGroup>
@@ -39,7 +39,7 @@
     <None Include="tests\**" />
   </ItemGroup>
   <ItemGroup>
-    <!-- Q6: appsettings.json 随构建复制到输出目录（exe 旁），启动时加载。与 V18 csproj 对齐。 -->
+    <!-- Q6: copia appsettings.json al directorio de salida, junto al ejecutable, para cargarlo al arrancar. Igual que en el csproj de V18. -->
     <None Update="appsettings.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

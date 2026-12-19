@@ -5,9 +5,8 @@ using TiaMcpServer.ModelContextProtocol;
 namespace TiaMcpServer.OfflineChecks
 {
     /// <summary>
-    /// 参数诊断。这块坏了不会崩 —— 只会让"参数写错"退回成一句零信息失败
-    /// （"An error occurred invoking X."），或者反过来把本来能跑的调用拦下来。
-    /// 两种都是"看起来正常"的坏，所以两条方向都要有用例钉住。
+    /// Diagnóstico de parámetros: comprueba que los errores sean informativos y que
+    /// las llamadas válidas no se bloqueen indebidamente.
     /// </summary>
     internal static class ArgDiagnosticsTests
     {
@@ -21,66 +20,66 @@ namespace TiaMcpServer.OfflineChecks
                 ["modifyValue"] = "string", ["trigger"] = "string",
             };
 
-            // ── 正确的调用必须**完全沉默**（不许在正常路径上多说一句）─────────
-            T.Eq("correct call is silent", "",
+            // Una llamada correcta no debe generar diagnóstico.
+            T.Eq("llamada correcta sin diagnóstico", "",
                 ArgDiagnostics.Check("SetWatchTableModifyValue", known, required,
                     new List<string> { "softwarePath", "tableName", "address", "modifyValue" }, types));
-            T.Eq("correct call with optional is silent", "",
+            T.Eq("llamada correcta con parámetro opcional sin diagnóstico", "",
                 ArgDiagnostics.Check("SetWatchTableModifyValue", known, required,
                     new List<string> { "softwarePath", "tableName", "address", "modifyValue", "trigger" }, types));
 
-            // ── 少传必填：点名 + 给签名 + 给"什么都没执行"的保证 ─────────────
+            // Parámetro obligatorio ausente: indicar nombre, firma y ausencia de ejecución.
             var miss = ArgDiagnostics.Check("SetWatchTableModifyValue", known, required,
                 new List<string> { "softwarePath", "address", "modifyValue" }, types);
-            T.Check("missing names the missing arg", miss.Contains("tableName"), miss);
-            T.Check("missing is labelled as required", miss.Contains("missing required"), miss);
-            T.Check("missing shows the signature", miss.Contains("Expected signature"), miss);
-            T.Check("missing promises nothing ran", miss.Contains("nothing was executed"), miss);
+            T.Check("se indica el parámetro ausente", miss.Contains("tableName"), miss);
+            T.Check("se indica que el parámetro es obligatorio", miss.Contains("missing required"), miss);
+            T.Check("se muestra la firma", miss.Contains("Expected signature"), miss);
+            T.Check("se indica que no se ejecutó nada", miss.Contains("nothing was executed"), miss);
 
-            // ── 参数名写错：必须点破"会被静默忽略"，并给纠名 ────────────────
+            // Un nombre incorrecto debe señalarse como ignorado y sugerir una corrección.
             var typo = ArgDiagnostics.Check("SetWatchTableModifyValue", known, required,
                 new List<string> { "softwarePath", "tabelName", "address", "modifyValue" }, types);
-            T.Check("typo is reported as silently ignored", typo.Contains("SILENTLY IGNORED"), typo);
-            T.Check("typo gets a did-you-mean", typo.Contains("Did you mean") && typo.Contains("tabelName -> tableName"), typo);
+            T.Check("se indica que el error se ignora silenciosamente", typo.Contains("SILENTLY IGNORED"), typo);
+            T.Check("se sugiere una corrección del nombre", typo.Contains("Did you mean") && typo.Contains("tabelName -> tableName"), typo);
 
-            // ── 判不了就不拦：known 为空 = schema 读不出来 ─────────────────
-            T.Eq("unreadable schema never blocks", "",
+            // Si no se puede leer el esquema, no bloquear la llamada.
+            T.Eq("esquema ilegible no bloquea", "",
                 ArgDiagnostics.Check("Whatever", new List<string>(), new List<string>(),
                     new List<string> { "anyOldThing" }, null));
-            T.Eq("null known never blocks", "",
+            T.Eq("known nulo no bloquea", "",
                 ArgDiagnostics.Check("Whatever", null, null, new List<string> { "x" }, null));
 
-            // ── 大小写不敏感（client 常把 camelCase 写错大小写）─────────────
-            T.Eq("case-insensitive match is silent", "",
+            // La coincidencia no distingue mayúsculas de minúsculas.
+            T.Eq("coincidencia sin distinguir mayúsculas no genera diagnóstico", "",
                 ArgDiagnostics.Check("T", known, required,
                     new List<string> { "SOFTWAREPATH", "tablename", "Address", "modifyvalue" }, types));
 
-            // ── 签名渲染：必填无 ?、可选带 ?、类型跟着写 ────────────────────
+            // Firma: obligatorios sin ?, opcionales con ? y tipos explícitos.
             var sig = ArgDiagnostics.RenderSignature("SetWatchTableModifyValue", known, required, types);
-            T.Check("signature marks required without '?'", sig.Contains("softwarePath: string"), sig);
-            T.Check("signature marks optional with '?'", sig.Contains("trigger?: string"), sig);
+            T.Check("firma marca obligatorios sin '?'", sig.Contains("softwarePath: string"), sig);
+            T.Check("firma marca opcionales con '?'", sig.Contains("trigger?: string"), sig);
 
-            // ── 纠名要保守：够不着就别硬猜 ────────────────────────────────
-            T.Eq("close typo gets a suggestion", "tableName",
+            // Sugerir correcciones solo para nombres suficientemente próximos.
+            T.Eq("error cercano recibe una sugerencia", "tableName",
                 ArgDiagnostics.NearestName("tabelName", known) ?? "<null>");
-            T.Eq("far-off name gets no suggestion", "<null>",
+            T.Eq("nombre lejano no recibe sugerencia", "<null>",
                 ArgDiagnostics.NearestName("completelyDifferentThing", known) ?? "<null>");
-            T.Eq("empty candidate gets no suggestion", "<null>",
+            T.Eq("candidato vacío no recibe sugerencia", "<null>",
                 ArgDiagnostics.NearestName("", known) ?? "<null>");
 
-            // ── Levenshtein 基本正确性 ────────────────────────────────────
-            T.Eq("distance identical", 0, ArgDiagnostics.Distance("abc", "abc"));
-            T.Eq("distance insert", 1, ArgDiagnostics.Distance("abc", "abcd"));
-            T.Eq("distance delete", 1, ArgDiagnostics.Distance("abcd", "abc"));
-            T.Eq("distance substitute", 1, ArgDiagnostics.Distance("abc", "abd"));
-            T.Eq("distance empty vs nonempty", 3, ArgDiagnostics.Distance("", "abc"));
-            T.Eq("distance classic kitten/sitting", 3, ArgDiagnostics.Distance("kitten", "sitting"));
+            // Casos básicos de distancia de Levenshtein.
+            T.Eq("distancia entre cadenas idénticas", 0, ArgDiagnostics.Distance("abc", "abc"));
+            T.Eq("distancia por inserción", 1, ArgDiagnostics.Distance("abc", "abcd"));
+            T.Eq("distancia por eliminación", 1, ArgDiagnostics.Distance("abcd", "abc"));
+            T.Eq("distancia por sustitución", 1, ArgDiagnostics.Distance("abc", "abd"));
+            T.Eq("distancia entre cadena vacía y no vacía", 3, ArgDiagnostics.Distance("", "abc"));
+            T.Eq("distancia clásica kitten/sitting", 3, ArgDiagnostics.Distance("kitten", "sitting"));
 
-            // ── 同时少传又写错：两件事都要说 ──────────────────────────────
+            // Si faltan parámetros y hay nombres incorrectos, comunicar ambos problemas.
             var both = ArgDiagnostics.Check("T", known, required,
                 new List<string> { "softwarePath", "adress", "modifyValue" }, types);
-            T.Check("both problems reported (missing)", both.Contains("tableName"), both);
-            T.Check("both problems reported (unknown)", both.Contains("adress"), both);
+            T.Check("se indican ambos problemas (ausente)", both.Contains("tableName"), both);
+            T.Check("se indican ambos problemas (desconocido)", both.Contains("adress"), both);
         }
     }
 }

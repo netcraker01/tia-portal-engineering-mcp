@@ -14,27 +14,27 @@ namespace TiaMcpServer.ModelContextProtocol
     {
         private static readonly (string Id, string Title, string[] Needles)[] ComponentRules =
         {
-            ("layout", "布局框架", new[] { "Screenlayout", "Header", "Navigation", "SubNavigation", "ThirdNavigation" }),
-            ("dashboard", "仪表盘与总览", new[] { "Dashboard", "Overview", "Tile", "Value Overview", "ListView" }),
-            ("popup", "弹窗与选项面板", new[] { "Popup", "OptionPanel", "Option Panel", "Alerts", "Parameter Settings" }),
-            ("notification", "通知与报警", new[] { "Notification", "Alarm", "Warning", "Error", "Alerts" }),
-            ("command", "命令与功能面板", new[] { "Function Panel", "Functions", "Command", "Button" }),
-            ("wizard", "向导步骤", new[] { "Wizard", "Progress", "Steps" }),
-            ("value-input", "数值输入与步进", new[] { "ValueStepper", "IO", "Parameter", "Setting" }),
-            ("chart", "图表与趋势", new[] { "PieChart", "Trend", "Chart" }),
-            ("status-graphic", "状态图形", new[] { "Graphics", "NoError", "Error", "Ok", "NotOk", "Status" }),
-            ("machine-module", "设备模块", new[] { "Machine_Modules", "Module", "Motor", "Drive" })
+            ("layout", "Estructura de diseño", new[] { "Screenlayout", "Header", "Navigation", "SubNavigation", "ThirdNavigation" }),
+            ("dashboard", "Paneles y vista general", new[] { "Dashboard", "Overview", "Tile", "Value Overview", "ListView" }),
+            ("popup", "Ventanas emergentes y paneles de opciones", new[] { "Popup", "OptionPanel", "Option Panel", "Alerts", "Parameter Settings" }),
+            ("notification", "Notificaciones y alarmas", new[] { "Notification", "Alarm", "Warning", "Error", "Alerts" }),
+            ("command", "Paneles de comandos y funciones", new[] { "Function Panel", "Functions", "Command", "Button" }),
+            ("wizard", "Pasos del asistente", new[] { "Wizard", "Progress", "Steps" }),
+            ("value-input", "Entrada e incremento de valores", new[] { "ValueStepper", "IO", "Parameter", "Setting" }),
+            ("chart", "Gráficos y tendencias", new[] { "PieChart", "Trend", "Chart" }),
+            ("status-graphic", "Gráficos de estado", new[] { "Graphics", "NoError", "Error", "Ok", "NotOk", "Status" }),
+            ("machine-module", "Módulos de equipo", new[] { "Machine_Modules", "Module", "Motor", "Drive" })
         };
 
         private static readonly (string Id, string Title, string[] Needles, string SafePolicy)[] EventRules =
         {
-            ("navigate", "画面导航", new[] { "Navigation", "Navigate", "Screen" }, "只切换画面，不写 PLC。"),
-            ("open-popup", "打开弹窗", new[] { "Popup", "OptionPanel", "Open" }, "只打开弹窗或参数面板，参数写入必须走确认按钮。"),
-            ("close-popup", "关闭弹窗", new[] { "Close", "Cancel", "Back" }, "关闭弹窗不写 PLC。"),
-            ("set-bit", "瞬时命令置位", new[] { "SetBitInTag", "Cmd_", "Start", "Stop", "Reset" }, "只允许绑定到已验证的 PLC 命令变量，不能凭空生成 M 点。"),
-            ("set-value", "参数写入", new[] { "ValueStepper", "Parameter", "SetValue", "Write" }, "在线时应有权限、范围、确认和异常反馈。"),
-            ("wizard-step", "向导上一步/下一步", new[] { "Wizard", "Next", "Previous", "Step" }, "向导事件只改变 HMI 内部流程状态，最终写入集中确认。"),
-            ("acknowledge", "报警确认", new[] { "Alarm", "Acknowledge", "Notification_OK" }, "报警确认应使用 WinCC 报警服务，不直接改 PLC 报警位。")
+            ("navigate", "Navegación entre pantallas", new[] { "Navigation", "Navigate", "Screen" }, "Solo cambia de pantalla; no escribe en el PLC."),
+            ("open-popup", "Abrir ventana emergente", new[] { "Popup", "OptionPanel", "Open" }, "Solo abre una ventana o panel de parámetros; la escritura requiere un botón de confirmación."),
+            ("close-popup", "Cerrar ventana emergente", new[] { "Close", "Cancel", "Back" }, "Cerrar la ventana no escribe en el PLC."),
+            ("set-bit", "Activar comando momentáneo", new[] { "SetBitInTag", "Cmd_", "Start", "Stop", "Reset" }, "Solo se permite enlazar variables de comando PLC verificadas; no se deben inventar puntos M."),
+            ("set-value", "Escritura de parámetros", new[] { "ValueStepper", "Parameter", "SetValue", "Write" }, "En línea debe haber permisos, límites, confirmación y notificación de errores."),
+            ("wizard-step", "Paso anterior o siguiente del asistente", new[] { "Wizard", "Next", "Previous", "Step" }, "Los eventos solo cambian el estado interno del HMI; la escritura final requiere confirmación centralizada."),
+            ("acknowledge", "Confirmación de alarmas", new[] { "Alarm", "Acknowledge", "Notification_OK" }, "Usar el servicio de alarmas WinCC, sin modificar directamente bits de alarma PLC.")
         };
 
         public static JsonObject Analyze(string globalLibraryProbeJsonPath, string templateDirectory)
@@ -46,10 +46,10 @@ namespace TiaMcpServer.ModelContextProtocol
                 ["templateDirectory"] = templateDirectory,
                 ["safetyPolicy"] = new JsonObject
                 {
-                    ["mode"] = "离线分析：只读取全局库探测报告和本地 HMI 模板。",
-                    ["tia"] = "不连接 TIA Portal，不打开项目，不导入全局库对象。",
-                    ["write"] = "不修改参考项目、全局库、监控表、强制表或交付包。",
-                    ["binding"] = "HMI 控件绑定必须能在 PLC 变量、DB 成员或 HMI 内部变量中被验证，禁止凭空绑定 M 点。"
+                    ["mode"] = "Análisis sin conexión: solo lee informes de sondeo de bibliotecas globales y plantillas HMI locales.",
+                    ["tia"] = "No conecta con TIA Portal, no abre proyectos ni importa objetos de bibliotecas globales.",
+                    ["write"] = "No modifica proyectos de referencia, bibliotecas globales, tablas de observación o forzado ni paquetes de entrega.",
+                    ["binding"] = "Los enlaces de controles HMI deben verificarse frente a variables PLC, miembros DB o variables internas HMI; no se permiten enlaces inventados a puntos M."
                 }
             };
 
@@ -73,18 +73,18 @@ namespace TiaMcpServer.ModelContextProtocol
         public static string BuildMarkdown(JsonObject root, string jsonPath)
         {
             var md = new StringBuilder();
-            md.AppendLine("# HMI Component Catalog");
+            md.AppendLine("# Catálogo de componentes HMI");
             md.AppendLine();
-            md.AppendLine("Generated: " + root["timestamp"]);
+            md.AppendLine("Generado: " + root["timestamp"]);
             md.AppendLine("JSON: " + jsonPath);
             md.AppendLine();
-            md.AppendLine("## Safety");
-            md.AppendLine("- 离线分析，不连接 TIA，不写参考项目，不同步交付包。");
-            md.AppendLine("- 所有 HMI 控件绑定最终都必须和 PLC 变量/DB 成员或明确的 HMI 内部变量同步验证。");
-            md.AppendLine("- 在线监视只读；强制表和在线修改仍是禁区。");
+            md.AppendLine("## Seguridad");
+            md.AppendLine("- Análisis sin conexión: no conecta con TIA, no escribe en proyectos de referencia ni sincroniza paquetes de entrega.");
+            md.AppendLine("- Todos los enlaces de controles HMI deben verificarse frente a variables PLC, miembros DB o variables internas HMI explícitas.");
+            md.AppendLine("- La supervisión en línea es de solo lectura; las tablas de forzado y las modificaciones en línea siguen prohibidas.");
             md.AppendLine();
 
-            md.AppendLine("## Component Catalog");
+            md.AppendLine("## Catálogo de componentes");
             if (root["componentCatalog"] is JsonArray components)
             {
                 foreach (var node in components.OfType<JsonObject>())
@@ -99,7 +99,7 @@ namespace TiaMcpServer.ModelContextProtocol
             }
             md.AppendLine();
 
-            md.AppendLine("## Event Catalog");
+            md.AppendLine("## Catálogo de eventos");
             if (root["eventCatalog"] is JsonArray events)
             {
                 foreach (var node in events.OfType<JsonObject>())
@@ -110,7 +110,7 @@ namespace TiaMcpServer.ModelContextProtocol
             }
             md.AppendLine();
 
-            md.AppendLine("## Template Coverage");
+            md.AppendLine("## Cobertura de plantillas");
             if (root["templateCoverage"] is JsonArray coverage)
             {
                 foreach (var node in coverage.OfType<JsonObject>())
@@ -120,7 +120,7 @@ namespace TiaMcpServer.ModelContextProtocol
             }
             md.AppendLine();
 
-            md.AppendLine("## Recommended Screen Blueprint");
+            md.AppendLine("## Diseño recomendado de pantalla");
             if (root["recommendedScreenBlueprint"] is JsonArray blueprint)
             {
                 foreach (var node in blueprint.OfType<JsonObject>())
@@ -130,7 +130,7 @@ namespace TiaMcpServer.ModelContextProtocol
             }
             md.AppendLine();
 
-            md.AppendLine("## Next Implementation Steps");
+            md.AppendLine("## Próximos pasos de implementación");
             if (root["nextImplementationSteps"] is JsonArray steps)
             {
                 foreach (var step in steps)
@@ -307,13 +307,13 @@ namespace TiaMcpServer.ModelContextProtocol
         {
             return new JsonArray
             {
-                new JsonObject { ["area"] = "顶部栏", ["components"] = "Header + 状态胶囊 + 当前用户/时间", ["purpose"] = "建立统一品牌感和运行状态入口。" },
-                new JsonObject { ["area"] = "主导航", ["components"] = "MainNavigation + SubNavigation", ["purpose"] = "按总览、设备、报警、参数、诊断组织画面。" },
-                new JsonObject { ["area"] = "总览区", ["components"] = "Dashboard Tiles + Value Overview + Status Graphics", ["purpose"] = "快速看到运行、自动、故障、产量、速度等关键状态。" },
-                new JsonObject { ["area"] = "设备卡片", ["components"] = "Machine Module + Function Panel", ["purpose"] = "每台设备暴露状态、命令和进入详情的事件。" },
-                new JsonObject { ["area"] = "参数区", ["components"] = "ValueStepper + OptionPanel + Confirm/Cancel", ["purpose"] = "参数输入要有范围、确认、取消和错误提示。" },
-                new JsonObject { ["area"] = "报警区", ["components"] = "Notification + Alarm/Alert Popup", ["purpose"] = "报警摘要、确认入口和详细弹窗分层展示。" },
-                new JsonObject { ["area"] = "向导区", ["components"] = "Wizard + Progress Indicator", ["purpose"] = "用于换型、点动、调试流程，事件按步骤推进。" }
+                new JsonObject { ["area"] = "Barra superior", ["components"] = "Header + indicador de estado + usuario/hora actuales", ["purpose"] = "Ofrecer una identidad uniforme y acceso al estado de funcionamiento." },
+                new JsonObject { ["area"] = "Navegación principal", ["components"] = "MainNavigation + SubNavigation", ["purpose"] = "Organizar las pantallas por vista general, equipos, alarmas, parámetros y diagnóstico." },
+                new JsonObject { ["area"] = "Vista general", ["components"] = "Dashboard Tiles + Value Overview + Status Graphics", ["purpose"] = "Mostrar rápidamente estados clave como marcha, automático, fallo, producción y velocidad." },
+                new JsonObject { ["area"] = "Tarjetas de equipos", ["components"] = "Machine Module + Function Panel", ["purpose"] = "Exponer estados, comandos y acceso al detalle de cada equipo." },
+                new JsonObject { ["area"] = "Parámetros", ["components"] = "ValueStepper + OptionPanel + Confirm/Cancel", ["purpose"] = "La entrada de parámetros debe incluir límites, confirmación, cancelación y mensajes de error." },
+                new JsonObject { ["area"] = "Alarmas", ["components"] = "Notification + Alarm/Alert Popup", ["purpose"] = "Presentar por niveles el resumen, la confirmación y el detalle de alarmas." },
+                new JsonObject { ["area"] = "Asistente", ["components"] = "Wizard + Progress Indicator", ["purpose"] = "Guiar paso a paso procesos de cambio de formato, movimiento manual y puesta en marcha." }
             };
         }
 
@@ -321,11 +321,11 @@ namespace TiaMcpServer.ModelContextProtocol
         {
             return new JsonArray
             {
-                "把现有模板扩展为 Header、Navigation、Dashboard、CommandPanel、AlarmBanner、PopupLauncher、ValueStepper 等组件契约。",
-                "每个按钮事件都声明 Event、ActionKind、TargetTag 或 TargetScreen，并由预检查验证 RequiredTags 中存在对应变量。",
-                "参数写入类控件统一增加 Min/Max/Unit/ConfirmRequired/ErrorTag 字段，避免 HMI 直接裸写 PLC。",
-                "模板应用前增加 PLC/HMI 同步校验：未验证 PLC 变量或 DB 成员时只生成报告，不落地到项目。",
-                "参考全局库路径只作为布局和组件命名依据，真正项目写入必须用 TIA 读回、编译和 HMI 导出验证。"
+                "Amplía las plantillas existentes con contratos de componentes como Header, Navigation, Dashboard, CommandPanel, AlarmBanner, PopupLauncher y ValueStepper.",
+                "Declara Event, ActionKind, TargetTag o TargetScreen en cada evento de botón y comprueba que la variable correspondiente exista en RequiredTags.",
+                "Añade Min/Max/Unit/ConfirmRequired/ErrorTag a los controles de escritura de parámetros para evitar escrituras directas sin protección desde HMI al PLC.",
+                "Antes de aplicar la plantilla, comprueba la sincronización PLC/HMI: si no se verifican las variables PLC o miembros DB, genera solo un informe sin modificar el proyecto.",
+                "Usa las rutas de biblioteca global como referencia de diseño y nombres; verifica las escrituras reales mediante lectura y compilación en TIA y exportación HMI."
             };
         }
 

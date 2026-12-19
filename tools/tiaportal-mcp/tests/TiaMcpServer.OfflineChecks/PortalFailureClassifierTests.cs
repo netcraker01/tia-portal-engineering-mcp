@@ -4,14 +4,13 @@ using TiaMcpServer.ModelContextProtocol;
 namespace TiaMcpServer.OfflineChecks
 {
     /// <summary>
-    /// PortalFailureClassifier 判断「这次调用失败」还是「TIA 进程已经没了」。判错的代价不对称：
-    /// 把"进程没了"当普通失败，调用方会去重试一个不可能成功的调用，而真正该做的
-    /// （重连、重做、重新存盘）一件都不会做 —— 所以正反两向都要钉。
+    /// PortalFailureClassifier distingue un fallo de llamada de la pérdida del proceso TIA.
+    /// Confundirlos puede provocar reintentos imposibles en lugar de reconectar y guardar de nuevo.
     /// </summary>
     internal static class PortalFailureClassifierTests
     {
-        // 用类型名里含关键字的假异常模拟 Openness 的 NonRecoverable / Remoting 异常
-        // （真类型随 TIA 版本变；RemotingException 也不在 net8 里）。
+        // Excepciones simuladas con palabras clave en el tipo: los tipos reales varían según TIA
+        // y RemotingException tampoco está disponible en net8.
         private sealed class NonRecoverableException : Exception
         {
             public NonRecoverableException(string m) : base(m) { }
@@ -24,31 +23,31 @@ namespace TiaMcpServer.OfflineChecks
 
         public static void Run()
         {
-            T.Check("null -> not lost", !PortalFailureClassifier.IsPortalProcessLost(null));
+            T.Check("null -> proceso no perdido", !PortalFailureClassifier.IsPortalProcessLost(null));
 
-            T.Check("NonRecoverable type name -> lost",
+            T.Check("NonRecoverable en nombre de tipo -> proceso perdido",
                     PortalFailureClassifier.IsPortalProcessLost(new NonRecoverableException("boom")));
 
-            T.Check("NonRecoverable only in message -> lost",
+            T.Check("NonRecoverable solo en mensaje -> proceso perdido",
                     PortalFailureClassifier.IsPortalProcessLost(
                         new Exception("Siemens.Engineering.NonRecoverableException: the process is gone")));
 
-            T.Check("COMException -> lost",
+            T.Check("COMException -> proceso perdido",
                     PortalFailureClassifier.IsPortalProcessLost(
                         new System.Runtime.InteropServices.COMException("RPC server unavailable")));
 
-            T.Check("RemotingException type name -> lost",
+            T.Check("tipo RemotingException -> proceso perdido",
                     PortalFailureClassifier.IsPortalProcessLost(new RemotingException("channel dead")));
 
-            T.Check("inner NonRecoverable -> lost",
+            T.Check("NonRecoverable interior -> proceso perdido",
                     PortalFailureClassifier.IsPortalProcessLost(
                         new Exception("wrapper", new NonRecoverableException("x"))));
 
-            T.Check("case-insensitive message match",
+            T.Check("coincidencia del mensaje sin distinguir mayúsculas",
                     PortalFailureClassifier.IsPortalProcessLost(new Exception("saw nonrecoverableEXCEPTION here")));
 
-            // 反向：普通失败绝不能被误判成"进程没了"（否则会把可重试的错说成灾难）。
-            T.Check("ordinary failure -> NOT lost",
+            // Un fallo ordinario no debe confundirse con la pérdida del proceso.
+            T.Check("fallo ordinario -> proceso NO perdido",
                     !PortalFailureClassifier.IsPortalProcessLost(new InvalidOperationException("just a bad argument")));
         }
     }

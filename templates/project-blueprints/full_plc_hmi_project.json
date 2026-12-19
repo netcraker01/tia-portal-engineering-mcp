@@ -1,8 +1,8 @@
 {
   "schemaVersion": "2026-05-12",
   "name": "complete_plc_hmi_project",
-  "title": "PLC + WinCC Unified complete project blueprint",
-  "intent": "Generate a complete general-purpose TIA Portal project with hardware, PLC tags, UDTs, DBs, SCL FC/FB blocks, LAD call recipes, Unified HMI pages, HMI tags, PLC-HMI connection, button actions and dynamization bindings.",
+  "title": "Plantilla de proyecto completo PLC + WinCC Unified",
+  "intent": "Generar un proyecto TIA Portal completo y genérico con hardware, variables PLC, UDT, DB, bloques FC/FB SCL, recetas de llamadas LAD, pantallas y variables Unified HMI, conexión PLC-HMI, acciones de botones y vinculaciones dinámicas.",
   "targetTiaMajorVersion": 21,
   "requiredBundleFiles": [
     "README.md",
@@ -91,43 +91,43 @@
       { "kind": "globaldb", "source": "templates/plc/plcbuild-json/db_basic_status.json", "name": "DB_BasicStatus" },
       { "kind": "globaldb", "source": "templates/plc/plcbuild-json/db_hmi_interface.json", "name": "DB_HMI_Interface" }
     ],
-    "externalSclBlockNote": "FC_BasicScaleLimit / FC_MathCompareDemo / FB_BasicLatch / FB_TimerCounterDemo / FB_StepSequenceDemo 含算术/比较表达式、TON 与 CASE，超出 PlcBuildAndImport 单变量 DSL 能力，统一改走 externalSclExamples 原生 SCL（ImportPlcExternalSource + GenerateBlocksFromExternalSource）。旧 plcbuild-json/*.json 已弃用，勿再用其表达式写法。",
+    "externalSclBlockNote": "FC_BasicScaleLimit / FC_MathCompareDemo / FB_BasicLatch / FB_TimerCounterDemo / FB_StepSequenceDemo contienen expresiones aritméticas y de comparación, TON y CASE que superan la capacidad del DSL de variable única de PlcBuildAndImport. Use el SCL nativo de externalSclExamples (ImportPlcExternalSource + GenerateBlocksFromExternalSource). Los antiguos plcbuild-json/*.json están obsoletos; no use sus expresiones.",
     "ladRecipes": [
       {
         "source": "templates/plc/lad-recipes/lad_call_recipes.json",
         "tool": "BuildFlgNetCallXml",
-        "usage": "Generate call networks for FC/FB call organization. Import only after checking the generated XML shape."
+        "usage": "Genere redes para organizar llamadas a FC/FB. Importe solo después de comprobar la estructura del XML generado."
       }
     ],
     "externalSclExamples": [
       {
         "source": "templates/plc/scl-examples/FC_InstructionGallery.scl",
-        "usage": "SCL instruction reference. Prefer importing through a verified external-source path or use the equivalent PlcBuildAndImport templates."
+        "usage": "Referencia de instrucciones SCL. Importe preferentemente mediante una ruta de fuente externa verificada o utilice las plantillas equivalentes de PlcBuildAndImport."
       },
       {
         "source": "templates/plc/scl-examples/FC_BasicScaleLimit.scl",
         "name": "FC_BasicScaleLimit",
-        "usage": "线性缩放+限幅。ImportPlcExternalSource → GenerateBlocksFromExternalSource → CompileAndDiagnosePlc。"
+        "usage": "Escalado lineal y limitación. ImportPlcExternalSource → GenerateBlocksFromExternalSource → CompileAndDiagnosePlc."
       },
       {
         "source": "templates/plc/scl-examples/FC_MathCompareDemo.scl",
         "name": "FC_MathCompareDemo",
-        "usage": "数学/比较/限幅/质量位。走外部 SCL 导入，不走 DSL。"
+        "usage": "Operaciones matemáticas, comparación, limitación y bits de calidad. Use importación SCL externa, no el DSL."
       },
       {
         "source": "templates/plc/scl-examples/FB_BasicLatch.scl",
         "name": "FB_BasicLatch",
-        "usage": "启用/停止/故障/复位保持。布尔表达式条件，走外部 SCL。"
+        "usage": "Enclavamiento de habilitación, parada, fallo y rearme. Las condiciones son expresiones booleanas; use SCL externo."
       },
       {
         "source": "templates/plc/scl-examples/FB_TimerCounterDemo.scl",
         "name": "FB_TimerCounterDemo",
-        "usage": "TON 定时器 + 计数器。多实例 TON 静态变量，走外部 SCL。"
+        "usage": "Temporizador TON y contador. Variables estáticas TON multiinstancia; use SCL externo."
       },
       {
         "source": "templates/plc/scl-examples/FB_StepSequenceDemo.scl",
         "name": "FB_StepSequenceDemo",
-        "usage": "CASE 步序状态机。DSL 无法表达 CASE，必须走外部 SCL。"
+        "usage": "Máquina de estados secuencial CASE. El DSL no puede expresar CASE; use SCL externo."
       }
     ],
     "compileTool": "CompileAndDiagnosePlc"
@@ -136,12 +136,12 @@
     "programType": "WinCC Unified",
     "hmiSoftwarePathSource": "GetProjectTree",
     "bindingMode": "absolute-address",
-    "bindingPolicy": "All HMI external tags use absolute addresses against DB_HMI_Interface (MemoryLayout=Standard). Symbolic binding is only acceptable when TIA confirms green resolution; default and recommended path is the address column below.",
+    "bindingPolicy": "Todas las variables externas HMI usan direcciones absolutas de DB_HMI_Interface (MemoryLayout=Standard). La vinculación simbólica solo es aceptable cuando TIA confirma su resolución en verde; la opción predeterminada y recomendada es la columna de direcciones siguiente.",
     "connection": {
       "tool": "EnsureUnifiedHmiConnection",
       "connectionName": "HMI_Connection_1",
       "plcNameSource": "GetProjectTree",
-      "driverSelection": "Pick CommunicationDriver to match CPU family: S7-1200 / S7-1500 / S7-300/400. See docs/hmi-connection-driver-matrix.md."
+      "driverSelection": "Seleccione CommunicationDriver según la familia de CPU: S7-1200 / S7-1500 / S7-300/400. Consulte docs/hmi-connection-driver-matrix.md."
     },
     "tagTable": {
       "tool": "EnsureUnifiedHmiTagTable",
@@ -229,16 +229,16 @@
     "ConnectDeviceNodesToProfinetSubnet",
     "GetProjectTree",
     "ValidateAutomationContext",
-    "PlcBuildAndImport(dryRun=true for every PLC object)",
-    "PlcBuildAndImport(dryRun=false in importOrder)",
-    "BuildFlgNetCallXml for LAD call recipes",
+    "PlcBuildAndImport(dryRun=true) para cada objeto PLC",
+    "PlcBuildAndImport(dryRun=false) siguiendo importOrder",
+    "BuildFlgNetCallXml para recetas de llamadas LAD",
     "CompileAndDiagnosePlc",
     "GetHmiProgramInfo",
     "EnsureUnifiedHmiConnection",
     "EnsureUnifiedHmiTagTable",
-    "EnsureUnifiedHmiTag for every HMI tag",
-    "EnsureUnifiedHmiScreen for every screen",
-    "ApplyUnifiedHmiScreenDesignJson for every template",
+    "EnsureUnifiedHmiTag para cada variable HMI",
+    "EnsureUnifiedHmiScreen para cada pantalla",
+    "ApplyUnifiedHmiScreenDesignJson para cada plantilla",
     "BindUnifiedHmiTagDynamization",
     "EnsureUnifiedHmiButtonAction",
     "SaveProject",
@@ -246,16 +246,16 @@
   ],
   "acceptance": {
     "mustPass": [
-      "Bootstrap reports usable environment or a clear missing prerequisite.",
-      "GetProjectTree resolves PLC and Unified HMI software paths.",
-      "All required bundle files exist.",
-      "All PLC JSON templates parse and support dryRun.",
-      "PLC compile error count is 0 after imports.",
-      "All HMI designJson files parse.",
-      "All screens referenced by buttonActions and dynamizations exist.",
-      "Every button action references a button present on its screen.",
-      "Every dynamization references an item present on its screen.",
-      "SaveProject succeeds."
+      "Bootstrap informa de un entorno utilizable o identifica claramente el requisito que falta.",
+      "GetProjectTree resuelve las rutas de software PLC y Unified HMI.",
+      "Existen todos los archivos requeridos del paquete.",
+      "Todas las plantillas JSON de PLC se analizan correctamente y admiten dryRun.",
+      "La compilación del PLC no presenta errores después de las importaciones.",
+      "Todos los archivos designJson de HMI se analizan correctamente.",
+      "Existen todas las pantallas referenciadas por buttonActions y dynamizations.",
+      "Cada acción hace referencia a un botón presente en su pantalla.",
+      "Cada dinamización hace referencia a un elemento presente en su pantalla.",
+      "SaveProject finaliza correctamente."
     ]
   }
 }

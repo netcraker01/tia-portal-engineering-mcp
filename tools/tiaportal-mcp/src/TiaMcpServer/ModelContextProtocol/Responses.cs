@@ -110,8 +110,8 @@ namespace TiaMcpServer.ModelContextProtocol
     }
 
     /// <summary>
-    /// Single-call orientation result used by AI clients to discover environment,
-    /// connection state, what tool to call next, and known platform limitations.
+    /// Resultado de orientación en una sola llamada que usan los clientes de IA para descubrir el entorno,
+    /// el estado de la conexión, qué herramienta llamar a continuación y las limitaciones conocidas de la plataforma.
     /// </summary>
     public class ResponseBootstrap : ResponseMessage
     {
@@ -121,8 +121,8 @@ namespace TiaMcpServer.ModelContextProtocol
         public string? RecommendedNextTool { get; set; }
         public string? RecommendedReason { get; set; }
         /// <summary>
-        /// Compact operating rules returned on the very first call so even hosts that never load
-        /// SKILL.md still steer a less-capable model away from the common ordering/parameter mistakes.
+        /// Reglas de funcionamiento compactas devueltas en la primera llamada para que incluso los hosts que nunca cargan
+        /// SKILL.md alejen a un modelo menos capaz de los errores habituales de orden y de parámetros.
         /// </summary>
         public IEnumerable<string>? OperatingRules { get; set; }
         public IEnumerable<string>? KnownLimitations { get; set; }
@@ -312,10 +312,10 @@ namespace TiaMcpServer.ModelContextProtocol
         public bool? Ok { get; set; }
         public JsonObject? Data { get; set; }
 
-        // Optional well-known surfaces. Builders/validators may populate any subset
-        // of these in addition to Data so AI clients can rely on a stable contract
-        // for the most common use cases (errors, warnings, where the artifact landed).
-        // Always check these before parsing Data.
+        // Superficies opcionales bien conocidas. Los generadores y validadores pueden rellenar cualquier subconjunto
+        // de ellas además de Data, para que los clientes de IA puedan confiar en un contrato estable
+        // en los casos de uso más habituales (errores, advertencias y ubicación del artefacto generado).
+        // Compruébelas siempre antes de analizar Data.
         public string[]? Errors { get; set; }
         public string[]? Warnings { get; set; }
         public string? OutputPath { get; set; }
@@ -621,7 +621,7 @@ namespace TiaMcpServer.ModelContextProtocol
 
     public class ResponseOnlineState : ResponseMessage
     {
-        // OnlineState values: Offline, Connecting, Online, Incompatible, NotReachable, Protected, Disconnecting
+        // Valores de OnlineState: Offline, Connecting, Online, Incompatible, NotReachable, Protected, Disconnecting
         public string? State { get; set; }
         public bool? IsOnline { get; set; }
         public bool? IsReachable { get; set; }
@@ -647,9 +647,9 @@ namespace TiaMcpServer.ModelContextProtocol
     public class TechnologyObjectInfo
     {
         public string? Name { get; set; }
-        public string? OfSystemLibElement { get; set; }   // e.g. "TO_PositioningAxis"
-        public string? OfSystemLibVersion { get; set; }   // e.g. "V8.0"
-        public string? TypeHint { get; set; }              // fallback when OfSystemLibElement is absent
+        public string? OfSystemLibElement { get; set; }   // p. ej. "TO_PositioningAxis"
+        public string? OfSystemLibVersion { get; set; }   // p. ej. "V8.0"
+        public string? TypeHint { get; set; }              // alternativa cuando no hay OfSystemLibElement
     }
 
     public class ResponseTechnologyObjectList : ResponseMessage
@@ -661,9 +661,9 @@ namespace TiaMcpServer.ModelContextProtocol
     }
 
     /// <summary>
-    /// Response shape for offline XML / fragment builders (Build*Xml, Compose*Xml).
-    /// Adds a typed <see cref="Xml"/> surface so AI clients can read the generated
-    /// XML directly without parsing the legacy <see cref="ResponseJsonReport.Data"/>
+    /// Forma de respuesta para los generadores de XML o fragmentos sin conexión (Build*Xml, Compose*Xml).
+    /// Agrega una superficie tipada <see cref="Xml"/> para que los clientes de IA lean el XML generado
+    /// directamente, sin analizar el objeto heredado <see cref="ResponseJsonReport.Data"/>
     /// JsonObject.
     /// </summary>
     public class ResponseXmlBuild : ResponseJsonReport

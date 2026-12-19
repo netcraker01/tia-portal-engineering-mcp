@@ -8,18 +8,18 @@ using YamlDotNet.Serialization;
 namespace TiaMcpServer.Cli
 {
     /// <summary>
-    /// Loads a project spec from a .json (pass-through) or .yaml/.yml file and returns a JSON
-    /// string suitable for <c>McpServer.ScaffoldProject</c> / <c>McpServer.PatchProject</c>.
-    /// JSON is the canonical, zero-ambiguity form (AIs should emit it); YAML is a human convenience.
+    /// Carga una especificación de proyecto desde un archivo .json (se devuelve sin cambios) o .yaml/.yml y devuelve una cadena
+    /// JSON adecuada para <c>McpServer.ScaffoldProject</c> / <c>McpServer.PatchProject</c>.
+    /// JSON es la forma canónica y sin ambigüedades (las IA deben emitirla); YAML es una comodidad para las personas.
     /// </summary>
     public static class SpecLoader
     {
         public static string LoadAsJson(string path)
         {
             if (!File.Exists(path))
-                throw new FileNotFoundException($"spec file not found: {path}");
+                throw new FileNotFoundException($"no se encontró el archivo de especificación: {path}");
 
-            var text = File.ReadAllText(path); // ReadAllText strips a UTF-8 BOM if present
+            var text = File.ReadAllText(path); // ReadAllText elimina el BOM UTF-8 si existe
             text = ResolveBundleToken(text);
             var ext = Path.GetExtension(path).ToLowerInvariant();
 
@@ -29,26 +29,26 @@ namespace TiaMcpServer.Cli
             if (ext == ".yaml" || ext == ".yml")
                 return YamlToJson(text);
 
-            // Unknown extension: sniff. Leading { or [ means JSON, otherwise treat as YAML.
+            // Extensión desconocida: se infiere por el contenido. Si empieza por { o [ es JSON; en caso contrario se trata como YAML.
             var trimmed = text.TrimStart();
             if (trimmed.StartsWith("{") || trimmed.StartsWith("["))
                 return text;
             return YamlToJson(text);
         }
 
-        // The shipped spec templates reference bundled .scl/.s7dcl files via a "__BUNDLE__" token
-        // so they work without the user hand-editing absolute paths. Resolve it to the package
-        // root (found by walking up from the exe to a dir that has both templates/ and tools/).
-        // Forward slashes are used so the result stays valid inside JSON string values (no \-escaping
-        // needed) and Windows file APIs accept them. If the root can't be found, the token is left
-        // as-is and the user must substitute it manually.
+        // Las plantillas de especificación incluidas hacen referencia a archivos .scl/.s7dcl empaquetados mediante el token "__BUNDLE__",
+        // de modo que funcionan sin editar rutas absolutas a mano. Se resuelve a la raíz del
+        // paquete (se localiza subiendo desde el exe hasta un directorio que contenga templates/ y tools/).
+        // Se usan barras normales para que el resultado siga siendo válido dentro de valores de cadena JSON (sin escapes con \)
+        // y para que las API de archivos de Windows las acepten. Si no se encuentra la raíz, el token se deja
+        // sin cambios y el usuario debe sustituirlo manualmente.
         private static string ResolveBundleToken(string text)
         {
             if (!text.Contains("__BUNDLE__")) return text;
             var root = FindBundleRoot();
             if (root == null) return text;
             return text.Replace("__BUNDLE__\\\\", root + "/")  // JSON "__BUNDLE__\\templates" -> root + "/templates"
-                       .Replace("__BUNDLE__/", root + "/")      // YAML / forward-slash form
+                       .Replace("__BUNDLE__/", root + "/")      // forma YAML / con barras normales
                        .Replace("__BUNDLE__", root);
         }
 
@@ -68,9 +68,9 @@ namespace TiaMcpServer.Cli
             return ToNode(graph)?.ToJsonString() ?? "{}";
         }
 
-        // YamlDotNet maps mappings to Dictionary<object,object>, sequences to List<object>,
-        // and all scalars to string. We rebuild a JsonNode and infer scalar types so that
-        // the JSON we hand to ScaffoldProject re-parses numbers/bools correctly.
+        // YamlDotNet convierte los mapeos en Dictionary<object,object>, las secuencias en List<object>
+        // y todos los escalares en cadenas. Se reconstruye un JsonNode y se infieren los tipos escalares para que
+        // el JSON entregado a ScaffoldProject vuelva a interpretar correctamente números y booleanos.
         private static JsonNode? ToNode(object? o)
         {
             switch (o)

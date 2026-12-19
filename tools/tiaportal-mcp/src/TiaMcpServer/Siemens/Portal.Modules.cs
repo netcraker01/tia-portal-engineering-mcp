@@ -7,39 +7,45 @@ using System.Linq;
 namespace TiaMcpServer.Siemens
 {
     /// <summary>
-    /// Partial: 往已存在的设备（CPU / 机架）上**插入子模块** —— 信号板 SB、信号模块 SM、通信模块 CM。
+    /// Partial: **inserta submódulos** en un dispositivo ya existente (CPU / bastidor):
+    /// Signal Board SB, módulo de señales SM y módulo de comunicación CM.
     ///
-    /// 为什么单独一份：整机添加走 Devices.CreateWithItem，插子模块走的是完全不同的一套
-    /// （HardwareObject.PlugNew），失败模式也不一样 —— 整机失败是「订货号不存在」，
-    /// 插子模块失败还多出「槽位被占」和「这台 CPU 不接受这块板」两种，必须分开报。
+    /// Por qué está en un archivo aparte: añadir un equipo completo usa Devices.CreateWithItem,
+    /// mientras que insertar un submódulo usa un mecanismo totalmente distinto
+    /// (HardwareObject.PlugNew) y sus fallos también son distintos. Al añadir un equipo el fallo es
+    /// «el número de pedido no existe»; al insertar un submódulo aparecen además «ranura ocupada» y
+    /// «esta CPU no admite esta placa», que deben notificarse por separado.
     ///
-    /// API 形态是上游**反射实测**出来的（V21，Siemens.Engineering.Base.dll），本仓 V20 实测同样具备：
-    ///   DeviceItem : HardwareObject                      → 子模块直接插在 DeviceItem（CPU）上
+    /// La forma de la API se obtuvo **por reflexión** en el repositorio original (V21, Siemens.Engineering.Base.dll)
+    /// y se comprobó que este repositorio V20 la ofrece igualmente:
+    ///   DeviceItem : HardwareObject                      → el submódulo se inserta directamente en el DeviceItem (CPU)
     ///   HardwareObject.PlugNew(string typeIdentifier, string name, int positionNumber) → DeviceItem
-    ///   HardwareObject.CanPlugNew(string, string, int)   → bool，**插之前可以预检**（dryRun 靠它）
-    ///   HardwareObject.GetPlugLocations()                → IList&lt;PlugLocation&gt;，元素只有
-    ///                                                      Label(string) + PositionNumber(int)，都只读
-    ///   DeviceItem.PositionNumber / IsPlugged / IsBuiltIn → 只读，用来读回验证
-    /// 注意 DeviceItemComposition 上**没有**任何 Create/PlugNew 方法，所以插模块只能走宿主 HardwareObject。
+    ///   HardwareObject.CanPlugNew(string, string, int)   → bool, **permite comprobar antes de insertar** (dryRun se apoya en ello)
+    ///   HardwareObject.GetPlugLocations()                → IList&lt;PlugLocation&gt;, cuyos elementos solo tienen
+    ///                                                      Label(string) + PositionNumber(int), ambos de solo lectura
+    ///   DeviceItem.PositionNumber / IsPlugged / IsBuiltIn → solo lectura, sirven para verificar releyendo
+    /// Atención: DeviceItemComposition **no tiene** ningún método Create/PlugNew, por lo que los módulos
+    /// solo pueden insertarse a través del HardwareObject anfitrión.
     ///
-    /// **槽位号不写死**：S7-1200 信号板的槽位号由 GetPlugLocations() 在运行时报出来，
-    /// 引擎不猜也不硬编码任何 CPU 的槽位表。
+    /// **El número de ranura no se fija en el código**: en las Signal Board de S7-1200 lo comunica
+    /// GetPlugLocations() en tiempo de ejecución; el motor no adivina ni codifica tablas de ranuras de ninguna CPU.
     ///
-    /// ⚠ 本仓适配：所有对外方法整体跑在 _sta.Run 里（RCW 不外泄）。上游那份没包，
-    /// 本仓会直接报 "Cross-thread operation is not valid in Openness within STA"（已在地址族上实测到）。
+    /// ⚠ Adaptación de este repositorio: todos los métodos públicos se ejecutan íntegros dentro de _sta.Run
+    /// (los RCW no escapan). La versión original no lo hacía y aquí se produciría directamente el error
+    /// "Cross-thread operation is not valid in Openness within STA" (comprobado en la familia de direcciones).
     /// </summary>
     public partial class Portal
     {
         #region plug submodule
 
-        /// <summary>一个可插槽位（空位）。Label 是 TIA 给的槽位描述，PositionNumber 是 PlugNew 要的那个数。</summary>
+        /// <summary>Una ranura disponible (libre). Label es la descripción de la ranura que da TIA y PositionNumber es el número que necesita PlugNew.</summary>
         public sealed class PlugLocationInfo
         {
             public int PositionNumber { get; set; }
             public string Label { get; set; } = "";
         }
 
-        /// <summary>一个已经插着东西的槽位。用来把「槽位被占」和「槽位不存在」分开。</summary>
+        /// <summary>Una ranura que ya tiene algo insertado. Sirve para distinguir «ranura ocupada» de «ranura inexistente».</summary>
         public sealed class PluggedItemInfo
         {
             public string Name { get; set; } = "";
@@ -49,53 +55,54 @@ namespace TiaMcpServer.Siemens
             public string TypeIdentifier { get; set; } = "";
         }
 
-        /// <summary>插入子模块的结果。失败时 Reason 给出**可判定的失败类别**，不是一句「插入失败」。</summary>
+        /// <summary>Resultado de insertar un submódulo. En caso de fallo, Reason indica una **categoría de fallo determinable**, no un simple «error al insertar».</summary>
         public sealed class PlugResult
         {
-            /// <summary>整体成功（dryRun 时表示「预检通过、可以插」）。</summary>
+            /// <summary>Éxito global (con dryRun significa «la comprobación previa es correcta y se puede insertar»).</summary>
             public bool Ok { get; set; }
 
             /// <summary>
-            /// 失败类别，取值：NotConnected / DeviceItemNotFound / InvalidParams /
+            /// Categoría del fallo, con los valores: NotConnected / DeviceItemNotFound / InvalidParams /
             /// SlotOccupied / SlotNotAvailable / OrderNumberNotFound / NotSupportedByDevice /
-            /// PlugFailed / VerifyFailed。成功时为 null。
+            /// PlugFailed / VerifyFailed. Es null si la operación tiene éxito.
             /// </summary>
             public string? Reason { get; set; }
 
             public string Message { get; set; } = "";
 
-            /// <summary>最终被接受的 TypeIdentifier（试出来的那个变体），失败时可能为 null。</summary>
+            /// <summary>TypeIdentifier finalmente aceptado (la variante que funcionó al probar); puede ser null si hay fallo.</summary>
             public string? TypeIdentifier { get; set; }
 
-            /// <summary>最终落位的槽位号。positionNumber 传 -1 时这里是自动选中的那个。</summary>
+            /// <summary>Número de ranura en la que quedó el módulo. Si positionNumber es -1, aquí figura la elegida automáticamente.</summary>
             public int? PositionNumber { get; set; }
 
-            /// <summary>插入后**读回**的模块信息。dryRun 或失败时为 null。</summary>
+            /// <summary>Información del módulo **releída** tras la inserción. Es null con dryRun o ante un fallo.</summary>
             public PluggedItemInfo? Plugged { get; set; }
 
-            /// <summary>插入后读回的 I/O 地址（读到什么就报什么，不换算）。</summary>
+            /// <summary>Direcciones de E/S releídas tras la inserción (se notifica lo leído, sin convertir).</summary>
             public IReadOnlyList<IoAddressInfo>? Addresses { get; set; }
 
-            /// <summary>预检时该宿主上的空闲槽位，帮调用方直接改参数重试。</summary>
+            /// <summary>Ranuras libres del anfitrión durante la comprobación previa, para que quien llama pueda cambiar los parámetros y reintentar.</summary>
             public IReadOnlyList<PlugLocationInfo>? FreeSlots { get; set; }
 
-            /// <summary>已被占用的槽位。</summary>
+            /// <summary>Ranuras ya ocupadas.</summary>
             public IReadOnlyList<PluggedItemInfo>? OccupiedSlots { get; set; }
 
-            /// <summary>实际试过的 TypeIdentifier 变体和结论，失败时排障全靠它。</summary>
+            /// <summary>Variantes de TypeIdentifier probadas realmente y su resultado; es la clave para diagnosticar un fallo.</summary>
             public List<string> Attempts { get; } = new List<string>();
         }
 
         /// <summary>
-        /// 读一个宿主（CPU / 机架）上的槽位情况：哪些空着、哪些被占。
-        /// 返回 null 表示「没连项目 / 设备项没找到」——和「这台设备一个空槽都没有」（空列表）是两回事。
+        /// Lee el estado de las ranuras de un anfitrión (CPU / bastidor): cuáles están libres y cuáles ocupadas.
+        /// Devolver null significa «no hay proyecto conectado / no se encontró el elemento de dispositivo»,
+        /// que es distinto de «este dispositivo no tiene ninguna ranura libre» (lista vacía).
         /// </summary>
         public (IReadOnlyList<PlugLocationInfo> free, IReadOnlyList<PluggedItemInfo> occupied)? GetDevicePlugLocations(
             string deviceItemPath)
         {
             return _sta.Run<(IReadOnlyList<PlugLocationInfo> free, IReadOnlyList<PluggedItemInfo> occupied)?>(() =>
             {
-                _logger?.LogInformation($"Getting plug locations of: {deviceItemPath}");
+                _logger?.LogInformation($"Obteniendo las ubicaciones de inserción de: {deviceItemPath}");
 
                 if (IsProjectNull())
                 {
@@ -139,8 +146,8 @@ namespace TiaMcpServer.Siemens
             }
             catch (Exception ex)
             {
-                // 有的宿主对象（接口、通道之类）根本不支持插拔，这里会抛。空列表就是答案，不该整体失败。
-                _logger?.LogWarning(ex, "GetPlugLocations failed; treating as no free slots");
+                // Algunos objetos anfitriones (interfaces, canales, etc.) no admiten inserción y aquí lanzan excepción. La respuesta es la lista vacía; no debe fallar toda la operación.
+                _logger?.LogWarning(ex, "GetPlugLocations falló; se considera que no hay ranuras libres");
             }
 
             return list.OrderBy(x => x.PositionNumber).ToList();
@@ -172,7 +179,7 @@ namespace TiaMcpServer.Siemens
         {
             var info = new PluggedItemInfo { Name = item.Name ?? "" };
 
-            // 这些属性个别对象会抛（未插的代理/特殊类型），逐个兜底，别让一个属性毁掉整条描述。
+            // Algunos objetos lanzan excepción al leer estas propiedades (proxies no insertados o tipos especiales); se protege cada una por separado para que una sola propiedad no arruine toda la descripción.
             try { info.PositionNumber = item.PositionNumber; } catch { info.PositionNumber = -1; }
             try { info.IsPlugged = item.IsPlugged; } catch { info.IsPlugged = false; }
             try { info.IsBuiltIn = item.IsBuiltIn; } catch { info.IsBuiltIn = false; }
@@ -182,14 +189,14 @@ namespace TiaMcpServer.Siemens
         }
 
         /// <summary>
-        /// 往一个宿主设备项上插子模块（信号板 / 信号模块 / 通信模块）。
+        /// Inserta un submódulo (Signal Board / módulo de señales / módulo de comunicación) en un elemento de dispositivo anfitrión.
         /// </summary>
-        /// <param name="deviceItemPath">宿主设备项路径。信号板插在 **CPU 本体**上，所以传 CPU 的路径。</param>
-        /// <param name="orderNumber">订货号，例如 6ES7221-3BD30-0XB0，带不带空格都行。也可直接传完整 TypeIdentifier。</param>
-        /// <param name="version">固件/模块版本，例如 V1.1。留空则让 TIA 自己挑。</param>
-        /// <param name="positionNumber">槽位号。传 -1 表示由引擎从空闲槽位里自动挑一个能插的。</param>
-        /// <param name="name">新模块名。留空则自动生成且避开同名兄弟。</param>
-        /// <param name="dryRun">true 时只用 CanPlugNew 预检，绝不写工程。</param>
+        /// <param name="deviceItemPath">Ruta del elemento de dispositivo anfitrión. La Signal Board se inserta en el **cuerpo de la CPU**, por lo que debe indicarse la ruta de la CPU.</param>
+        /// <param name="orderNumber">Número de pedido, por ejemplo 6ES7221-3BD30-0XB0, con o sin espacios. También puede pasarse directamente el TypeIdentifier completo.</param>
+        /// <param name="version">Versión de firmware/módulo, por ejemplo V1.1. Si se deja vacía, TIA elige la suya.</param>
+        /// <param name="positionNumber">Número de ranura. Con -1 el motor elige automáticamente, entre las ranuras libres, una en la que se pueda insertar.</param>
+        /// <param name="name">Nombre del nuevo módulo. Si se deja vacío, se genera automáticamente evitando nombres de hermanos ya existentes.</param>
+        /// <param name="dryRun">Con true solo se comprueba con CanPlugNew y nunca se escribe en el proyecto.</param>
         public PlugResult PlugSubmodule(
             string deviceItemPath, string orderNumber, string version, int positionNumber, string? name, bool dryRun)
         {
@@ -204,15 +211,15 @@ namespace TiaMcpServer.Siemens
             if (string.IsNullOrWhiteSpace(orderNumber))
             {
                 result.Reason = "InvalidParams";
-                result.Message = "orderNumber 是空的。传信号板/模块的订货号，例如 6ES7221-3BD30-0XB0。";
+                result.Message = "orderNumber está vacío. Indique el número de pedido de la Signal Board/módulo, por ejemplo 6ES7221-3BD30-0XB0.";
                 return result;
             }
 
             if (IsProjectNull())
             {
                 result.Reason = "NotConnected";
-                result.Message = "没有连接到 TIA Portal 项目。先调用 Connect，"
-                               + "再用 AttachToOpenProject 接管已经打开的工程（或 OpenProject 打开本地工程）。";
+                result.Message = "No hay conexión con ningún proyecto de TIA Portal. Llame primero a Connect "
+                               + "y después use AttachToOpenProject para tomar el proyecto ya abierto (o OpenProject para abrir un proyecto local).";
                 return result;
             }
 
@@ -220,8 +227,8 @@ namespace TiaMcpServer.Siemens
             if (host == null)
             {
                 result.Reason = "DeviceItemNotFound";
-                result.Message = $"设备项 '{deviceItemPath}' 没找到。信号板要插在 **CPU 本体** 上，"
-                               + "路径形如 'PLC_1' 或 'PLC_1/PLC_1'；用 GetDeviceItemTree 确认每一段。";
+                result.Message = $"No se encontró el elemento de dispositivo '{deviceItemPath}'. La Signal Board debe insertarse en el **cuerpo de la CPU**; "
+                               + "la ruta tiene la forma 'PLC_1' o 'PLC_1/PLC_1'. Use GetDeviceItemTree para confirmar cada tramo.";
                 return result;
             }
 
@@ -230,7 +237,7 @@ namespace TiaMcpServer.Siemens
             result.FreeSlots = free;
             result.OccupiedSlots = occupied;
 
-            // ---- 槽位先判定，这样「槽位被占」不会被后面的 CanPlugNew 混成「不支持这块板」 ----
+            // ---- La ranura se evalúa primero para que «ranura ocupada» no se confunda después, vía CanPlugNew, con «placa no admitida» ----
             List<int> slotCandidates;
             if (positionNumber >= 0)
             {
@@ -238,19 +245,19 @@ namespace TiaMcpServer.Siemens
                 if (taken != null)
                 {
                     result.Reason = "SlotOccupied";
-                    result.Message = $"槽位 {positionNumber} 已经被 '{taken.Name}' 占用"
-                                   + (taken.IsBuiltIn ? "（该模块是 CPU 集成的，拔不掉）" : "")
-                                   + $"。空闲槽位：{FormatSlots(free)}。";
+                    result.Message = $"La ranura {positionNumber} ya está ocupada por '{taken.Name}'"
+                                   + (taken.IsBuiltIn ? " (ese módulo está integrado en la CPU y no se puede retirar)" : "")
+                                   + $". Ranuras libres: {FormatSlots(free)}.";
                     return result;
                 }
 
                 if (free.Count > 0 && free.All(x => x.PositionNumber != positionNumber))
                 {
                     result.Reason = "SlotNotAvailable";
-                    result.Message = $"槽位 {positionNumber} 不是 '{deviceItemPath}' 的可插槽位。"
-                                   + $"这台设备当前报告的空闲槽位是：{FormatSlots(free)}。"
-                                   + "槽位号由 TIA 运行时报出，引擎不做任何硬编码 —— "
-                                   + "先用 GetDevicePlugLocations 看清楚再插。";
+                    result.Message = $"La ranura {positionNumber} no es una ranura de inserción válida de '{deviceItemPath}'. "
+                                   + $"Las ranuras libres que notifica actualmente este dispositivo son: {FormatSlots(free)}. "
+                                   + "El número de ranura lo comunica TIA en tiempo de ejecución y el motor no codifica ningún valor; "
+                                   + "consulte primero GetDevicePlugLocations y después inserte.";
                     return result;
                 }
 
@@ -261,8 +268,8 @@ namespace TiaMcpServer.Siemens
                 if (free.Count == 0)
                 {
                     result.Reason = "SlotNotAvailable";
-                    result.Message = $"'{deviceItemPath}' 上没有任何空闲槽位可用（TIA 报告的空位为 0）。"
-                                   + "确认路径指向的是 CPU 本体而不是机架/接口，或者先腾出一个槽位。";
+                    result.Message = $"'{deviceItemPath}' no tiene ninguna ranura libre disponible (TIA notifica 0 ranuras libres). "
+                                   + "Confirme que la ruta apunta al cuerpo de la CPU y no a un bastidor/interfaz, o libere antes una ranura.";
                     return result;
                 }
 
@@ -273,13 +280,13 @@ namespace TiaMcpServer.Siemens
             if (typeIdentifiers.Count == 0)
             {
                 result.Reason = "InvalidParams";
-                result.Message = $"从 orderNumber='{orderNumber}' version='{version}' 拼不出可用的 TypeIdentifier。";
+                result.Message = $"No se puede construir ningún TypeIdentifier válido a partir de orderNumber='{orderNumber}' version='{version}'.";
                 return result;
             }
 
             var itemName = ResolveNewItemName(host, name, slotCandidates[0]);
 
-            // ---- CanPlugNew 预检：这是 dryRun 的依据，也是「不支持」判定的依据 ----
+            // ---- Comprobación previa con CanPlugNew: es la base de dryRun y también del veredicto «no admitido» ----
             string? acceptedType = null;
             int acceptedSlot = -1;
 
@@ -294,13 +301,13 @@ namespace TiaMcpServer.Siemens
                     }
                     catch (Exception ex)
                     {
-                        // 一抛异常代理就可能死掉，必须重新取宿主句柄再继续试，否则后面全是 disposed 假象。
-                        result.Attempts.Add($"slot={slot} {typeId} -> 预检异常: {ex.Message}");
+                        // Tras una excepción el proxy puede quedar inutilizable; hay que volver a obtener el manejador del anfitrión antes de seguir probando, o todo lo posterior serían falsos errores de objeto liberado (disposed).
+                        result.Attempts.Add($"ranura={slot} {typeId} -> excepción en la comprobación previa: {ex.Message}");
                         var again = GetDeviceItem(deviceItemPath);
                         if (again == null)
                         {
                             result.Reason = "PlugFailed";
-                            result.Message = $"预检时代理对象失效且无法重新定位 '{deviceItemPath}'：{ex.Message}";
+                            result.Message = $"Durante la comprobación previa el objeto proxy dejó de ser válido y no se pudo volver a localizar '{deviceItemPath}': {ex.Message}";
                             return result;
                         }
 
@@ -308,7 +315,7 @@ namespace TiaMcpServer.Siemens
                         continue;
                     }
 
-                    result.Attempts.Add($"slot={slot} {typeId} -> CanPlugNew={can}");
+                    result.Attempts.Add($"ranura={slot} {typeId} -> CanPlugNew={can}");
                     if (can)
                     {
                         acceptedType = typeId;
@@ -325,30 +332,30 @@ namespace TiaMcpServer.Siemens
 
             if (acceptedType == null)
             {
-                // 「订货号根本不存在」和「这台 CPU 不接受这块板」是两种病，靠硬件目录分开。
+                // «El número de pedido no existe» y «esta CPU no admite esta placa» son dos problemas distintos, que se separan mediante el catálogo de hardware.
                 var (known, catalogNote) = ProbeCatalogForOrderNumber(orderNumber);
                 if (known == false)
                 {
                     result.Reason = "OrderNumberNotFound";
-                    result.Message = $"订货号 '{orderNumber}' 在 TIA 硬件目录里查不到{catalogNote}。"
-                                   + "先用 SearchHardwareCatalog 搜一下确认订货号和版本，"
-                                   + "GSD/HSP 没装的模块也会是这个结果。";
+                    result.Message = $"El número de pedido '{orderNumber}' no se encuentra en el catálogo de hardware de TIA{catalogNote}. "
+                                   + "Busque con SearchHardwareCatalog para confirmar el número de pedido y la versión; "
+                                   + "los módulos cuyo GSD/HSP no está instalado también producen este resultado.";
                 }
                 else if (known == null)
                 {
-                    // 目录查不了就别冒充结论：只能说「这台设备不接受」，不能说「订货号不存在」。
+                    // Si el catálogo no se puede consultar, no hay que simular una conclusión: solo se puede decir «este dispositivo no la admite», no «el número de pedido no existe».
                     result.Reason = "NotSupportedByDevice";
-                    result.Message = $"'{deviceItemPath}' 的槽位 {FormatSlots(free)} 都不接受 '{orderNumber}'"
-                                   + $"{catalogNote}，所以无法进一步区分是订货号写错还是该 CPU 不支持这块板。"
-                                   + "试过的变体见 attempts。";
+                    result.Message = $"Las ranuras {FormatSlots(free)} de '{deviceItemPath}' no aceptan '{orderNumber}'"
+                                   + $"{catalogNote}, por lo que no se puede distinguir si el número de pedido es erróneo o si la CPU no admite esta placa. "
+                                   + "Las variantes probadas figuran en attempts.";
                 }
                 else
                 {
                     result.Reason = "NotSupportedByDevice";
-                    result.Message = $"硬件目录里能查到 '{orderNumber}'{catalogNote}，"
-                                   + $"但 '{deviceItemPath}' 的槽位 {FormatSlots(free)} 都不接受它 —— "
-                                   + "常见原因：这块板不适配该 CPU 型号/固件版本，或 version 传错了"
-                                   + $"（本次试过的版本变体见 attempts）。";
+                    result.Message = $"'{orderNumber}' sí figura en el catálogo de hardware{catalogNote}, "
+                                   + $"pero las ranuras {FormatSlots(free)} de '{deviceItemPath}' no la aceptan. "
+                                   + "Causas habituales: la placa no es compatible con ese modelo/versión de firmware de la CPU, o version es incorrecta "
+                                   + "(las variantes de versión probadas figuran en attempts).";
                 }
 
                 result.TypeIdentifier = null;
@@ -361,10 +368,10 @@ namespace TiaMcpServer.Siemens
             if (dryRun)
             {
                 result.Ok = true;
-                result.Message = $"[dryRun] 预检通过：可以把 '{acceptedType}' 以名字 '{itemName}' 插到 "
-                               + $"'{deviceItemPath}' 的槽位 {acceptedSlot}。用 dryRun=false 实际写入。"
-                               + "插完如果要改起始地址（例如让输入从 %I2.0 开始），"
-                               + "用已有的 SetDeviceItemIoAddress，不要在这里传地址。";
+                result.Message = $"[dryRun] Comprobación previa superada: se puede insertar '{acceptedType}' con el nombre '{itemName}' en "
+                               + $"la ranura {acceptedSlot} de '{deviceItemPath}'. Use dryRun=false para escribir realmente. "
+                               + "Si tras insertar quiere cambiar la dirección inicial (por ejemplo, que las entradas empiecen en %I2.0), "
+                               + "use el ya existente SetDeviceItemIoAddress; no pase la dirección aquí.";
                 return result;
             }
 
@@ -376,36 +383,37 @@ namespace TiaMcpServer.Siemens
             catch (Exception ex)
             {
                 result.Reason = "PlugFailed";
-                result.Message = $"CanPlugNew 说可以，但 PlugNew 实际执行失败：{ex.Message}"
-                               + "（工程可能被占用/只读，或该槽位在写入瞬间被别的操作占了）。";
+                result.Message = $"CanPlugNew indicó que se podía, pero PlugNew falló al ejecutarse: {ex.Message} "
+                               + "(el proyecto puede estar en uso o ser de solo lectura, o la ranura pudo ser ocupada por otra operación justo al escribir).";
                 return result;
             }
 
             if (created == null)
             {
                 result.Reason = "PlugFailed";
-                result.Message = "PlugNew 没有抛异常但返回了 null，模块没有被创建。";
+                result.Message = "PlugNew no lanzó ninguna excepción pero devolvió null; el módulo no se ha creado.";
                 return result;
             }
 
-            // ---- 读回验证：调用没报错 ≠ 模块真的在那个槽位上 ----
+            // ---- Verificación por relectura: que la llamada no dé error ≠ que el módulo esté realmente en esa ranura ----
             var verifyHost = GetDeviceItem(deviceItemPath);
             if (verifyHost == null)
             {
                 result.Reason = "VerifyFailed";
-                result.Message = $"插入后重新定位 '{deviceItemPath}' 失败，无法确认结果，请在 TIA 界面里核对。";
+                result.Message = $"No se pudo volver a localizar '{deviceItemPath}' tras la inserción, por lo que no se puede confirmar el resultado; compruébelo en la interfaz de TIA.";
                 return result;
             }
 
             var occupiedAfter = ReadOccupiedSlots(verifyHost);
             var after = occupiedAfter.FirstOrDefault(x => x.PositionNumber == acceptedSlot);
 
-            // 兜底：**按路径重新定位**。真机实测（S7-1200 + SB 1221，2026-09-22）：PlugNew 之后
-            // 立刻读，走的这两条路结果不一样 ——
-            //   · 遍历 host.DeviceItems（组合集合）：**看不到**刚插进去的模块（没刷新）
-            //   · 按路径 '宿主/模块名' 查：**查得到**（GetDeviceItemIoAddresses 走的就是它）
-            // 只信组合集合的话，一次成功的插入会被判成 VerifyFailed —— 保守但不准，
-            // 且会诱导调用方重复插入。所以这里用被证实可靠的那条路复核。
+            // Respaldo: **volver a localizar por ruta**. Comprobado en un equipo real (S7-1200 + SB 1221, 2026-09-22):
+            // si se lee justo después de PlugNew, las dos vías dan resultados distintos:
+            //   · recorrer host.DeviceItems (colección compuesta): **no ve** el módulo recién insertado (no se ha refrescado)
+            //   · buscar por la ruta 'anfitrión/nombre del módulo': **sí lo encuentra** (GetDeviceItemIoAddresses usa esta vía)
+            // Si solo se confiara en la colección compuesta, una inserción correcta se juzgaría VerifyFailed:
+            // es conservador pero impreciso, y llevaría a quien llama a insertar de nuevo.
+            // Por eso aquí se contrasta con la vía que se ha demostrado fiable.
             if (after == null && !string.IsNullOrWhiteSpace(itemName))
             {
                 var byPath = GetDeviceItem(deviceItemPath.TrimEnd('/') + "/" + itemName);
@@ -419,8 +427,8 @@ namespace TiaMcpServer.Siemens
             if (after == null)
             {
                 result.Reason = "VerifyFailed";
-                result.Message = $"读回验证失败：槽位 {acceptedSlot} 上没有读到任何模块。"
-                               + "PlugNew 已返回对象但组态里没落位，请在 TIA 界面里核对。";
+                result.Message = $"Fallo en la verificación por relectura: no se leyó ningún módulo en la ranura {acceptedSlot}. "
+                               + "PlugNew devolvió un objeto pero no quedó ubicado en la configuración; compruébelo en la interfaz de TIA.";
                 return result;
             }
 
@@ -428,18 +436,18 @@ namespace TiaMcpServer.Siemens
             {
                 result.Plugged = after;
                 result.Reason = "VerifyFailed";
-                result.Message = $"读回验证失败：槽位 {acceptedSlot} 上的 '{after.Name}' 的 IsPlugged=false。";
+                result.Message = $"Fallo en la verificación por relectura: '{after.Name}' en la ranura {acceptedSlot} tiene IsPlugged=false.";
                 return result;
             }
 
             result.Plugged = after;
 
-            // 地址一并读回：直接把现值摆出来，省一次往返。
+            // Las direcciones también se releen: se muestran directamente los valores actuales para ahorrar un viaje de ida y vuelta.
             var verifyItem = verifyHost.DeviceItems?.FirstOrDefault(d =>
             {
                 try { return d.PositionNumber == acceptedSlot; } catch { return false; }
             });
-            // 同一个"组合集合没刷新"的问题：里面找不到就按路径取（上面已证实按路径可靠）。
+            // Mismo problema de «la colección compuesta no se ha refrescado»: si no se encuentra ahí, se obtiene por ruta (arriba se comprobó que la ruta es fiable).
             if (verifyItem == null && !string.IsNullOrWhiteSpace(itemName))
             {
                 verifyItem = GetDeviceItem(deviceItemPath.TrimEnd('/') + "/" + itemName);
@@ -451,13 +459,13 @@ namespace TiaMcpServer.Siemens
 
             result.Ok = true;
             var addrText = result.Addresses == null || result.Addresses.Count == 0
-                ? "该模块当前没有 I/O 地址"
-                : "当前地址 " + string.Join(" / ", result.Addresses.Select(a => a.ToString()));
+                ? "este módulo no tiene actualmente direcciones de E/S"
+                : "direcciones actuales " + string.Join(" / ", result.Addresses.Select(a => a.ToString()));
 
-            result.Message = $"已把 '{acceptedType}' 插到 '{deviceItemPath}' 的槽位 {acceptedSlot}，"
-                           + $"模块名 '{after.Name}'，读回确认 IsPlugged=true；{addrText}。"
-                           + "要把起始地址改成别的值（例如输入从 %I2.0 开始 → startAddress=2），"
-                           + "用 SetDeviceItemIoAddress，本工具不负责地址。改完 CompileSoftware + SaveProject。";
+            result.Message = $"Se insertó '{acceptedType}' en la ranura {acceptedSlot} de '{deviceItemPath}', "
+                           + $"con el nombre de módulo '{after.Name}'; la relectura confirma IsPlugged=true; {addrText}. "
+                           + "Para cambiar la dirección inicial a otro valor (por ejemplo, entradas desde %I2.0 → startAddress=2), "
+                           + "use SetDeviceItemIoAddress; esta herramienta no gestiona direcciones. Después ejecute CompileSoftware + SaveProject.";
             return result;
             });
         }
@@ -465,21 +473,22 @@ namespace TiaMcpServer.Siemens
         private static string FormatSlots(IReadOnlyList<PlugLocationInfo> free)
         {
             return free.Count == 0
-                ? "（一个都没有）"
+                ? "(ninguna)"
                 : string.Join(", ", free.Select(x => string.IsNullOrWhiteSpace(x.Label)
                     ? x.PositionNumber.ToString()
                     : $"{x.PositionNumber}({x.Label})"));
         }
 
         /// <summary>
-        /// 拼 TypeIdentifier 变体。订货号空格写法（6ES7221... / 6ES7 221...）TIA 只认其中一种，
-        /// 而用户两种都会写，所以复用整机添加那套归一化逻辑挨个试。
+        /// Construye las variantes de TypeIdentifier. De las grafías del número de pedido con espacios
+        /// (6ES7221... / 6ES7 221...) TIA solo reconoce una, y los usuarios escriben ambas, así que se reutiliza
+        /// la lógica de normalización de la adición de equipos completos y se prueban una a una.
         /// </summary>
         private static List<string> BuildPlugTypeIdentifiers(string orderNumber, string version)
         {
             var raw = (orderNumber ?? "").Trim();
 
-            // 用户直接给了完整 TypeIdentifier 就别再拼了，原样用。
+            // Si el usuario ya ha dado el TypeIdentifier completo, no se construye nada más y se usa tal cual.
             if (raw.StartsWith("OrderNumber:", StringComparison.OrdinalIgnoreCase))
             {
                 return new List<string> { raw };
@@ -519,14 +528,14 @@ namespace TiaMcpServer.Siemens
                     result.Add($"OrderNumber:{o}/{ver}");
                 }
 
-                // 不带版本的形态放最后：让 TIA 自己挑默认版本，是版本写错时的最后一根救命稻草。
+                // La forma sin versión va al final: deja que TIA elija la versión predeterminada y es el último recurso cuando la versión está mal escrita.
                 result.Add($"OrderNumber:{o}");
             }
 
             return result.Distinct(StringComparer.OrdinalIgnoreCase).ToList();
         }
 
-        /// <summary>新模块名：用户没给就自动生成，并且避开同名兄弟（重名 PlugNew 会直接失败）。</summary>
+        /// <summary>Nombre del nuevo módulo: si el usuario no lo da, se genera automáticamente evitando nombres de hermanos ya existentes (un nombre duplicado hace fallar PlugNew directamente).</summary>
         private static string ResolveNewItemName(DeviceItem host, string? requested, int slot)
         {
             var siblings = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -542,7 +551,7 @@ namespace TiaMcpServer.Siemens
             }
             catch
             {
-                // 读不到兄弟就不做去重，交给 TIA 自己报重名。
+                // Si no se pueden leer los hermanos, no se evitan duplicados y se deja que TIA notifique el nombre repetido.
             }
 
             var baseName = string.IsNullOrWhiteSpace(requested) ? $"Module_{slot}" : requested!.Trim();
@@ -564,9 +573,10 @@ namespace TiaMcpServer.Siemens
         }
 
         /// <summary>
-        /// 问硬件目录认不认这个订货号。
-        /// 返回 (null, 说明) 表示**查不了**（没连 Portal / 目录不可用）—— 这和「查了但没有」必须分开，
-        /// 否则会把「目录用不了」误报成「订货号不存在」。
+        /// Pregunta al catálogo de hardware si reconoce este número de pedido.
+        /// Devolver (null, nota) significa que **no se pudo consultar** (no hay conexión con Portal / catálogo no disponible);
+        /// esto debe distinguirse de «se consultó y no existe», o se notificaría «el catálogo no se puede usar»
+        /// como «el número de pedido no existe».
         /// </summary>
         private (bool? known, string note) ProbeCatalogForOrderNumber(string orderNumber)
         {
@@ -580,13 +590,13 @@ namespace TiaMcpServer.Siemens
 
                 var first = hits.FirstOrDefault();
                 var desc = first?.Description ?? first?.TypeName ?? "";
-                var ver = string.IsNullOrWhiteSpace(first?.Version) ? "" : $"，目录版本 {first!.Version}";
-                return (true, string.IsNullOrWhiteSpace(desc) ? ver : $"（{desc}{ver}）");
+                var ver = string.IsNullOrWhiteSpace(first?.Version) ? "" : $", versión del catálogo {first!.Version}";
+                return (true, string.IsNullOrWhiteSpace(desc) ? ver : $" ({desc}{ver})");
             }
             catch (Exception ex)
             {
-                _logger?.LogWarning(ex, "Hardware catalog probe failed while classifying plug failure");
-                return (null, "（硬件目录当前查不了，无法确认订货号是否存在）");
+                _logger?.LogWarning(ex, "La consulta al catálogo de hardware falló al clasificar el fallo de inserción");
+                return (null, " (el catálogo de hardware no se puede consultar ahora, por lo que no se puede confirmar si el número de pedido existe)");
             }
         }
 

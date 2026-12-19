@@ -1,18 +1,15 @@
 # -*- coding: utf-8 -*-
-"""端到端验「参数诊断」接线真的生效（不需要 TIA）。
+"""Comprueba de extremo a extremo la integración del diagnóstico de argumentos.
 
-为什么必须端到端：ArgDiagnostics 的**判定逻辑**有 24 条离线用例，但"这层有没有真的被调用"
-只有真起引擎、真发一次错参数才知道。B7 的教训就是：编译过 + 逻辑单测绿 ≠ 接线生效。
+No requiere TIA. Las pruebas sin conexión verifican la lógica de ArgDiagnostics,
+pero solo una llamada real con argumentos incorrectos demuestra que se ejecuta.
 
-断言（两个方向都要，缺一不可）：
-  ① 正向：写错参数名 → 报错里必须点破"会被静默忽略" + 给出正确签名 + 纠名。
-  ② 正向：少传必填（从真 schema 里挑一个有 required 的工具）→ 必须点名缺哪个。
-  ③ 正向：**无参工具**喂垃圾参数 → 必须拦（否则 SaveProject 这类会被喂垃圾还照常执行）。
-  ④ 反向哨兵：合法调用**不许被拦**（诊断层坏掉的另一种表现是把能跑的拦下来）。
-  ⑤ 反向哨兵：无参工具正常调用不许报错。
+Se comprueba que se rechacen nombres incorrectos, argumentos obligatorios ausentes
+y argumentos inesperados en herramientas sin parámetros. También se comprueba que
+las llamadas válidas, con o sin parámetros, no se rechacen.
 
-用法： python scripts/Smoke-ArgDiagnostics.py [exe 路径]
-退出码 0 = 接线生效；非 0 = 有断言失败。
+Uso: python scripts/Smoke-ArgDiagnostics.py [ruta del ejecutable]
+Código de salida 0: integración correcta; distinto de 0: alguna comprobación falló.
 """
 import json
 import os
@@ -30,8 +27,8 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 EXE = pathlib.Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else (
     ROOT / "runtime" / "v21" / "TiaMcpServer.exe")
 
-NO_ARG_TOOL = "GetState"          # 无参：正反两个方向都要试
-SAFE_TOOL = "ListExports"         # 有可选参数、纯内存，用来验"合法调用不被拦"
+NO_ARG_TOOL = "GetState"          # Sin parámetros: comprobar ambos sentidos.
+SAFE_TOOL = "ListExports"         # Parámetros opcionales y operación en memoria.
 
 
 def session():
@@ -57,7 +54,7 @@ def session():
         while True:
             line = p.stdout.readline()
             if not line:
-                raise SystemExit("engine closed stdout:\n" + p.stderr.read())
+                raise SystemExit("el motor cerró la salida estándar:\n" + p.stderr.read())
             line = line.strip()
             if not line:
                 continue
@@ -79,9 +76,9 @@ def text_of(res):
 
 def main():
     if not EXE.exists():
-        print("[FAIL] engine not found:", EXE)
+        print("[FALLO] no se encontró el motor:", EXE)
         return 1
-    print("engine:", EXE)
+    print("motor:", EXE)
 
     failures = []
     p, send = session()
@@ -90,7 +87,7 @@ def main():
                             "clientInfo": {"name": "argdiag-smoke", "version": "1"}})
         send("notifications/initialized", {}, notify=True)
 
-        # 从真 schema 里挑一个"有必填参数"的工具（这样断言用的就是真签名，不是我猜的）
+        # Elegir una herramienta con parámetros obligatorios del esquema real.
         tools = send("tools/list", {}).get("result", {}).get("tools", [])
         required_tool, required_names = None, []
         for t in tools:
@@ -99,59 +96,59 @@ def main():
             if req and props:
                 required_tool, required_names = t["name"], list(req)
                 break
-        print("  schema 探得必填工具: %s required=%s" % (required_tool, required_names))
+        print("  herramienta con parámetros obligatorios del esquema: %s required=%s" % (required_tool, required_names))
 
-        # ① 参数名写错
+        # ① Nombre de parámetro incorrecto.
         txt, err = text_of(send("tools/call", {"name": SAFE_TOOL,
                                                "arguments": {"limitt": 5}}))
         print("① %s(limitt=5) isError=%s" % (SAFE_TOOL, err))
-        print("   msg: %s" % txt[:220].replace("\n", " "))
+        print("   mensaje: %s" % txt[:220].replace("\n", " "))
         if not err:
-            failures.append("写错参数名没有被拦下来")
+            failures.append("No se rechazó el nombre de parámetro incorrecto")
         if "SILENTLY IGNORED" not in txt:
-            failures.append("没有点破'参数会被静默忽略'")
+            failures.append("No se indicó que el parámetro se ignoraría silenciosamente")
         if "Expected signature" not in txt:
-            failures.append("没有给出正确签名")
+            failures.append("No se indicó la firma correcta")
         if "Did you mean" not in txt or "limitt -> limit" not in txt:
-            failures.append("没有给出纠名（limitt -> limit）")
+            failures.append("No se sugirió la corrección del nombre (limitt -> limit)")
         if "nothing was executed" not in txt:
-            failures.append("没有给出'什么都没执行'的保证")
+            failures.append("No se garantizó que no se hubiera ejecutado nada")
 
-        # ② 少传必填（用真 schema 挑出来的工具）
+        # ② Falta un parámetro obligatorio de una herramienta del esquema real.
         if required_tool:
             txt2, err2 = text_of(send("tools/call", {"name": required_tool, "arguments": {}}))
             print("② %s() isError=%s" % (required_tool, err2))
-            print("   msg: %s" % txt2[:220].replace("\n", " "))
+            print("   mensaje: %s" % txt2[:220].replace("\n", " "))
             if not err2:
-                failures.append("%s 少传必填却没被拦" % required_tool)
+                failures.append("%s no rechazó la ausencia de parámetros obligatorios" % required_tool)
             if "missing required" not in txt2:
-                failures.append("少传必填时没有说明'缺必填参数'")
+                failures.append("No se indicó que faltaban parámetros obligatorios")
             if required_names and not any(n in txt2 for n in required_names):
-                failures.append("少传必填时没有点名缺哪个（%s）" % required_names)
+                failures.append("No se identificó el parámetro obligatorio ausente (%s)" % required_names)
         else:
-            failures.append("tools/list 里找不到带 required 的工具 —— 无法验必填路径")
+            failures.append("tools/list no contiene herramientas con required; no se puede comprobar ese caso")
 
-        # ③ 无参工具喂垃圾参数：必须拦（这是上游修过的真坑）
+        # ③ Rechazar argumentos inesperados para una herramienta sin parámetros.
         txt3, err3 = text_of(send("tools/call", {"name": NO_ARG_TOOL,
                                                  "arguments": {"whatever": 1}}))
         print("③ %s(whatever=1) isError=%s" % (NO_ARG_TOOL, err3))
-        print("   msg: %s" % txt3[:220].replace("\n", " "))
+        print("   mensaje: %s" % txt3[:220].replace("\n", " "))
         if not err3:
-            failures.append("%s 是无参工具，喂垃圾参数竟然没被拦（后果：SaveProject 这类会照常执行）" % NO_ARG_TOOL)
+            failures.append("%s no rechazó argumentos inesperados pese a no aceptar parámetros" % NO_ARG_TOOL)
         if "takes no arguments" not in txt3:
-            failures.append("无参工具的参数错误没有说清'takes no arguments'")
+            failures.append("El error de la herramienta sin parámetros no incluyó 'takes no arguments'")
 
-        # ④ 反向哨兵：合法调用不许被拦
+        # ④ Una llamada válida no debe rechazarse.
         txt4, err4 = text_of(send("tools/call", {"name": SAFE_TOOL, "arguments": {"limit": 5}}))
-        print("④ %s(limit=5) isError=%s（应为 False）" % (SAFE_TOOL, err4))
+        print("④ %s(limit=5) isError=%s (se espera False)" % (SAFE_TOOL, err4))
         if err4:
-            failures.append("合法调用被拦下来了：%s" % txt4[:200])
+            failures.append("Se rechazó una llamada válida: %s" % txt4[:200])
 
-        # ⑤ 反向哨兵：无参工具正常调用不许报错
+        # ⑤ Una llamada válida sin parámetros no debe rechazarse.
         txt5, err5 = text_of(send("tools/call", {"name": NO_ARG_TOOL, "arguments": {}}))
-        print("⑤ %s() isError=%s（应为 False）" % (NO_ARG_TOOL, err5))
+        print("⑤ %s() isError=%s (se espera False)" % (NO_ARG_TOOL, err5))
         if err5:
-            failures.append("无参工具正常调用被拦：%s" % txt5[:200])
+            failures.append("Se rechazó una llamada válida sin parámetros: %s" % txt5[:200])
     finally:
         try:
             p.stdin.close()
@@ -160,10 +157,10 @@ def main():
         p.terminate()
 
     for f in failures:
-        print("[FAIL]", f)
+        print("[FALLO]", f)
     if failures:
         return 1
-    print("[ ok ] 参数诊断接线生效：写错/少传/无参喂垃圾都被拦且说清了原因；合法调用不受影响。")
+    print("[ correcto ] El diagnóstico rechaza argumentos incorrectos o ausentes y explica por qué; las llamadas válidas no se ven afectadas.")
     return 0
 
 

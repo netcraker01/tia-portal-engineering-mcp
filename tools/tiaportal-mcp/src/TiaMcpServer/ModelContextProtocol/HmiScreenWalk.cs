@@ -7,21 +7,21 @@ using System.Runtime.CompilerServices;
 namespace TiaMcpServer.ModelContextProtocol
 {
     /// <summary>
-    /// Walks an HMI software's screens including every nested screen group / folder
+    /// Recorre las pantallas de un software HMI, incluidos todos los grupos y carpetas anidados
     /// (Unified: ScreenGroups → Groups; Classic: ScreenFolder → Folders).
     ///
-    /// Before PR #41 every screen tool read only the root <c>Screens</c> composition, so a screen
-    /// filed in a group was "not found" with nothing pointing at the folder as the cause.
+    /// Antes del PR #41, cada herramienta de pantallas leía solo la composición raíz <c>Screens</c>,
+    /// por lo que una pantalla incluida en un grupo aparecía como «no encontrada» sin indicar la causa.
     ///
-    /// Zero-dependency on purpose: pure reflection, so the offline test suite can feed it
-    /// fake object graphs. Inside the Siemens.Engineering-bound Portal files it could not be tested
-    /// without TIA installed.
+    /// Sin dependencias a propósito: utiliza solo reflexión para que las pruebas sin conexión puedan
+    /// proporcionarle grafos de objetos simulados. Dentro de los archivos de Portal vinculados a
+    /// Siemens.Engineering no se podría probar sin tener instalado TIA.
     /// </summary>
     internal static class HmiScreenWalk
     {
         private static readonly string[] ChildFolderProperties = { "ScreenGroups", "Folders", "Groups" };
 
-        /// <summary>Names of all screens, depth-first. Best-effort: a failing walk returns what it got so far.</summary>
+        /// <summary>Nombres de todas las pantallas, en profundidad. Si falla el recorrido, devuelve lo obtenido hasta ese momento.</summary>
         public static List<string> ListNames(object? hmiRoot)
         {
             var result = new List<string>();
@@ -35,12 +35,12 @@ namespace TiaMcpServer.ModelContextProtocol
             }
             catch
             {
-                // best-effort only
+                // Se devuelve lo que se haya podido obtener.
             }
             return result;
         }
 
-        /// <summary>First screen whose name matches (case-insensitive), or null. Never throws.</summary>
+        /// <summary>Primera pantalla cuyo nombre coincide, sin distinguir mayúsculas, o null. Nunca lanza excepciones.</summary>
         public static object? FindByName(object? hmiRoot, string wantedName)
         {
             try
@@ -53,7 +53,7 @@ namespace TiaMcpServer.ModelContextProtocol
             }
             catch
             {
-                // a failed walk reads as "not found", same contract as TryFindByNameInCollection
+                // Un fallo del recorrido equivale a «no encontrada», como en TryFindByNameInCollection.
             }
             return null;
         }
@@ -79,10 +79,10 @@ namespace TiaMcpServer.ModelContextProtocol
                     }
                 }
 
-                // Push in reverse so children are visited in declaration order.
+                // Se apilan en orden inverso para visitar los elementos hijos en orden de declaración.
                 var children = new List<object>();
 
-                // Classic HmiTarget: root.ScreenFolder is a single folder object, not a collection.
+                // En Classic HmiTarget, root.ScreenFolder es una sola carpeta, no una colección.
                 var singleFolder = GetProperty(container, "ScreenFolder");
                 if (singleFolder != null) children.Add(singleFolder);
 

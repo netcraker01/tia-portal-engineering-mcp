@@ -8,29 +8,29 @@ using System.Text.Json.Nodes;
 namespace TiaMcpServer.Cli
 {
     /// <summary>
-    /// One-click MCP registration: writes the `tia-portal` server entry into an AI host's
-    /// config file (Claude Desktop / Claude Code / Cursor / VS Code), pointing at the exe
-    /// that matches the machine's TIA version — no REPLACE_ME, no manual JSON editing.
-    /// Merges into existing config (keeps other servers and unrelated keys), backs up the
-    /// old file first. Shipped inside the engine so the bundle needs no extra tool.
+    /// Registro MCP con un clic: escribe la entrada del servidor `tia-portal` en el archivo de configuración
+    /// de un host de IA (Claude Desktop / Claude Code / Cursor / VS Code), apuntando al exe
+    /// que corresponde a la versión de TIA del equipo; sin REPLACE_ME y sin editar JSON a mano.
+    /// Se combina con la configuración existente (conserva otros servidores y claves ajenas) y primero
+    /// hace una copia de seguridad del archivo anterior. Va incluido en el motor para que el paquete no necesite otra herramienta.
     /// </summary>
     public static class McpConfigInstaller
     {
         public const string ServerKey = "tia-portal";
 
-        // Keep Chinese path segments human-readable instead of \uXXXX escapes.
+        // Mantiene legibles los segmentos de ruta en chino en lugar de escapes \uXXXX.
         private static readonly JsonSerializerOptions JsonOpts = new JsonSerializerOptions
         {
             WriteIndented = true,
             Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
         };
 
-        /// <summary>Config file schema family.</summary>
+        /// <summary>Familia de esquema del archivo de configuración.</summary>
         public enum HostStyle
         {
-            /// <summary>Root key "mcpServers", entry {command,args} (Claude Desktop / Claude Code / Cursor).</summary>
+            /// <summary>Clave raíz "mcpServers", entrada {command,args} (Claude Desktop / Claude Code / Cursor).</summary>
             McpServers,
-            /// <summary>Root key "servers", entry {type:"stdio",command,args} (VS Code mcp.json).</summary>
+            /// <summary>Clave raíz "servers", entrada {type:"stdio",command,args} (VS Code mcp.json).</summary>
             VsCode,
         }
 
@@ -58,7 +58,7 @@ namespace TiaMcpServer.Cli
             };
         }
 
-        /// <summary>Full path of the currently running engine exe.</summary>
+        /// <summary>Ruta completa del exe del motor en ejecución.</summary>
         public static string OwnExePath()
         {
             try { return System.Diagnostics.Process.GetCurrentProcess().MainModule.FileName; }
@@ -66,9 +66,9 @@ namespace TiaMcpServer.Cli
         }
 
         /// <summary>
-        /// The exe the config should point at for <paramref name="tiaMajorVersion"/>: this exe
-        /// when it matches, otherwise the sibling built for that version (falls back to this
-        /// exe — it self-routes at startup anyway, this just avoids the extra hop).
+        /// El exe al que debe apuntar la configuración para <paramref name="tiaMajorVersion"/>: este exe
+        /// si coincide; en caso contrario, el hermano compilado para esa versión (si no existe, se usa este
+        /// exe, que de todos modos se redirige solo al arrancar; así solo se evita el salto adicional).
         /// </summary>
         public static string ExeForVersion(int tiaMajorVersion)
         {
@@ -82,13 +82,13 @@ namespace TiaMcpServer.Cli
             if (style == HostStyle.VsCode) entry["type"] = "stdio";
             entry["command"] = exePath;
             entry["args"] = new JsonArray("--tia-major-version", tiaMajorVersion.ToString());
-            // lite profile: server exposes only the ~40 [L0]/[L1] essentials — the right
-            // default for weaker models and tool-capped hosts (VS Code caps at 128 tools).
+            // perfil lite: el servidor expone solo las ~40 herramientas esenciales [L0]/[L1], que es la
+            // opción adecuada para modelos más débiles y hosts con límite de herramientas (VS Code limita a 128).
             if (lite) entry["env"] = new JsonObject { ["TIA_MCP_PROFILE"] = "lite" };
             return entry;
         }
 
-        /// <summary>Pretty single-server snippet for hosts we don't write automatically.</summary>
+        /// <summary>Fragmento de un solo servidor con formato legible para hosts que no se escriben automáticamente.</summary>
         public static string Snippet(string exePath, int tiaMajorVersion, HostStyle style = HostStyle.McpServers, bool lite = false)
         {
             string rootKey = style == HostStyle.VsCode ? "servers" : "mcpServers";
@@ -100,8 +100,8 @@ namespace TiaMcpServer.Cli
         }
 
         /// <summary>
-        /// Upserts the tia-portal server into one host config. Returns a human-readable status line.
-        /// Throws on hard I/O / parse failure so the caller can report it.
+        /// Inserta o actualiza el servidor tia-portal en la configuración de un host. Devuelve una línea de estado legible.
+        /// Lanza excepción ante fallos graves de E/S o de análisis para que quien llama pueda informarlo.
         /// </summary>
         public static string Apply(string configPath, string exePath, int tiaMajorVersion, HostStyle style = HostStyle.McpServers, bool lite = false)
         {
@@ -113,7 +113,7 @@ namespace TiaMcpServer.Cli
                 var text = File.ReadAllText(configPath);
                 root = string.IsNullOrWhiteSpace(text)
                     ? new JsonObject()
-                    : JsonNode.Parse(text) as JsonObject ?? throw new InvalidDataException("existing config is not a JSON object");
+                    : JsonNode.Parse(text) as JsonObject ?? throw new InvalidDataException("la configuración existente no es un objeto JSON");
                 File.Copy(configPath, configPath + ".bak", overwrite: true);
             }
             else

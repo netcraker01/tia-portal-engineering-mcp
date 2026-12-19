@@ -6,8 +6,8 @@ using System.Text.RegularExpressions;
 namespace TiaMcpServer.ModelContextProtocol
 {
     /// <summary>
-    /// Unified HMI 主题/布局执行 JSON 构建器。
-    /// 只生成 ApplyUnifiedHmiScreenDesignJson 可消费的 JSON，不连接 TIA，不修改项目。
+    /// Constructor del JSON de ejecución de temas y diseños Unified HMI.
+    /// Solo genera JSON compatible con ApplyUnifiedHmiScreenDesignJson; no conecta con TIA ni modifica el proyecto.
     /// </summary>
     public static class HmiUnifiedThemeLayoutBuilder
     {
@@ -51,15 +51,15 @@ namespace TiaMcpServer.ModelContextProtocol
             var cellWidth = Math.Max(1, GetInt(layout, "cellWidth", "CellWidth", "width", 160));
             var cellHeight = Math.Max(1, GetInt(layout, "cellHeight", "CellHeight", "height", 80));
             var items = layout["items"] as JsonArray ?? layout["Items"] as JsonArray
-                ?? throw new ArgumentException("layoutJson.items must be an array.");
+                ?? throw new ArgumentException("layoutJson.items debe ser un array.");
 
             var outputItems = new JsonArray();
             for (var i = 0; i < items.Count; i++)
             {
-                var src = items[i] as JsonObject ?? throw new ArgumentException("layoutJson.items[" + i + "] must be an object.");
+                var src = items[i] as JsonObject ?? throw new ArgumentException("layoutJson.items[" + i + "] debe ser un objeto.");
                 var name = src["name"]?.ToString() ?? src["Name"]?.ToString() ?? "";
                 if (string.IsNullOrWhiteSpace(name))
-                    throw new ArgumentException("layoutJson.items[" + i + "].name is required.");
+                    throw new ArgumentException("layoutJson.items[" + i + "].name es obligatorio.");
 
                 var col = GetInt(src, "col", "Col", -1);
                 var row = GetInt(src, "row", "Row", -1);
@@ -149,7 +149,7 @@ namespace TiaMcpServer.ModelContextProtocol
             if (node == null) return;
             var value = node.ToString();
             if (!Regex.IsMatch(value, @"^0x[0-9a-fA-F]{8}$"))
-                throw new ArgumentException("Color '" + sourceName + "' must use TIA ARGB format like 0xFFF4F6F8.");
+                throw new ArgumentException("El color '" + sourceName + "' debe usar el formato ARGB de TIA, por ejemplo 0xFFF4F6F8.");
             target[targetName] = value;
         }
 

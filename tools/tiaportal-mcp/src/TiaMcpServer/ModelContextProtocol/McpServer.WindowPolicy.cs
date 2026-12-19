@@ -9,28 +9,23 @@ using System.Threading.Tasks;
 namespace TiaMcpServer.ModelContextProtocol
 {
     // ───────────────────────────────────────────────────────────────────────────
-    // "改程序必须有窗口" —— 用户 2026-10-28 的硬要求，原话：
-    //   "我要的是改程序所有内容都显示窗口"
-    //
-    // 为什么做成注册处的包装层而不是在每个工具里各加一句：
-    //   写工具 60+ 个，逐个加必然漏；漏掉的那个会在无窗口实例里悄悄改用户程序。
-    //   包在 WrapTools 这一处是结构性的 —— 进了工具表就必然过这一层。
-    //
-    // 判定口径（只拦"改程序内容"，不拦本机文件与在线操作）：
-    //   - 命中 WriteTools 名单 且
-    //   - 当前实例是引擎自建的无窗口实例（ConnectMode=isolated/new-instance 且 withUserInterface=false）
-    //   ⇒ 拒绝，并告诉调用方怎么切到有窗口模式。
-    //   挂接用户自己的 TIA（attached）时用户本来就看得见，直接放行。
+    // Requisito del usuario del 2026-10-28: las modificaciones del programa deben
+    // realizarse con una ventana visible. La envoltura central evita omitir alguna
+    // de las numerosas herramientas de escritura.
+    // Se rechazan herramientas de WriteTools en instancias sin ventana creadas por
+    // el motor (ConnectMode=isolated/new-instance y withUserInterface=false).
+    // No se bloquean archivos locales ni operaciones en línea; al adjuntarse a la
+    // instancia del usuario se permite continuar porque ya es visible.
     // ───────────────────────────────────────────────────────────────────────────
     public static partial class McpServer
     {
-        /// <summary>会改动工程内容的工具（块/类型/变量表/技术对象/硬件组态/HMI/报警）。
-        /// 刻意**不含**：导出与落盘类（SaveExport/Export*）、本机文件（WritePlcSclSourceFile）、
-        /// 项目存档与另存（ArchiveProject/SaveAsProject）、在线操作与下载（GoOnline/GoOffline/DownloadToPlc）、
-        /// 在线改值（SetWatchTableModifyValue）、Windows 组与版本控制工作区、以及 CreateProject（新工程无既有内容可毁）。</summary>
+        /// <summary>Herramientas que modifican el contenido del proyecto.
+        /// Excluye deliberadamente exportaciones, archivos locales, archivado y guardado
+        /// como otro proyecto, operaciones en línea, descarga, cambio de valores en línea,
+        /// grupos de Windows, espacios de control de versiones y CreateProject.</summary>
         public static readonly HashSet<string> WriteTools = new HashSet<string>(StringComparer.Ordinal)
         {
-            // 块 / 类型 / 变量表 / 技术对象 / 外部源
+            // Bloques, tipos, tablas de variables, objetos tecnológicos y fuentes externas.
             "ImportBlock", "ImportBlocksFromDirectory", "ImportBlockInterface", "ImportBlocksFromDocuments",
             "ImportFromDocuments", "ImportPlcProgramFromDirectory", "ImportPlcExternalSource",
             "ImportType",
@@ -43,7 +38,7 @@ namespace TiaMcpServer.ModelContextProtocol
             "PlcBuildAndImport",
             "SeedProjectFromReference",
 
-            // 硬件组态 / 网络 / 驱动
+            // Configuración de hardware, redes y accionamientos.
             "AddDevice", "AddDeviceWithFallback", "AddDriveComponent", "AddGsdDeviceWithProbe",
             "AddHardwareCatalogDeviceWithProbe", "PlugDeviceItem",
             "SetDeviceItemAttribute", "SetDeviceItemIoAddress", "SetCpuCommonSettings",
@@ -51,7 +46,7 @@ namespace TiaMcpServer.ModelContextProtocol
             "ImportOpcUaInterface", "AttachDeviceNodeToSubnet", "ConnectDeviceNodesToProfinetSubnet",
             "EnsureSubnet",
 
-            // HMI / 报警
+            // HMI y alarmas.
             "EnsureClassicHmiConnection", "EnsureStartStopUnifiedHmi",
             "EnsureUnifiedHmiConnection", "EnsureUnifiedHmiScreen", "EnsureUnifiedHmiScreenItem",
             "EnsureUnifiedHmiTag", "EnsureUnifiedHmiTagTable",
@@ -63,14 +58,14 @@ namespace TiaMcpServer.ModelContextProtocol
             "ImportAlarmClasses", "ImportAlarmTextLists"
         };
 
-        /// <summary>当前实例是否"引擎自建且无窗口"。</summary>
+        /// <summary>Indica si el motor creó la instancia actual sin ventana.</summary>
         public static bool IsHeadlessInstance()
         {
             try { return Portal.IsHeadlessInstance; }
-            catch { return false; }   // 拿不到状态就不要拦，交给工具自己报错
+            catch { return false; }   // Sin estado, dejar que la herramienta informe del error.
         }
 
-        /// <summary>在 WrapTools 的唯一入口上再套一层：写操作 + 无窗口实例 = 直接拒绝。</summary>
+        /// <summary>Envuelve las herramientas para rechazar escrituras en instancias sin ventana.</summary>
         public static IList<McpServerTool> WrapWithWindowPolicy(IList<McpServerTool> tools)
         {
             if (tools == null) return new List<McpServerTool>();
@@ -103,17 +98,17 @@ namespace TiaMcpServer.ModelContextProtocol
 
             if (McpServer.WriteTools.Contains(name) && McpServer.IsHeadlessInstance())
             {
-                // 不要 throw：异常经 SDK 转成结果时会丢正文，客户端只看到"出错了"却不知道怎么办。
+                // Devolver el error con texto: el SDK puede omitir el detalle de una excepción.
                 return new ValueTask<CallToolResult>(TextError(
-                    $"'{name}' 会改动程序内容，但当前 TIA 实例是【无窗口模式】——本工具不会在你看不见的窗口里改程序。"
-                    + "\n做法：先 Disconnect，再用 ConnectIsolated(withUserInterface=true) 重新连接（会打开可见的 TIA 窗口），然后重试本操作。"
-                    + "\n只读操作（读结构、读块、导出、体检）不受此限制，可继续用无窗口实例。"));
+                    $"'{name}' modifica el contenido del programa, pero la instancia actual de TIA está en modo sin ventana; esta herramienta no modificará el programa sin una ventana visible."
+                    + "\nPrimero ejecute Disconnect y vuelva a conectar con ConnectIsolated(withUserInterface=true) para abrir una ventana visible de TIA; después repita la operación."
+                    + "\nLas operaciones de solo lectura (lectura de estructura y bloques, exportación y diagnóstico) no están sujetas a esta restricción."));
             }
 
             return _inner.InvokeAsync(request, cancellationToken);
         }
 
-        /// <summary>带正文的错误结果：客户端必须能读到"为什么被拒、该怎么改"。</summary>
+        /// <summary>Devuelve un error que explica el rechazo y cómo corregirlo.</summary>
         private static CallToolResult TextError(string message) =>
             new CallToolResult
             {

@@ -1,8 +1,8 @@
 {
   "kind": "fc",
   "tool": "PlcBuildAndImport",
-  "_deprecated": "已弃用：condition/source 含表达式，超出 PlcBuildAndImport 单变量 DSL 能力，编译必报 Tag not defined。改用 templates/plc/scl-examples/FC_BasicScaleLimit.scl 外部 SCL 导入。",
-  "description": "通用线性缩放与限幅块。",
+  "_deprecated": "Obsoleto: condition/source contienen expresiones que superan la capacidad del DSL de variable única de PlcBuildAndImport y causan el error de compilación Tag not defined. Importe la fuente SCL externa templates/plc/scl-examples/FC_BasicScaleLimit.scl.",
+  "description": "Bloque genérico de escalado lineal y limitación.",
   "json": {
     "blockName": "FC_BasicScaleLimit",
     "blockNumber": 120,

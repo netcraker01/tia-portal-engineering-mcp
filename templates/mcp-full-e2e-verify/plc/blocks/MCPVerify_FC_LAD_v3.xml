@@ -48,7 +48,7 @@
           <MultilingualTextItem ID="2" CompositionName="Items">
             <AttributeList>
               <Culture>zh-CN</Culture>
-              <Text>MCP v3: Lt only — import+compile check on 安全PLC (see SKILL LAD v3)</Text>
+          <Text>MCP v3: solo Lt; comprobación de importación y compilación en PLC de seguridad (véase SKILL LAD v3)</Text>
             </AttributeList>
           </MultilingualTextItem>
         </ObjectList>
@@ -77,7 +77,7 @@
           <ProgrammingLanguage>LAD</ProgrammingLanguage>
         </AttributeList>
         <ObjectList>
-          <MultilingualText ID="4" CompositionName="Comment"><ObjectList><MultilingualTextItem ID="5" CompositionName="Items"><AttributeList><Culture>zh-CN</Culture><Text>Lt CmpA and CmpB</Text></AttributeList></MultilingualTextItem></ObjectList></MultilingualText>
+          <MultilingualText ID="4" CompositionName="Comment"><ObjectList><MultilingualTextItem ID="5" CompositionName="Items"><AttributeList><Culture>zh-CN</Culture><Text>Lt entre CmpA y CmpB</Text></AttributeList></MultilingualTextItem></ObjectList></MultilingualText>
           <MultilingualText ID="6" CompositionName="Title"><ObjectList><MultilingualTextItem ID="7" CompositionName="Items"><AttributeList><Culture>zh-CN</Culture><Text>N1-Lt</Text></AttributeList></MultilingualTextItem></ObjectList></MultilingualText>
         </ObjectList>
       </SW.Blocks.CompileUnit>
@@ -87,7 +87,7 @@
           <MultilingualTextItem ID="18" CompositionName="Items">
             <AttributeList>
               <Culture>zh-CN</Culture>
-              <Text>MCP LAD v3 (Lt on 安全PLC)</Text>
+          <Text>MCP LAD v3 (Lt en PLC de seguridad)</Text>
             </AttributeList>
           </MultilingualTextItem>
         </ObjectList>

@@ -1,15 +1,19 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!--
-    最小离线自检套件 —— 控制台 Exe，不是 VSTest 工程。
+    Conjunto mínimo de autocomprobaciones sin conexión: es un Exe de consola, no un proyecto VSTest.
 
-    为什么这么做：这里链接的是引擎的**源文件**，而引擎主体依赖 Siemens.Engineering.dll
-    （要本机装了 TIA Portal 才编得动），托管 runner 上编不动整个工程。所以只把**零依赖**
-    的那几个文件链进来，用 `dotnet run` 驱动 —— 这样 CI 里也能跑。
+    Por qué se hace así: aquí se enlazan los **archivos fuente** del motor, y el cuerpo principal del
+    motor depende de Siemens.Engineering.dll (solo se puede compilar en un equipo con TIA Portal
+    instalado), por lo que el proyecto completo no se puede compilar en un runner administrado.
+    Por eso solo se enlazan los pocos archivos **sin dependencias** y se ejecuta con `dotnet run`,
+    de modo que también pueda ejecutarse en CI.
 
-    ⚠️ 千万别用 `dotnet test` 跑它：控制台 Exe 上它只会还原、一个用例都不跑、然后退 0 ——
-    一个和「全部通过」长得一模一样的假绿灯。CI 里写死的是 `dotnet run`。
+    ⚠️ No lo ejecutes nunca con `dotnet test`: en un Exe de consola solo restaura, no ejecuta ni un
+    caso de prueba y termina con 0, un falso verde idéntico a «todo ha pasado». En CI está fijado
+    `dotnet run`.
 
-    链接进来源的每个文件都必须**不引用 Siemens.Engineering**（见各自的 Siemens-free 注释）。
+    Cada archivo enlazado desde el código fuente debe **no hacer referencia a Siemens.Engineering**
+    (consulta el comentario Siemens-free de cada uno).
   -->
   <PropertyGroup>
     <OutputType>Exe</OutputType>
@@ -22,40 +26,40 @@
     <IsPackable>false</IsPackable>
   </PropertyGroup>
   <ItemGroup>
-    <!-- 版本自路由：Siemens-free（注释即写明"safe to JIT before any Openness assembly resolves"）。
-         盯的是 Windows 参数重引号 —— 它只在路径带空格/引号/尾随反斜杠时出错，静默且难查。 -->
+    <!-- Autoenrutado de versión: Siemens-free (su comentario indica "safe to JIT before any Openness assembly resolves").
+         Vigila el reentrecomillado de argumentos en Windows: solo falla cuando la ruta contiene espacios, comillas o una barra invertida final; es silencioso y difícil de rastrear. -->
     <Compile Include="..\..\src\TiaMcpServer\Siemens\EngineRouter.cs" Link="EngineRouter.cs" />
-    <!-- SimaticML(FlgNet/StructuredText) 文本回读：Siemens-free（只依赖 System.Xml.Linq）。
-         盯的是「回读出来的逻辑和工程里真实逻辑不一致」——错了不报错、不崩，只会让人看到不存在的逻辑。 -->
+    <!-- Relectura de texto de SimaticML (FlgNet/StructuredText): Siemens-free (solo depende de System.Xml.Linq).
+         Vigila que «la lógica releída no coincida con la lógica real del proyecto»: el error no genera avisos ni fallos, solo muestra al usuario una lógica que no existe. -->
     <Compile Include="..\..\src\TiaMcpServer\ModelContextProtocol\LadTextRenderer.cs" Link="LadTextRenderer.cs" />
-    <!-- 大响应寄存的判定与切片：零依赖（只 System.* + Linq），专门抽成这样就是为了能在这里被喂真输入。
-         它坏了不会崩 —— 只会让某一页报废、或让调用方在同一位置无限打转 —— 属于「坏了也悄无声息」那一类，
-         只有会失败的用例盯得住（代理对切点、越界夹紧、以及三态错误 expired/evicted/unknown 的区分）。 -->
+    <!-- Decisión de almacenamiento y paginación de respuestas grandes: sin dependencias (solo System.* + Linq); se extrajo así precisamente para poder alimentarlo aquí con entradas reales.
+         Si falla no se bloquea: solo inutiliza una página o hace que el llamante gire sin fin en la misma posición. Es de esos fallos «silenciosos»,
+         que solo detectan casos de prueba capaces de fallar (puntos de corte en pares sustitutos, acotado de límites y distinción de los tres estados de error expired/evicted/unknown). -->
     <Compile Include="..\..\src\TiaMcpServer\ModelContextProtocol\ExportStore.cs" Link="ExportStore.cs" />
-    <!-- 仿真能力判定：零依赖（只 System.* + Linq）。这块最危险的失败不是崩，而是给出一个
-         **看起来很确定的错误结论**（把"没查到"当"没有"、把 Advanced 当经典 PLCSIM）——
-         正好本仓为此踩过两次坑，所以判定逻辑抽成零依赖文件，用真机数据当 fixture 盯住它。 -->
+    <!-- Decisión de capacidad de simulación: sin dependencias (solo System.* + Linq). El fallo más peligroso aquí no es un bloqueo, sino dar una
+         **conclusión errónea que parece segura** (tomar «no encontrado» por «no existe», o Advanced por PLCSIM clásico).
+         Este repositorio ya cayó dos veces en esa trampa, así que la lógica de decisión se extrajo a un archivo sin dependencias y se vigila con datos de equipo real como fixture. -->
     <Compile Include="..\..\src\TiaMcpServer\ModelContextProtocol\SimulationProbe.cs" Link="SimulationProbe.cs" />
-    <!-- 参数诊断的判定逻辑：零依赖（不引 MCP 类型、不做 I/O）。它坏了不会崩 —— 只会让
-         "参数写错"退回成一句零信息失败，或者反过来把本来能跑的调用拦下来；两种都是
-         "看起来正常"的坏，只有会失败的用例盯得住。 -->
+    <!-- Lógica de decisión del diagnóstico de argumentos: sin dependencias (no usa tipos MCP ni hace E/S). Si falla no se bloquea: solo hace que
+         un «argumento mal escrito» vuelva a ser un fallo sin información, o al revés, bloquea llamadas que sí podrían ejecutarse. Ambos son
+         fallos que «parecen normales» y solo los detectan casos de prueba capaces de fallar. -->
     <Compile Include="..\..\src\TiaMcpServer\ModelContextProtocol\ArgDiagnostics.cs" Link="ArgDiagnostics.cs" />
-    <!-- SimaticML Access / SCL 正文回读的判定（LadTextRenderer 已改用它）：只依赖 System.Xml.Linq。
-         盯的是「函数调用被读成 #A.B」这类**静默回读造假** —— 编不出错、看不出假，只有会失败的用例盯得住。 -->
+    <!-- Decisión de relectura del cuerpo de SimaticML Access / SCL (LadTextRenderer ya la usa): solo depende de System.Xml.Linq.
+         Vigila **falsificaciones silenciosas de la relectura** como «una llamada a función leída como #A.B»: no producen errores de compilación ni se nota que son falsas; solo los detectan casos de prueba capaces de fallar. -->
     <Compile Include="..\..\src\TiaMcpServer\ModelContextProtocol\SimaticMlText.cs" Link="SimaticMlText.cs" />
-    <!-- HMI 画面树的递归遍历（含嵌套画面组）：纯反射、零依赖。原来只读根级 Screens，组里的画面会「查不到」。 -->
+    <!-- Recorrido recursivo del árbol de pantallas HMI (incluidos los grupos de pantallas anidados): reflexión pura, sin dependencias. Antes solo se leían las Screens de nivel raíz, y las pantallas dentro de grupos «no se encontraban». -->
     <Compile Include="..\..\src\TiaMcpServer\ModelContextProtocol\HmiScreenWalk.cs" Link="HmiScreenWalk.cs" />
-    <!-- .s7res（是 YAML 不是 XML）缺 en-US 的扫描：零依赖。旧实现用 XDocument.Load 必抛、预检从未报过警。 -->
+    <!-- Escaneo de .s7res (es YAML, no XML) a los que les falta en-US: sin dependencias. La implementación antigua usaba XDocument.Load, que siempre lanzaba excepción, y la comprobación previa nunca emitió una advertencia. -->
     <Compile Include="..\..\src\TiaMcpServer\ModelContextProtocol\S7ResScanner.cs" Link="S7ResScanner.cs" />
-    <!-- 判断「本次调用失败」还是「TIA 进程已死」：零依赖（按类型名判断，不硬引用 Openness 异常类型）。 -->
+    <!-- Distingue entre «esta llamada ha fallado» y «el proceso TIA ha muerto»: sin dependencias (decide por nombre de tipo, sin referenciar de forma fija los tipos de excepción de Openness). -->
     <Compile Include="..\..\src\TiaMcpServer\ModelContextProtocol\PortalFailureClassifier.cs" Link="PortalFailureClassifier.cs" />
-    <!-- 语义打分词表（中性默认 + 环境变量可扩展行业术语）：零依赖。"默认不含行业词"这条通用化边界靠用例钉住。 -->
+    <!-- Vocabulario de puntuación semántica (valores predeterminados neutros + términos sectoriales ampliables mediante variable de entorno): sin dependencias. El límite de generalización «por defecto no incluye términos sectoriales» se fija mediante casos de prueba. -->
     <Compile Include="..\..\src\TiaMcpServer\ModelContextProtocol\SemanticLexicon.cs" Link="SemanticLexicon.cs" />
-    <!-- 工具风险分级表：零依赖。盯的是「看起来像只读的工具其实会改工程数据/关工程/动运行中 CPU」——
-         这类误标会让读者不再相信标注，那等于没有标注。 -->
+    <!-- Tabla de clasificación de riesgo de las herramientas: sin dependencias. Vigila que «una herramienta que parece de solo lectura en realidad modifique datos del proyecto, cierre el proyecto o actúe sobre una CPU en ejecución»:
+         un etiquetado erróneo así hace que los lectores dejen de fiarse de las etiquetas, y entonces es como no tener etiquetas. -->
     <Compile Include="..\..\src\TiaMcpServer\ModelContextProtocol\ToolSafety.cs" Link="ToolSafety.cs" />
-    <!-- %TEMP% 自家产物清理器：零依赖（System + IO + LINQ）。盯的是「只删自家+唯一后缀+超时的」，
-         新鲜目录与固定名目录一律不删 —— 这段代码替用户删文件，误删代价远大于残留。 -->
+    <!-- Limpiador de artefactos propios en %TEMP%: sin dependencias (System + IO + LINQ). Vigila que «solo se borre lo propio, con sufijo único y caducado»;
+         los directorios recientes y los de nombre fijo nunca se borran: este código borra archivos en nombre del usuario y el coste de borrar de más supera con creces el de dejar restos. -->
     <Compile Include="..\..\src\TiaMcpServer\TempArtifactSweeper.cs" Link="TempArtifactSweeper.cs" />
   </ItemGroup>
 </Project>

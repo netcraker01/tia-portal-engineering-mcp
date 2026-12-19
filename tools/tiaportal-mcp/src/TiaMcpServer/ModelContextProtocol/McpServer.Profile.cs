@@ -6,11 +6,11 @@ using System.Reflection;
 
 namespace TiaMcpServer.ModelContextProtocol
 {
-    // TIA_MCP_PROFILE=lite: expose only [L0]/[L1] tools (~40 essentials) instead of
-    // ~200, so a small / non-expert model is not drowned in choices and hosts with a
-    // tool cap (VS Code: 128) can enable everything. Opt-in via env var; full profile
-    // (WithToolsFromAssembly) stays the default. All tools are static so no DI target
-    // is needed.
+    // TIA_MCP_PROFILE=lite expone solo herramientas [L0]/[L1] (unas 40 esenciales)
+    // en lugar de unas 200, para no saturar a modelos pequeños o no expertos y para
+    // permitir que los clientes con límite de herramientas (VS Code: 128) las habiliten todas.
+    // Se activa mediante la variable de entorno; el perfil completo sigue por defecto.
+    // Todas las herramientas son estáticas y no necesitan un objeto de inyección.
     public static partial class McpServer
     {
         public static IList<McpServerTool> GetLiteTools()
@@ -20,12 +20,12 @@ namespace TiaMcpServer.ModelContextProtocol
                 desc.StartsWith("[L1]", StringComparison.Ordinal));
         }
 
-        /// <summary>全部工具（过滤条件恒真）。
-        /// 之所以要它：大响应寄存的包装层（WrapWithResponseGuard）必须拿到**已构造好的工具对象**
-        /// 才有东西可包，而 WithToolsFromAssembly 在 SDK 内部构造，包不进去 —— 所以全量档也改成
-        /// 显式列表。
-        /// ⚠ 列表来源必须与 WithToolsFromAssembly 覆盖的范围一致（都是 McpServer 这个 partial 上的
-        /// [McpServerTool] 方法）；工具数由 manifest 生成时实测核对，掉一个立刻能看出来。</summary>
+        /// <summary>Devuelve todas las herramientas sin filtrarlas.
+        /// WrapWithResponseGuard necesita objetos de herramienta ya construidos para
+        /// envolverlos, pero WithToolsFromAssembly los construye dentro del SDK; por eso
+        /// el perfil completo también utiliza una lista explícita.
+        /// La lista debe cubrir lo mismo que WithToolsFromAssembly: los métodos
+        /// [McpServerTool] de McpServer. El manifiesto comprueba el número de herramientas.</summary>
         public static IList<McpServerTool> GetAllTools()
         {
             return GetToolsByLayer(_ => true);

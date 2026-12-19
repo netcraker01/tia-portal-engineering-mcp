@@ -1,61 +1,62 @@
 ﻿// ============================================================================
-//  FB_StepSequenceDemo —— 步序状态机示例功能块
+//  FB_StepSequenceDemo — bloque de ejemplo de máquina de estados secuencial
 //  ---------------------------------------------------------------------------
-//  功能：用 CASE 实现 4 步顺序流程（空闲→步10→步20→步30→回空闲）。
-//        Next 上升沿推进步序，ConditionOk 作为进入/退出条件，并输出进度百分比。
-//  适用：S7-1200 / S7-1500（优化访问）。顺序控制 / 工艺步进骨架。
-//  作者：TIA MCP 示例库     版本：0.2
+//  Función: secuencia de 4 pasos mediante CASE (reposo→10→20→30→reposo).
+//  El flanco ascendente de Next avanza la secuencia; ConditionOk controla la entrada
+//  y salida. También se publica el porcentaje de progreso.
+//  Aplicación: S7-1200 / S7-1500 (acceso optimizado). Base de control secuencial.
+//  Autor: biblioteca de ejemplos TIA MCP     Versión: 0.2
 // ============================================================================
 FUNCTION_BLOCK "FB_StepSequenceDemo"
 { S7_Optimized_Access := 'TRUE' }
 VERSION : 0.2
    VAR_INPUT
-      Enable      : Bool;   // 使能：为 FALSE 时强制回到空闲步
-      Next        : Bool;   // 步进请求：上升沿推进到下一步
-      Reset       : Bool;   // 复位：高电平强制回到空闲步
-      ConditionOk : Bool;   // 步序条件：满足时才允许进入/保持流程
+      Enable      : Bool;   // Habilitación: FALSE fuerza el regreso a reposo
+      Next        : Bool;   // Solicitud de avance: el flanco ascendente pasa al siguiente paso
+      Reset       : Bool;   // Rearme: nivel alto fuerza el regreso a reposo
+      ConditionOk : Bool;   // Condición necesaria para iniciar o mantener la secuencia
    END_VAR
 
    VAR_OUTPUT
-      StepNo   : Int;    // 当前步号（0=空闲, 10/20/30=各工作步）
-      Ready    : Bool;   // 就绪：处于空闲步，等待启动
-      Busy     : Bool;   // 运行中：处于中间工作步
-      Done     : Bool;   // 完成：到达最后一步
-      Progress : Real;   // 进度百分比 0/33/66/100，供 HMI 显示
+      StepNo   : Int;    // Paso actual (0=reposo, 10/20/30=pasos de trabajo)
+      Ready    : Bool;   // Listo: en reposo a la espera del arranque
+      Busy     : Bool;   // Ocupado: en un paso intermedio
+      Done     : Bool;   // Completado: alcanzado el último paso
+      Progress : Real;   // Porcentaje de progreso 0/33/66/100 para HMI
    END_VAR
 
    VAR
-      State    : Int;   // 状态机当前状态
-      LastNext : Bool;  // 上一周期 Next 状态，用于上升沿检测
+      State    : Int;   // Estado actual de la máquina
+      LastNext : Bool;  // Estado anterior de Next para detectar el flanco ascendente
    END_VAR
 
 BEGIN
-   // --- 状态机主体 --------------------------------------------------------
+   // --- Máquina de estados ------------------------------------------------
    IF Reset OR NOT Enable THEN
-      State := 0;                                  // 复位或未使能：回空闲步
+      State := 0;                                  // Rearme o deshabilitación: volver a reposo
    ELSE
       CASE State OF
-         0:                                        // 空闲：条件满足则启动
+         0:                                        // Reposo: arrancar si se cumple la condición
             IF ConditionOk THEN State := 10; END_IF;
-         10:                                       // 步10：Next 上升沿进入步20
+         10:                                       // Paso 10: flanco ascendente de Next pasa al 20
             IF Next AND NOT LastNext THEN State := 20; END_IF;
-         20:                                       // 步20：Next 上升沿进入步30
+         20:                                       // Paso 20: flanco ascendente de Next pasa al 30
             IF Next AND NOT LastNext THEN State := 30; END_IF;
-         30:                                       // 步30（完成）：条件消失则回空闲
+         30:                                       // Paso 30 (completado): volver a reposo si cesa la condición
             IF NOT ConditionOk THEN State := 0; END_IF;
       ELSE
-         State := 0;                               // 非法状态保护：回空闲
+         State := 0;                               // Estado no válido: volver a reposo
       END_CASE;
    END_IF;
-   LastNext := Next;                               // 记录 Next，供下次沿检测
+   LastNext := Next;                               // Guardar Next para detectar el siguiente flanco
 
-   // --- 状态输出映射 ------------------------------------------------------
+   // --- Asignación de salidas de estado -----------------------------------
    StepNo := State;
    Ready  := (State = 0);
    Busy   := (State > 0) AND (State < 30);
    Done   := (State = 30);
 
-   // --- 进度百分比（供 HMI 显示） -----------------------------------------
+   // --- Porcentaje de progreso para HMI -----------------------------------
    CASE State OF
       0:   Progress := 0.0;
       10:  Progress := 33.0;

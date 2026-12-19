@@ -10,15 +10,15 @@ using System.Xml.Linq;
 namespace TiaMcpServer.ModelContextProtocol
 {
     /// <summary>
-    /// Classic/Basic HMI 变量表 XML 离线构建器。
-    /// 变量可只声明 HMI 类型，也可通过 Connection + ControllerTag 绑定到 PLC 符号。
+    /// Constructor XML sin conexión de tablas de variables Classic/Basic HMI.
+    /// Las variables pueden declarar solo el tipo HMI o enlazarse a símbolos PLC mediante Connection y ControllerTag.
     /// </summary>
     public static class ClassicHmiTagTableXmlBuilder
     {
         public static JsonObject BuildFromJson(string tableJson)
         {
             var root = JsonNode.Parse(tableJson) as JsonObject
-                ?? throw new ArgumentException("Classic HMI tag table JSON root must be an object.", nameof(tableJson));
+                ?? throw new ArgumentException("La raíz JSON de la tabla de variables Classic HMI debe ser un objeto.", nameof(tableJson));
             var doc = BuildDocument(root);
             var xml = ToXml(doc);
             var analysis = AnalyzeXml(xml);
@@ -29,10 +29,10 @@ namespace TiaMcpServer.ModelContextProtocol
                 ["offlineOnly"] = true,
                 ["safetyPolicy"] = new JsonObject
                 {
-                    ["tia"] = "Offline XML generation only; TIA Portal is not connected.",
-                    ["write"] = "No project, reference project, or delivery package content is modified.",
-                    ["binding"] = "ControllerTag is a requested PLC symbolic binding; it is not verified until read back from TIA.",
-                    ["apply"] = "Import only into a temporary Classic/Basic HMI project first, then read back tags, connections, controller tags, and compile/diagnose."
+                    ["tia"] = "Solo generación de XML sin conexión; TIA Portal no está conectado.",
+                    ["write"] = "No se modifica ningún proyecto, proyecto de referencia ni contenido del paquete de entrega.",
+                    ["binding"] = "ControllerTag es un enlace simbólico PLC solicitado; no se verifica hasta que se vuelve a leer desde TIA.",
+                    ["apply"] = "Importe primero solo en un proyecto HMI Classic/Basic temporal; después vuelva a leer tags, conexiones y controller tags, y compile/diagnostique."
                 },
                 ["ok"] = analysis["ok"]?.GetValue<bool>() == true,
                 ["analysis"] = analysis,
@@ -44,7 +44,7 @@ namespace TiaMcpServer.ModelContextProtocol
         {
             var tableName = GetString(root, "Name", "name", GetString(root, "TableName", "tableName", "Classic_HMI_Tags"));
             if (string.IsNullOrWhiteSpace(tableName))
-                throw new ArgumentException("Classic HMI tag table name is required.");
+                throw new ArgumentException("El nombre de la tabla de variables Classic HMI es obligatorio.");
             var tags = (root["Tags"] as JsonArray ?? root["tags"] as JsonArray ?? new JsonArray())
                 .OfType<JsonObject>()
                 .ToArray();
@@ -86,7 +86,7 @@ namespace TiaMcpServer.ModelContextProtocol
                 var table = doc.Descendants("Hmi.Tag.TagTable").FirstOrDefault();
                 if (table == null)
                 {
-                    errors.Add("missing-tag-table: Hmi.Tag.TagTable element is required.");
+                    errors.Add("missing-tag-table: el elemento Hmi.Tag.TagTable es obligatorio.");
                     return result;
                 }
 
@@ -100,7 +100,7 @@ namespace TiaMcpServer.ModelContextProtocol
                 foreach (var tag in tags)
                 {
                     var name = tag.Element("AttributeList")?.Element("Name")?.Value ?? "";
-                    if (string.IsNullOrWhiteSpace(name)) errors.Add("unnamed-tag: Hmi.Tag.Tag has no Name.");
+                    if (string.IsNullOrWhiteSpace(name)) errors.Add("unnamed-tag: Hmi.Tag.Tag no tiene Name.");
                     else if (!names.Add(name)) errors.Add("duplicate-tag-name: " + name);
 
                     var controllerTag = tag.Element("LinkList")?.Element("ControllerTag")?.Element("Name")?.Value ?? "";
@@ -170,27 +170,27 @@ namespace TiaMcpServer.ModelContextProtocol
         private static void ValidateTags(JsonObject[] tags)
         {
             if (tags.Length == 0)
-                throw new ArgumentException("Classic HMI tag table requires at least one tag.");
+                throw new ArgumentException("La tabla de variables Classic HMI requiere al menos una variable.");
             var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (var tag in tags)
             {
                 var name = GetString(tag, "Name", "name", "");
                 if (string.IsNullOrWhiteSpace(name))
-                    throw new ArgumentException("Classic HMI tag Name is required.");
+                    throw new ArgumentException("El Name de la variable Classic HMI es obligatorio.");
                 if (!names.Add(name))
-                    throw new ArgumentException("Duplicate Classic HMI tag name: " + name);
+                    throw new ArgumentException("Nombre de variable Classic HMI duplicado: " + name);
 
                 var connection = GetString(tag, "Connection", "connection", "");
                 var controllerTag = GetString(tag, "ControllerTag", "controllerTag", GetString(tag, "PlcTag", "plcTag", ""));
                 if (!string.IsNullOrWhiteSpace(connection) ^ !string.IsNullOrWhiteSpace(controllerTag))
-                    throw new ArgumentException("Classic HMI symbolic tag requires both Connection and ControllerTag/PlcTag: " + name);
+                    throw new ArgumentException("La variable simbólica Classic HMI requiere Connection y ControllerTag/PlcTag: " + name);
             }
         }
 
         private static string DefaultLength(string dataType)
         {
             if (string.IsNullOrWhiteSpace(dataType)) return "2";
-            // V21 Classic HMI 要求 Length 与 PLC 数据类型字节数一致；不一致 import 直接拒绝。
+            // Classic HMI V21 exige que Length coincida con los bytes del tipo PLC; de lo contrario rechaza la importación.
             switch (dataType.Trim().ToUpperInvariant())
             {
                 case "BOOL":  return "1";
@@ -198,7 +198,7 @@ namespace TiaMcpServer.ModelContextProtocol
                 case "WORD": case "INT": case "UINT": return "2";
                 case "DWORD": case "DINT": case "UDINT": case "REAL": case "TIME": case "TIME_OF_DAY": case "DATE_AND_TIME": case "TOD": return "4";
                 case "LWORD": case "LINT": case "ULINT": case "LREAL": case "LTIME": case "DTL": return "8";
-                default: return "2"; // 未识别类型给最常见值，调用方可手工传 Length 覆盖
+                default: return "2"; // Para tipos desconocidos se usa el valor más común; el llamador puede especificar Length.
             }
         }
 

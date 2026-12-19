@@ -65,7 +65,7 @@ namespace TiaMcpServer.ModelContextProtocol
             try
             {
                 root = JsonNode.Parse(File.ReadAllText(templateFile)) as JsonObject
-                    ?? throw new InvalidOperationException("root is not an object");
+                    ?? throw new InvalidOperationException("la raíz no es un objeto");
             }
             catch (Exception ex)
             {
@@ -87,14 +87,14 @@ namespace TiaMcpServer.ModelContextProtocol
                 var layout = designSystem["Layout"] as JsonObject ?? designSystem["layout"] as JsonObject;
                 row["paletteColorCount"] = palette?.Count ?? 0;
                 row["layoutGrid"] = GetJsonInt(layout?["Grid"] ?? layout?["grid"], 0);
-                if ((palette?.Count ?? 0) < 6) warnings.Add("missing-design-system-field: Palette should contain at least 6 named colors.");
-                if (GetJsonInt(layout?["Grid"] ?? layout?["grid"], 0) <= 0) warnings.Add("missing-design-system-field: Layout.Grid should be a positive number.");
+                if ((palette?.Count ?? 0) < 6) warnings.Add("missing-design-system-field: Palette debe contener al menos 6 colores con nombre.");
+                if (GetJsonInt(layout?["Grid"] ?? layout?["grid"], 0) <= 0) warnings.Add("missing-design-system-field: Layout.Grid debe ser un número positivo.");
             }
 
             var screen = root["Screen"] as JsonObject ?? root["screen"] as JsonObject;
             if (screen == null)
             {
-                errors.Add("missing-screen: Screen object is required.");
+                errors.Add("missing-screen: el objeto Screen es obligatorio.");
                 row["status"] = "fail";
                 return row;
             }
@@ -105,14 +105,14 @@ namespace TiaMcpServer.ModelContextProtocol
             row["height"] = screenHeight;
             if (screenWidth < 320 || screenHeight < 240)
             {
-                errors.Add("invalid-size: screen must be at least 320x240.");
+                errors.Add("invalid-size: la pantalla debe medir al menos 320x240.");
             }
 
             var items = (root["Items"] as JsonArray ?? root["items"] as JsonArray ?? new JsonArray()).OfType<JsonObject>().ToArray();
             row["itemCount"] = items.Length;
             if (items.Length == 0)
             {
-                warnings.Add("empty-screen: no screen items found.");
+                warnings.Add("empty-screen: no se encontraron elementos de pantalla.");
             }
 
             var boxes = new List<Dictionary<string, object>>();
@@ -125,12 +125,12 @@ namespace TiaMcpServer.ModelContextProtocol
                 var top = GetJsonInt(item["Top"] ?? item["top"], 0);
                 var width = GetJsonInt(item["Width"] ?? item["width"], 0);
                 var height = GetJsonInt(item["Height"] ?? item["height"], 0);
-                if (string.IsNullOrWhiteSpace(name)) warnings.Add("unnamed-item: " + type + " at " + left + "," + top);
+                if (string.IsNullOrWhiteSpace(name)) warnings.Add("unnamed-item: " + type + " en " + left + "," + top);
                 else if (!names.Add(name)) errors.Add("duplicate-item-name: " + name);
 
                 if (width <= 0 || height <= 0)
                 {
-                    errors.Add("invalid-size: " + name + " has non-positive width/height.");
+                    errors.Add("invalid-size: " + name + " tiene anchura o altura no positiva.");
                     continue;
                 }
 
@@ -139,14 +139,14 @@ namespace TiaMcpServer.ModelContextProtocol
                     errors.Add("item-out-of-screen: " + name + " bounds=" + left + "," + top + "," + width + "," + height);
                 }
 
-                if (type.IndexOf("Button", StringComparison.OrdinalIgnoreCase) >= 0 && (width < 72 || height < 40)) warnings.Add("small-button: " + name + " is smaller than 72x40.");
-                if (type.IndexOf("IOField", StringComparison.OrdinalIgnoreCase) >= 0 && height < 28) warnings.Add("small-iofield: " + name + " height is smaller than 28.");
+                if (type.IndexOf("Button", StringComparison.OrdinalIgnoreCase) >= 0 && (width < 72 || height < 40)) warnings.Add("small-button: " + name + " mide menos de 72x40.");
+                if (type.IndexOf("IOField", StringComparison.OrdinalIgnoreCase) >= 0 && height < 28) warnings.Add("small-iofield: la altura de " + name + " es inferior a 28.");
 
                 var props = item["Properties"] as JsonObject ?? item["properties"] as JsonObject ?? new JsonObject();
                 var text = ExtractTemplateText(item["Text"] ?? item["text"]);
                 if (!string.IsNullOrWhiteSpace(text) && LooksTextTooWide(text, width, GetJsonInt(props["FontSize"] ?? props["fontSize"], 16)))
                 {
-                    warnings.Add("text-may-overflow: " + name + " text length may exceed width.");
+                    warnings.Add("text-may-overflow: la longitud del texto de " + name + " puede superar la anchura.");
                 }
 
                 boxes.Add(new Dictionary<string, object>
@@ -172,7 +172,7 @@ namespace TiaMcpServer.ModelContextProtocol
                     if (smaller > 0 && overlap >= smaller * 0.55)
                     {
                         severeOverlapCount++;
-                        if (severeOverlapCount <= 20) warnings.Add("layout-overlap: " + boxes[i]["name"] + " overlaps " + boxes[j]["name"]);
+                        if (severeOverlapCount <= 20) warnings.Add("layout-overlap: " + boxes[i]["name"] + " se superpone a " + boxes[j]["name"]);
                     }
                 }
             }
@@ -181,7 +181,7 @@ namespace TiaMcpServer.ModelContextProtocol
             var totalItemArea = boxes.Sum(box => (int)box["width"] * (int)box["height"]);
             var screenArea = Math.Max(1, screenWidth * screenHeight);
             row["layoutDensity"] = Math.Round(totalItemArea / (double)screenArea, 3);
-            if (totalItemArea / (double)screenArea > 1.35) warnings.Add("dense-screen: total item area is more than 135% of screen area.");
+            if (totalItemArea / (double)screenArea > 1.35) warnings.Add("dense-screen: el área total de los elementos supera el 135% del área de la pantalla.");
 
             try
             {
@@ -190,7 +190,7 @@ namespace TiaMcpServer.ModelContextProtocol
                     : executionJsonCheck(templateFile);
                 if (!string.Equals(row["executionJsonChecked"]?.ToString(), "True", StringComparison.OrdinalIgnoreCase))
                 {
-                    errors.Add("execution-json-build-failed: generated execution JSON item count mismatch.");
+                    errors.Add("execution-json-build-failed: el número de elementos del JSON de ejecución generado no coincide.");
                 }
             }
             catch (Exception ex)

@@ -12,23 +12,23 @@ using System.Xml.Linq;
 namespace TiaMcpServer.ModelContextProtocol
 {
     /// <summary>
-    /// 离线检查 PLC XML Builder 所需的金样本是否齐全、可解析、结构可用。
-    /// 这里只读 TMP_EXPORT/_verify，不连接 TIA，不导入项目。
+    /// Comprueba sin conexión que las muestras de referencia de PLC XML Builder estén completas, sean analizables y tengan una estructura utilizable.
+    /// Solo lee TMP_EXPORT/_verify; no conecta con TIA ni importa proyectos.
     /// </summary>
     public static class PlcBuilderFixtureReadinessAnalyzer
     {
         private static readonly FixtureRule[] RequiredFixtures =
         {
-            new FixtureRule("udt", "UDT_Fault.xml", Array.Empty<string>(), "UDT/PLC 数据类型金样本", new[] { "SW.Types.PlcStruct" }),
-            new FixtureRule("tag-table", "TagTable_StartStop.xml", Array.Empty<string>(), "PLC 变量表金样本", new[] { "SW.Tags.PlcTagTable", "SW.Tags.PlcTag" }),
-            new FixtureRule("scl-fc", "FC_StartStop.xml", Array.Empty<string>(), "SCL FC 金样本", new[] { "SW.Blocks.FC", "StructuredText" }),
+            new FixtureRule("udt", "UDT_Fault.xml", Array.Empty<string>(), "Muestra de referencia de tipos de datos UDT/PLC", new[] { "SW.Types.PlcStruct" }),
+            new FixtureRule("tag-table", "TagTable_StartStop.xml", Array.Empty<string>(), "Muestra de referencia de tabla de variables PLC", new[] { "SW.Tags.PlcTagTable", "SW.Tags.PlcTag" }),
+            new FixtureRule("scl-fc", "FC_StartStop.xml", Array.Empty<string>(), "Muestra de referencia SCL FC", new[] { "SW.Blocks.FC", "StructuredText" }),
             new FixtureRule(
                 "lad-flgnet",
                 Path.Combine("..", "Source", "5T车", "Blocks", "01_手动控制", "FC控制", "05-故障保护.xml"),
                 new[] { Path.Combine("Limit_Protect_roundtrip.xml", "Limit_Protect.xml") },
-                "LAD/FlgNet 金样本",
+                "Muestra de referencia LAD/FlgNet",
                 new[] { "SW.Blocks.FC", "FlgNet" }),
-            new FixtureRule("global-db", Path.Combine("Sim_Data_roundtrip.xml", "Sim_Data.xml"), Array.Empty<string>(), "全局 DB 金样本", new[] { "SW.Blocks.GlobalDB" })
+            new FixtureRule("global-db", Path.Combine("Sim_Data_roundtrip.xml", "Sim_Data.xml"), Array.Empty<string>(), "Muestra de referencia de DB global", new[] { "SW.Blocks.GlobalDB" })
         };
 
         public static JsonObject Analyze(string fixtureDirectory)
@@ -41,9 +41,9 @@ namespace TiaMcpServer.ModelContextProtocol
                 ["exists"] = Directory.Exists(fixtureDirectory),
                 ["safetyPolicy"] = new JsonObject
                 {
-                    ["tia"] = "离线只读检查：不连接 TIA Portal，不打开项目，不导入 PLC 对象。",
-                    ["write"] = "只写 reports 目录下的检查报告，不修改 TMP_EXPORT、参考项目或交付包。",
-                    ["purpose"] = "作为 PLC XML Builder 的第一道回归门，先确认金样本齐全且结构可识别。"
+                    ["tia"] = "Comprobación de solo lectura y sin conexión: no conecta con TIA Portal, no abre proyectos ni importa objetos PLC.",
+                    ["write"] = "Solo escribe informes de comprobación en reports; no modifica TMP_EXPORT, proyectos de referencia ni paquetes de entrega.",
+                    ["purpose"] = "Primera comprobación de regresión de PLC XML Builder: confirma que las muestras estén completas y tengan una estructura reconocible."
                 }
             };
 
@@ -81,32 +81,32 @@ namespace TiaMcpServer.ModelContextProtocol
         public static string BuildMarkdown(JsonObject root, string jsonPath)
         {
             var md = new StringBuilder();
-            md.AppendLine("# PLC Builder Fixture Readiness");
+            md.AppendLine("# Disponibilidad de muestras de PLC Builder");
             md.AppendLine();
-            md.AppendLine("Generated: " + root["timestamp"]);
+            md.AppendLine("Generado: " + root["timestamp"]);
             md.AppendLine("JSON: " + jsonPath);
             md.AppendLine();
-            md.AppendLine("## Safety");
-            md.AppendLine("- 离线只读检查，不连接 TIA Portal，不打开项目，不导入 PLC 对象。");
-            md.AppendLine("- 只生成 reports 下的检查报告，不修改 TMP_EXPORT、reference 或交付包。");
+            md.AppendLine("## Seguridad");
+            md.AppendLine("- Comprobación de solo lectura y sin conexión; no conecta con TIA Portal, no abre proyectos ni importa objetos PLC.");
+            md.AppendLine("- Solo genera informes en reports; no modifica TMP_EXPORT, reference ni paquetes de entrega.");
             md.AppendLine();
 
             var summary = root["summary"] as JsonObject;
-            md.AppendLine("## Summary");
-            md.AppendLine("- Fixture directory: " + root["fixtureDirectory"]);
+            md.AppendLine("## Resumen");
+            md.AppendLine("- Directorio de muestras: " + root["fixtureDirectory"]);
             md.AppendLine("- OK: " + root["ok"]);
-            md.AppendLine("- Required: " + summary?["required"] + ", pass: " + summary?["pass"] + ", fail: " + summary?["fail"]);
+            md.AppendLine("- Requeridas: " + summary?["required"] + ", correctas: " + summary?["pass"] + ", fallidas: " + summary?["fail"]);
             md.AppendLine();
 
-            md.AppendLine("## Fixtures");
+            md.AppendLine("## Muestras");
             if (root["fixtures"] is JsonArray fixtures)
             {
                 foreach (var node in fixtures.OfType<JsonObject>())
                 {
                     md.AppendLine("- " + node["id"] + " / " + node["title"] + ": " + node["status"]);
-                    md.AppendLine("  - path: " + node["path"]);
-                    md.AppendLine("  - required markers: " + string.Join(", ", (node["requiredMarkers"] as JsonArray ?? new JsonArray()).Select(x => x?.ToString())));
-                    md.AppendLine("  - detected markers: " + string.Join(", ", (node["detectedMarkers"] as JsonArray ?? new JsonArray()).Select(x => x?.ToString())));
+                    md.AppendLine("  - ruta: " + node["path"]);
+                    md.AppendLine("  - marcadores requeridos: " + string.Join(", ", (node["requiredMarkers"] as JsonArray ?? new JsonArray()).Select(x => x?.ToString())));
+                    md.AppendLine("  - marcadores detectados: " + string.Join(", ", (node["detectedMarkers"] as JsonArray ?? new JsonArray()).Select(x => x?.ToString())));
                     if (!string.IsNullOrWhiteSpace(node["error"]?.ToString()))
                     {
                         md.AppendLine("  - error: " + node["error"]);
@@ -115,7 +115,7 @@ namespace TiaMcpServer.ModelContextProtocol
             }
             md.AppendLine();
 
-            md.AppendLine("## Next Builder Scope");
+            md.AppendLine("## Siguiente alcance del constructor");
             if (root["nextBuilderScope"] is JsonArray steps)
             {
                 foreach (var step in steps)
@@ -146,8 +146,8 @@ namespace TiaMcpServer.ModelContextProtocol
             {
                 json["status"] = Directory.Exists(path) ? "FAIL: expected XML file but found directory" : "FAIL: missing";
                 json["error"] = Directory.Exists(path)
-                    ? "路径是目录，需要指向目录内的真实 XML 文件。"
-                    : "金样本文件不存在。";
+                    ? "La ruta es un directorio; debe apuntar a un archivo XML real dentro de él."
+                    : "El archivo de muestra de referencia no existe.";
                 json["detectedMarkers"] = new JsonArray();
                 return new FixtureResult(false, json);
             }
@@ -176,7 +176,7 @@ namespace TiaMcpServer.ModelContextProtocol
                 if (detected.Length != rule.RequiredMarkers.Length)
                 {
                     var missing = rule.RequiredMarkers.Except(detected, StringComparer.Ordinal).ToArray();
-                    json["error"] = "缺少结构标记: " + string.Join(", ", missing);
+                    json["error"] = "Faltan marcadores estructurales: " + string.Join(", ", missing);
                 }
 
                 return new FixtureResult(detected.Length == rule.RequiredMarkers.Length, json);
@@ -196,16 +196,16 @@ namespace TiaMcpServer.ModelContextProtocol
             {
                 return new JsonArray
                 {
-                    "先补齐或修正失败金样本，避免后续 Builder 在错误样本上开发。",
-                    "修正后重新运行 --generate-plc-builder-fixture-readiness，全部 PASS 后再进入 XML Builder 实现。"
+                    "Completa o corrige primero las muestras fallidas para evitar desarrollar el Builder con muestras incorrectas.",
+                    "Tras corregirlas, vuelve a ejecutar --generate-plc-builder-fixture-readiness y continúa con XML Builder solo cuando todas pasen."
                 };
             }
 
             return new JsonArray
             {
-                "第一步实现 BuildUdtXml 或 BuildPlcTagTableXml，并使用本报告中的 UDT/变量表样本做 XML 解析回归。",
-                "第二步实现 StructuredTextBuilder，只覆盖赋值、IF、调用、变量访问的最小集合。",
-                "第三步再处理 FlgNetBuilder，必须用 LAD/FlgNet 金样本验证 Wire、NameCon、IdentCon 引用闭合。"
+                "Primero implementa BuildUdtXml o BuildPlcTagTableXml y usa las muestras UDT y de tablas de variables de este informe para las pruebas de regresión XML.",
+                "Después implementa StructuredTextBuilder con un conjunto mínimo de asignaciones, IF, llamadas y acceso a variables.",
+                "Por último, aborda FlgNetBuilder y verifica con muestras LAD/FlgNet que las referencias Wire, NameCon e IdentCon estén resueltas."
             };
         }
 

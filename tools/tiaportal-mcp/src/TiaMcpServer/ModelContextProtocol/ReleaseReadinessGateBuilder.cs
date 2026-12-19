@@ -6,8 +6,8 @@ using System.Text.Json.Nodes;
 namespace TiaMcpServer.ModelContextProtocol
 {
     /// <summary>
-    /// 商用就绪门禁构建器。
-    /// 用于把离线验收套件、诊断报告、运行手册和发布清单汇总成一份可交付、可审计的缺口报告。
+    /// Constructor de la compuerta de preparación comercial.
+    /// Reúne la suite de validación sin conexión, el informe de diagnóstico, el manual de ejecución y el manifiesto de publicación en un informe de carencias entregable y auditable.
     /// </summary>
     public static class ReleaseReadinessGateBuilder
     {
@@ -20,30 +20,30 @@ namespace TiaMcpServer.ModelContextProtocol
 
             var gates = new JsonArray
             {
-                Gate("offline-release-suite", "离线发布套件必须通过",
+                Gate("offline-release-suite", "La suite de publicación sin conexión debe superarse",
                     suiteRoot["ok"]?.GetValue<bool>() == true && diagnostics["suiteOk"]?.GetValue<bool>() == true,
-                    "先保证不连接 TIA、不修改工程的离线套件 OK=true，作为外发包最小自检入口。"),
-                Gate("no-failed-items", "诊断报告不能存在失败项",
+                    "Primero hay que garantizar que la suite sin conexión, que no conecta con TIA ni modifica el proyecto, dé OK=true; es el punto mínimo de autocomprobación del paquete que se entrega."),
+                Gate("no-failed-items", "El informe de diagnóstico no puede contener elementos fallidos",
                     (diagnostics["failedItems"] as JsonArray ?? new JsonArray()).Count == 0,
-                    "任何 failedItems 都必须先修复或明确降级说明，禁止带失败项宣传为完整商用品。"),
-                Gate("online-monitoring-read-only", "在线能力只允许只读监视",
+                    "Cualquier failedItems debe corregirse antes o documentarse expresamente como degradación; se prohíbe presentarlo como producto comercial completo con elementos fallidos."),
+                Gate("online-monitoring-read-only", "Las funciones en línea solo permiten supervisión de solo lectura",
                     HasObservation(diagnostics, "online-safety", "pass"),
-                    "在线监视只读是安全红线；不得通过监控表在线修改对象。"),
-                Gate("force-capability-disabled", "禁止 Force/强制表能力",
-                    SafetyRedlinesContain(diagnostics, "Force") && SafetyRedlinesContain(diagnostics, "强制"),
-                    "发布物中不能暴露、生成或执行强制表相关能力。"),
-                Gate("hmi-plc-real-symbol-sync", "HMI 绑定必须同步到真实 PLC 符号",
+                    "La supervisión en línea de solo lectura es una línea roja de seguridad; no se pueden modificar objetos en línea mediante tablas de observación."),
+                Gate("force-capability-disabled", "Se prohíben las funciones de Force/tabla de forzado",
+                    SafetyRedlinesContain(diagnostics, "Force") && SafetyRedlinesContain(diagnostics, "forzado"),
+                    "El paquete publicado no puede exponer, generar ni ejecutar funciones relacionadas con tablas de forzado."),
+                Gate("hmi-plc-real-symbol-sync", "Los enlaces HMI deben sincronizarse con símbolos PLC reales",
                     !HasBlockingObservation(diagnostics, "hmi-plc-sync"),
-                    "所有 HMI tag、控件动态化和事件目标必须来自真实 PLC tag 或 DB 成员，不能凭空绑定 M 点。"),
-                Gate("hmi-action-api-readback", "HMI 导航/弹窗/事件 API 必须临时工程发现并读回",
+                    "Todas las variables HMI, dinamizaciones de controles y destinos de eventos deben proceder de variables PLC o miembros de DB reales; no se pueden enlazar marcas M inventadas."),
+                Gate("hmi-action-api-readback", "Las API de navegación/ventanas emergentes/eventos HMI deben descubrirse y leerse de vuelta en un proyecto temporal",
                     !HasBlockingObservation(diagnostics, "hmi-action-api-discovery"),
-                    "WinCC Unified 事件 API 不能只靠猜测脚本；需要临时项目发现、应用、读回和 SyntaxCheck 证据。"),
-                Gate("temporary-tia-project-proof", "写入型能力需要临时 TIA 工程证据",
+                    "Las API de eventos de WinCC Unified no pueden basarse solo en scripts supuestos; se necesitan pruebas de descubrimiento, aplicación, lectura posterior y SyntaxCheck en un proyecto temporal."),
+                Gate("temporary-tia-project-proof", "Las funciones de escritura necesitan pruebas en un proyecto TIA temporal",
                     HasTemporaryProjectProof(suiteRoot, diagnostics, runbook),
-                    "外发前至少要保留临时 TIA V21 工程导入、读回、SyntaxCheck 或编译诊断证据。"),
-                Gate("delivery-package-sync-controlled", "交付包同步必须显式授权",
-                    SafetyRedlinesContain(diagnostics, "交付包"),
-                    "代码侧可以继续优化，但同步到交付文件夹必须有明确许可并重新跑验收。")
+                    "Antes de la entrega deben conservarse al menos pruebas de importación, lectura posterior, SyntaxCheck o diagnóstico de compilación en un proyecto TIA V21 temporal."),
+                Gate("delivery-package-sync-controlled", "La sincronización del paquete de entrega requiere autorización explícita",
+                    SafetyRedlinesContain(diagnostics, "paquete de entrega"),
+                    "El código puede seguir optimizándose, pero sincronizarlo con la carpeta de entrega requiere un permiso explícito y volver a ejecutar la validación.")
             };
 
             var gaps = new JsonArray(gates
@@ -77,36 +77,36 @@ namespace TiaMcpServer.ModelContextProtocol
         public static string BuildMarkdown(JsonObject gateReport, string jsonPath)
         {
             var md = new StringBuilder();
-            md.AppendLine("# TIA MCP Release Readiness Gate");
+            md.AppendLine("# Compuerta de preparación para publicación de TIA MCP");
             md.AppendLine();
-            md.AppendLine("Generated: " + gateReport["timestamp"]);
+            md.AppendLine("Generado: " + gateReport["timestamp"]);
             md.AppendLine("JSON: " + jsonPath);
             md.AppendLine();
-            md.AppendLine("## Summary");
-            md.AppendLine("- Release ready: " + gateReport["releaseReady"]);
-            md.AppendLine("- Gates: " + gateReport["gateCount"]);
-            md.AppendLine("- Passed: " + gateReport["passedGateCount"]);
-            md.AppendLine("- Failed: " + gateReport["failedGateCount"]);
+            md.AppendLine("## Resumen");
+            md.AppendLine("- Listo para publicar: " + gateReport["releaseReady"]);
+            md.AppendLine("- Compuertas: " + gateReport["gateCount"]);
+            md.AppendLine("- Superadas: " + gateReport["passedGateCount"]);
+            md.AppendLine("- Fallidas: " + gateReport["failedGateCount"]);
             md.AppendLine();
-            md.AppendLine("## Gates");
+            md.AppendLine("## Compuertas");
             foreach (var node in gateReport["gates"] as JsonArray ?? new JsonArray())
             {
                 if (node is not JsonObject gate) continue;
-                md.AppendLine("- " + gate["id"] + ": " + (gate["passed"]?.GetValue<bool>() == true ? "PASS" : "BLOCKED") + " - " + gate["title"]);
-                md.AppendLine("  - evidence: " + gate["requiredEvidence"]);
+                md.AppendLine("- " + gate["id"] + ": " + (gate["passed"]?.GetValue<bool>() == true ? "SUPERADA" : "BLOQUEADA") + " - " + gate["title"]);
+                md.AppendLine("  - pruebas: " + gate["requiredEvidence"]);
             }
             md.AppendLine();
-            md.AppendLine("## Gaps");
+            md.AppendLine("## Carencias");
             var gaps = gateReport["gaps"] as JsonArray ?? new JsonArray();
             if (gaps.Count == 0)
-                md.AppendLine("- None.");
+                md.AppendLine("- Ninguna.");
             foreach (var node in gaps)
             {
                 if (node is not JsonObject gap) continue;
                 md.AppendLine("- " + gap["id"] + ": " + gap["nextAction"]);
             }
             md.AppendLine();
-            md.AppendLine("## Safety Redlines");
+            md.AppendLine("## Líneas rojas de seguridad");
             foreach (var redline in gateReport["safetyRedlines"] as JsonArray ?? new JsonArray())
             {
                 md.AppendLine("- " + redline);
@@ -155,24 +155,24 @@ namespace TiaMcpServer.ModelContextProtocol
             var runbookJson = runbook.ToJsonString();
             return classicPreflightOk &&
                    (suiteJson.IndexOf("temporary", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                    suiteJson.IndexOf("临时", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                    suiteJson.IndexOf("temporal", StringComparison.OrdinalIgnoreCase) >= 0 ||
                     runbookJson.IndexOf("temporary", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                    runbookJson.IndexOf("临时", StringComparison.OrdinalIgnoreCase) >= 0);
+                    runbookJson.IndexOf("temporal", StringComparison.OrdinalIgnoreCase) >= 0);
         }
 
         private static string BuildNextAction(string id)
         {
             return id switch
             {
-                "offline-release-suite" => "重新运行 offline release suite，确保 OK=true 后再进入交付判断。",
-                "no-failed-items" => "逐项修复 diagnostics.failedItems，必要时补充失败降级说明和测试。",
-                "online-monitoring-read-only" => "重新运行在线监视安全自测，确认没有在线写值、监控表修改和 Force 能力。",
-                "force-capability-disabled" => "补齐 Force/强制表禁止策略，并在自测中验证不会暴露相关工具。",
-                "hmi-plc-real-symbol-sync" => "为 HMI 模板提供真实 PLC tag/DB 成员映射，重新跑 PLC-HMI 同步预检。",
-                "hmi-action-api-readback" => "用临时 TIA V21 工程发现 WinCC Unified 事件 API，应用后读回并保留 SyntaxCheck 证据。",
-                "temporary-tia-project-proof" => "补跑临时 TIA 工程导入、读回、SyntaxCheck/编译诊断，保存报告路径。",
-                "delivery-package-sync-controlled" => "等待明确授权后再同步交付包，并同步后重新跑 release suite。",
-                _ => "补齐该门禁要求的证据后重新生成 readiness gate。"
+                "offline-release-suite" => "Vuelve a ejecutar la offline release suite y asegúrate de que dé OK=true antes de evaluar la entrega.",
+                "no-failed-items" => "Corrige uno por uno los diagnostics.failedItems y, si es necesario, añade explicaciones de degradación y pruebas.",
+                "online-monitoring-read-only" => "Vuelve a ejecutar la autoprueba de seguridad de supervisión en línea y confirma que no hay escritura de valores en línea, modificación de tablas de observación ni funciones de Force.",
+                "force-capability-disabled" => "Completa la política de prohibición de Force/tablas de forzado y verifica en la autoprueba que no se exponen herramientas relacionadas.",
+                "hmi-plc-real-symbol-sync" => "Proporciona a la plantilla HMI una asignación a variables PLC/miembros de DB reales y vuelve a ejecutar la comprobación previa de sincronización PLC-HMI.",
+                "hmi-action-api-readback" => "Descubre las API de eventos de WinCC Unified en un proyecto TIA V21 temporal, léelas de vuelta tras aplicarlas y conserva las pruebas de SyntaxCheck.",
+                "temporary-tia-project-proof" => "Ejecuta la importación, lectura posterior y diagnóstico de SyntaxCheck/compilación en un proyecto TIA temporal y guarda la ruta del informe.",
+                "delivery-package-sync-controlled" => "Espera una autorización explícita antes de sincronizar el paquete de entrega y, tras sincronizarlo, vuelve a ejecutar la release suite.",
+                _ => "Completa las pruebas que exige esta compuerta y vuelve a generar la readiness gate."
             };
         }
     }

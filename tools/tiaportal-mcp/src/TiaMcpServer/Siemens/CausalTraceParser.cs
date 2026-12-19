@@ -8,15 +8,15 @@ using System.Xml.Linq;
 
 namespace TiaMcpServer.Siemens
 {
-    // Pure SimaticML logic parser for the causal tracer. Deliberately has NO
-    // TIA Openness dependency so it can be unit-tested standalone against exported
-    // block XML. Two network shapes are handled, matched by element LocalName
-    // (namespace/version agnostic):
-    //   - StructuredText: token stream  (LHS := RHS;)
-    //   - FlgNet (LAD/FBD): Parts (Access operands + Contact/Coil instructions) + Wires
+    // Analizador puro de la lógica SimaticML para el rastreador causal. No tiene
+    // dependencia de TIA Openness a propósito, para poder probarlo de forma aislada con el XML
+    // de bloques exportados. Se procesan dos formas de red, identificadas por el LocalName del elemento
+    // (independiente del espacio de nombres y la versión):
+    //   - StructuredText: flujo de tokens  (LHS := RHS;)
+    //   - FlgNet (LAD/FBD): Parts (operandos Access + instrucciones Contact/Coil) + Wires
     public static class CausalTraceParser
     {
-        // Test seam: run the parser on a single exported block XML file.
+        // Punto de prueba: ejecuta el analizador sobre un único archivo XML de bloque exportado.
         public static JsonObject AnalyzeXmlFileForTest(string xmlPath, string tag)
         {
             var writeSites = new JsonArray();
@@ -179,7 +179,7 @@ namespace TiaMcpServer.Siemens
                 if (!OperandMatches(coilOperand, normTag)) continue;
 
                 wroteTagHere = true;
-                string writeKind = coilType == "SCoil" ? "S (set)" : coilType == "RCoil" ? "R (reset)" : "= (assign)";
+                string writeKind = coilType == "SCoil" ? "S (activar)" : coilType == "RCoil" ? "R (desactivar)" : "= (asignar)";
 
                 var conds = new JsonArray();
                 foreach (var op in allOperands.Distinct())
@@ -223,7 +223,7 @@ namespace TiaMcpServer.Siemens
             return null;
         }
 
-        // ── Operand resolution & matching ─────────────────────────────────────────
+        // ── Resolución y coincidencia de operandos ────────────────────────────────
         private static string? ResolveOperand(XElement access, out bool isLiteral)
         {
             isLiteral = false;

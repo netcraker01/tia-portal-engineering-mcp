@@ -10,18 +10,18 @@ using System.Text.Json.Nodes;
 namespace TiaMcpServer.ModelContextProtocol
 {
     /// <summary>
-    /// V2 计划严格完成度审计器。
-    /// 用途：把 docs/TIA_MCP_常见操作全覆盖方案_V2_二次优化计划.md 中的关键验收项拆成可复查证据，
-    /// 防止离线套件通过后误把“仍需真实 TIA/在线目标验证”的项目标成 100%。
+    /// Auditor estricto del grado de finalización del plan V2.
+    /// Finalidad: desglosar los criterios de aceptación clave de docs/TIA_MCP_常见操作全覆盖方案_V2_二次优化计划.md en evidencias comprobables,
+    /// para evitar que, tras superar el conjunto de pruebas sin conexión, se marque como 100 % un elemento que "aún requiere verificación con un TIA real o un destino en línea".
     /// </summary>
     public static class V2PlanCompletionAuditor
     {
         public static JsonObject Run(string workspaceRoot, string reportDirectory)
         {
             if (string.IsNullOrWhiteSpace(workspaceRoot))
-                throw new ArgumentException("Workspace root is required.", nameof(workspaceRoot));
+                throw new ArgumentException("Se requiere la raíz del área de trabajo.", nameof(workspaceRoot));
             if (string.IsNullOrWhiteSpace(reportDirectory))
-                throw new ArgumentException("Report directory is required.", nameof(reportDirectory));
+                throw new ArgumentException("Se requiere el directorio de informes.", nameof(reportDirectory));
 
             workspaceRoot = Path.GetFullPath(workspaceRoot);
             reportDirectory = Path.GetFullPath(reportDirectory);
@@ -48,56 +48,56 @@ namespace TiaMcpServer.ModelContextProtocol
 
             var items = new List<JsonObject>
             {
-                Item("plc-builder-tools-exposed", "PLC builder 工具已暴露为 MCP 工具", true,
+                Item("plc-builder-tools-exposed", "Herramientas builder de PLC expuestas como herramientas MCP", true,
                     HasAll(evidence.McpServer, "BuildPlcUdtXml", "BuildPlcTagTableXml", "BuildPlcGlobalDbXml", "BuildStructuredTextXml", "BuildFlgNetCallXml", "ComposePlcFcBlockXml"),
-                    "McpServer.cs 中应能找到 UDT/TagTable/GlobalDB/ST/FlgNet/FC builder 工具。"),
-                Item("plc-build-and-import-dryrun", "PlcBuildAndImport 默认 dryRun 且有回归测试", true,
+                    "En McpServer.cs deben encontrarse las herramientas builder de UDT/TagTable/GlobalDB/ST/FlgNet/FC."),
+                Item("plc-build-and-import-dryrun", "PlcBuildAndImport usa dryRun por defecto y tiene pruebas de regresión", true,
                     evidence.McpServer.Contains("PlcBuildAndImport") && evidence.McpServer.Contains("Default dryRun=true") && evidence.Tests.Contains("Test_PlcBuildAndImport_DryRunWritesAndClassifiesXml"),
-                    "一步式工具默认不得连接或写入 TIA，必须有 dryRun 测试。"),
-                Item("plc-fb-builder", "PLC FB 至少可由结构化输入 build+import", true,
+                    "La herramienta de un solo paso no debe conectarse a TIA ni escribir en él por defecto; debe existir una prueba de dryRun."),
+                Item("plc-fb-builder", "Los FB de PLC se pueden construir e importar (build+import) al menos desde una entrada estructurada", true,
                     HasAny(evidence.McpServer, "ComposePlcFbBlockXml", "BuildPlcFbXml", "kind: udt|tagtable|globaldb|fc|fb"),
-                    "V2 验收写明 UDT/TagTable/DB/FC/FB 至少可 build+import；当前没有 FB 时不能标 100%。"),
-                Item("plc-golden-fixtures", "PLC builder golden fixtures 离线回归通过", true,
+                    "La aceptación de V2 establece que UDT/TagTable/DB/FC/FB deben poder hacer build+import al menos; si actualmente no hay FB, no se puede marcar 100 %."),
+                Item("plc-golden-fixtures", "Los golden fixtures de los builder de PLC superan la regresión sin conexión", true,
                     LatestSuiteItemOk(evidence.ReleaseSuite, "plc-builder-offline-suite") && evidence.Tests.Contains("Test_PlcBuilderMcpTools"),
-                    "离线套件需覆盖 TMP_EXPORT/_verify 金样本，并且测试存在。"),
-                Item("partial-split-risk-reduction", "Portal/McpServer/Program 轻拆分或风险收敛已落地", false,
+                    "El conjunto sin conexión debe cubrir las muestras de referencia TMP_EXPORT/_verify y las pruebas deben existir."),
+                Item("partial-split-risk-reduction", "Se ha llevado a cabo la división ligera de Portal/McpServer/Program o la reducción de riesgos", false,
                     Directory.EnumerateFiles(Path.Combine(repoRoot, "src", "TiaMcpServer"), "*.cs", SearchOption.AllDirectories).Any(p => Path.GetFileName(p).StartsWith("Portal.", StringComparison.OrdinalIgnoreCase)) ||
                     evidence.McpServer.Contains("PlcBuilderToolJson") ||
                     evidence.McpServer.Contains("HmiActionScriptRecipeBuilder"),
-                    "V2 建议是降风险项，不作为 100% 功能硬门，但需要记录已做的边界抽离。"),
-                Item("unified-template-layout-offline", "Unified 模板布局与美观 QA 可离线验证", true,
+                    "V2 lo recomienda como medida de reducción de riesgos, no como requisito funcional duro del 100 %, pero hay que registrar las separaciones de límites ya realizadas."),
+                Item("unified-template-layout-offline", "La disposición de plantillas Unified y el control de calidad estético se pueden verificar sin conexión", true,
                     LatestSuiteItemOk(evidence.ReleaseSuite, "unified-hmi-template-layout") && evidence.McpServer.Contains("BuildUnifiedHmiTemplateApplyDesignJson"),
-                    "模板布局 QA 和 ApplyDesignJson 生成入口必须存在并通过离线套件。"),
-                Item("unified-theme-layout-online-tool", "Unified Theme/Layout 高层在线工具已具备真实应用入口", true,
+                    "El control de calidad de la disposición de plantillas y el punto de generación de ApplyDesignJson deben existir y superar el conjunto sin conexión."),
+                Item("unified-theme-layout-online-tool", "Las herramientas en línea de alto nivel Unified Theme/Layout tienen un punto de aplicación real", true,
                     HasAny(evidence.McpServer, "ApplyUnifiedHmiTheme", "ApplyUnifiedHmiLayout", "HmiUnified.ApplyTheme", "HmiUnified.ApplyLayout"),
-                    "V2 5.1 明确要求 Theme/Layout 高阶入口；只有通用 ApplyUnifiedHmiScreenDesignJson 不等于完成。"),
-                Item("unified-button-action", "Unified ButtonAction 配方化并受安全测试保护", true,
+                    "V2 5.1 exige expresamente puntos de entrada de alto nivel para Theme/Layout; disponer solo del genérico ApplyUnifiedHmiScreenDesignJson no equivale a completarlo."),
+                Item("unified-button-action", "ButtonAction de Unified se basa en recetas y está protegida por pruebas de seguridad", true,
                     evidence.McpServer.Contains("EnsureUnifiedHmiButtonAction") && evidence.Tests.Contains("TestHmiUnifiedActionRecipes") && LatestSuiteItemOk(evidence.ReleaseSuite, "hmi-action-script-recipe"),
-                    "按钮动作配方、安全阻断和离线探针必须同时存在。"),
-                Item("unified-action-syntaxcheck-real", "Unified 按钮动作 SyntaxCheck 0 error 真实证据", true,
+                    "Deben coexistir las recetas de acción de botón, el bloqueo de seguridad y la sonda sin conexión."),
+                Item("unified-action-syntaxcheck-real", "Evidencia real de SyntaxCheck con 0 errores en las acciones de botón de Unified", true,
                     HasAny(evidence.RealValidationText, "SyntaxCheck 0 error", "syntaxErrorCount=0", "\"syntaxErrorCount\": 0"),
-                    "V2 硬门要求脚本 SyntaxCheck 0 error；纯离线配方生成不能替代真实 WinCC SyntaxCheck。"),
-                Item("global-library-template-reuse", "GlobalLibrary 模板学习 + MCP 原生重建商用替代路线", true,
+                    "El requisito duro de V2 exige SyntaxCheck de scripts con 0 errores; la generación de recetas puramente sin conexión no puede sustituir al SyntaxCheck real de WinCC."),
+                Item("global-library-template-reuse", "Aprendizaje de plantillas de GlobalLibrary + vía comercial alternativa de reconstrucción nativa con MCP", true,
                     HasAll(evidence.McpServer, "PlanGlobalLibraryTemplateReuse", "template-learn-and-native-rebuild", "directMasterCopyImportRequired") &&
                     evidence.Tests.Contains("Test_PlanGlobalLibraryTemplateReuse_IsOfflineNativeRebuildFallback") &&
                     HasAny(evidence.RealValidationText, "MasterCopy found", "ScreenItems exposed only", "Extension candidate methods: none", "masterCopyImportReadbackOk\": false"),
-                    "真实 TIA V21 证据显示直接 MasterCopy 导入未公开可验证；V2 改为商用可复用路线：全局库学习 + Theme/Layout/Action 原生重建 + 读回验证。"),
-                Item("online-readonly-safety", "在线监视只读安全红线已验证", true,
+                    "La evidencia real de TIA V21 muestra que la importación directa de MasterCopy no está expuesta de forma verificable; V2 pasa a una vía comercial reutilizable: aprendizaje de la biblioteca global + reconstrucción nativa de Theme/Layout/Action + verificación por relectura."),
+                Item("online-readonly-safety", "Se ha verificado la línea roja de seguridad de solo lectura en la monitorización en línea", true,
                     LatestSuiteItemOk(evidence.ReleaseSuite, "online-monitoring-safety") && evidence.Tests.Contains("TestOnlineMonitoringSafety") && evidence.McpServer.Contains("PlanOnlineReadOnlyMonitoring"),
-                    "不得暴露 Force/在线写/监控表修改；预检工具和安全测试必须通过。"),
-                Item("online-readonly-data-provider-plan", "在线当前值改为 OPC UA/S7 只读 DataProvider 商用路线", true,
+                    "No se debe exponer Force, escritura en línea ni modificación de tablas de observación; la herramienta de comprobación previa y las pruebas de seguridad deben superarse."),
+                Item("online-readonly-data-provider-plan", "Los valores actuales en línea pasan a la vía comercial de DataProvider de solo lectura OPC UA/S7", true,
                     HasAll(evidence.McpServer, "PlanOnlineReadOnlyDataProvider", "planned-read-only-provider", "usesTiaOpennessForCurrentValues") &&
                     evidence.Tests.Contains("Test_PlanOnlineReadOnlyDataProvider_UsesExternalReadOnlyProvider") &&
                     HasAny(evidence.RealValidationText, "No explicit current/monitor value property was readable", "entryCountRead\": 10", "currentValueReadOk\": false"),
-                    "真实 TIA V21 证据显示 Openness 只暴露监控表定义，不暴露 UI 当前值；V2 改为可商用只读 DataProvider：OPC UA 首选，S7 read-only 备选。"),
-                Item("hardware-network-primitives", "硬件网络原语工具族具备读回证据", true,
+                    "La evidencia real de TIA V21 muestra que Openness solo expone la definición de las tablas de observación, no los valores actuales de la interfaz; V2 pasa a un DataProvider de solo lectura apto para uso comercial: OPC UA como primera opción y S7 de solo lectura como alternativa."),
+                Item("hardware-network-primitives", "La familia de herramientas primitivas de red de hardware dispone de evidencia por relectura", true,
                     HasAll(evidence.McpServer, "PlanHardwareNetworkConfiguration", "EnsureSubnet", "AttachDeviceNodeToSubnet", "SetCpuCommonSettings") &&
                     evidence.Tests.Contains("TestHardwareNetworkPrimitives") &&
                     evidence.Docs.Contains("hardware-network"),
-                    "V2 7/10 要求子网/连接/IP 配置可由原语工具组合完成且读回；需要工具、测试和 docs/tools/hardware-network.md 同时存在。"),
-                Item("docs-minimal-contracts", "复制复用文档已覆盖关键工具", true,
+                    "V2 7/10 exige que la configuración de subredes/conexiones/IP se pueda completar combinando herramientas primitivas y con relectura; deben coexistir las herramientas, las pruebas y docs/tools/hardware-network.md."),
+                Item("docs-minimal-contracts", "La documentación de copiar y reutilizar cubre las herramientas clave", true,
                     HasAll(evidence.Docs, "plc-builders", "hmi-unified-actions", "hmi-unified-theme-layout", "online-monitoring-safety", "hardware-network"),
-                    "模型第一次拿到包时，应能从工具文档知道入口、参数、安全边界。")
+                    "Cuando el modelo reciba el paquete por primera vez, debe poder conocer por la documentación de las herramientas el punto de entrada, los parámetros y los límites de seguridad.")
             };
 
             var hardItems = items.Where(x => x["hardGate"]?.GetValue<bool>() == true).ToList();
@@ -135,26 +135,26 @@ namespace TiaMcpServer.ModelContextProtocol
         public static string BuildMarkdown(JsonObject root)
         {
             var md = new StringBuilder();
-            md.AppendLine("# TIA MCP V2 Plan Completion Audit");
+            md.AppendLine("# Auditoría de finalización del plan V2 de TIA MCP");
             md.AppendLine();
-            md.AppendLine("- Generated: " + root["timestamp"]);
-            md.AppendLine("- Strict completion: " + root["strictCompletionPercent"] + "%");
-            md.AppendLine("- Can claim V2 complete: " + root["canClaimV2Complete"]);
-            md.AppendLine("- Verified hard gates: " + root["verifiedHardGateCount"] + "/" + root["hardGateCount"]);
+            md.AppendLine("- Generado: " + root["timestamp"]);
+            md.AppendLine("- Finalización estricta: " + root["strictCompletionPercent"] + "%");
+            md.AppendLine("- Se puede afirmar que V2 está completo: " + root["canClaimV2Complete"]);
+            md.AppendLine("- Requisitos duros verificados: " + root["verifiedHardGateCount"] + "/" + root["hardGateCount"]);
             md.AppendLine();
-            md.AppendLine("## Items");
+            md.AppendLine("## Elementos");
             foreach (var node in root["items"] as JsonArray ?? new JsonArray())
             {
                 if (node is not JsonObject item) continue;
                 md.AppendLine("- " + item["id"] + ": " + item["status"] + " - " + item["title"]);
-                md.AppendLine("  - evidence: " + item["evidence"]);
+                md.AppendLine("  - evidencia: " + item["evidence"]);
             }
             md.AppendLine();
-            md.AppendLine("## Blocked Hard Gates");
+            md.AppendLine("## Requisitos duros bloqueados");
             var blocked = root["blockedItems"] as JsonArray ?? new JsonArray();
             if (blocked.Count == 0)
             {
-                md.AppendLine("- None.");
+                md.AppendLine("- Ninguno.");
             }
             foreach (var node in blocked)
             {
@@ -162,7 +162,7 @@ namespace TiaMcpServer.ModelContextProtocol
                 md.AppendLine("- " + item["id"] + ": " + item["evidence"]);
             }
             md.AppendLine();
-            md.AppendLine("## Next Actions");
+            md.AppendLine("## Próximas acciones");
             foreach (var action in root["nextActions"] as JsonArray ?? new JsonArray())
             {
                 md.AppendLine("- " + action);
@@ -191,18 +191,18 @@ namespace TiaMcpServer.ModelContextProtocol
                 var id = item["id"]?.ToString() ?? "";
                 result.Add(id switch
                 {
-                    "plc-fb-builder" => "补齐 FB builder/BuildAndImport 支持，并用 XML 解析、dryRun 分类和临时 TIA 导入编译验证。",
-                    "unified-theme-layout-online-tool" => "新增 Theme/Layout 高阶工具，应用后用 DescribeHmiScreenItem/导出读回验证。",
-                    "unified-action-syntaxcheck-real" => "在临时 TIA V21 Unified HMI 项目执行按钮事件脚本 SyntaxCheck，保存 0 error 证据。",
-                    "global-library-template-reuse" => "保留 MasterCopy 直导为可选实验路径；主线改为全局库模板学习、Unified 原生重建、读回验证和 SyntaxCheck。",
-                    "online-readonly-data-provider-plan" => "实现 OPC UA/S7 read-only Provider 执行层；TIA Openness 继续负责变量发现和监控表定义读取，不负责当前值。",
-                    "hardware-network-primitives" => "补齐 EnsureSubnet/AttachDeviceNodeToSubnet/SetCpuCommonSettings 或等价原语，并返回读回证据。",
-                    _ => "补齐 " + id + " 的实现和验证证据。"
+                    "plc-fb-builder" => "Completar el soporte de FB builder/BuildAndImport y verificarlo con análisis de XML, clasificación en dryRun e importación y compilación en un TIA temporal.",
+                    "unified-theme-layout-online-tool" => "Añadir herramientas de alto nivel para Theme/Layout y, tras aplicarlas, verificarlas con DescribeHmiScreenItem/relectura de la exportación.",
+                    "unified-action-syntaxcheck-real" => "Ejecutar SyntaxCheck de los scripts de eventos de botón en un proyecto Unified HMI temporal de TIA V21 y guardar la evidencia de 0 errores.",
+                    "global-library-template-reuse" => "Mantener la importación directa de MasterCopy como vía experimental opcional; la vía principal pasa a ser aprendizaje de plantillas de la biblioteca global, reconstrucción nativa de Unified, verificación por relectura y SyntaxCheck.",
+                    "online-readonly-data-provider-plan" => "Implementar la capa de ejecución del Provider de solo lectura OPC UA/S7; TIA Openness sigue encargándose del descubrimiento de variables y de la lectura de las definiciones de las tablas de observación, pero no de los valores actuales.",
+                    "hardware-network-primitives" => "Completar EnsureSubnet/AttachDeviceNodeToSubnet/SetCpuCommonSettings o primitivas equivalentes, y devolver evidencia de relectura.",
+                    _ => "Completar la implementación y la evidencia de verificación de " + id + "."
                 });
             }
             if (result.Count == 0)
             {
-                result.Add("V2 严格硬门全部通过；可以重新跑 release suite 并在授权后同步交付包。");
+                result.Add("Todos los requisitos duros estrictos de V2 se han superado; se puede volver a ejecutar el release suite y, con autorización, sincronizar el paquete de entrega.");
             }
             return result;
         }

@@ -6,28 +6,28 @@ using System.Text;
 namespace TiaMcpServer.ModelContextProtocol
 {
     /// <summary>
-    /// 把「参数写错了」变成一句能照着改的话。
+    /// Convierte los errores de argumentos en un diagnóstico que indica cómo corregirlos.
     ///
-    /// WHY：用错的参数名调用一个已注册工具，调用方拿到的全部信息就是
-    /// "An error occurred invoking 'GetSoftwareTree'." —— 没说少了谁、没说正确的名字叫什么。
-    /// SDK 在参数绑定阶段就失败了，工具方法体根本没执行，所以写在方法内部的任何校验都来不及。
-    /// 对 AI 客户端而言这等于什么都没说，只能反复试错猜参数名。
+    /// Motivo: al invocar una herramienta registrada con nombres de argumento incorrectos, el único diagnóstico era
+    /// un error genérico de invocación, sin indicar el argumento ausente ni el nombre correcto.
+    /// El SDK falla durante el enlace de argumentos, antes de ejecutar el método; la validación interna llega demasiado tarde.
+    /// Sin ese contexto, el cliente de IA solo puede adivinar nombres por ensayo y error.
     ///
-    /// 同时报告**会被静默丢弃**的参数：调用方以为某个选项生效了、实际被无声忽略，
-    /// 比直接拒绝这次调用更危险。
+    /// También informa de los argumentos que se descartarían sin aviso: creer que una opción se ha aplicado
+    /// cuando se ha ignorado resulta más peligroso que rechazar la llamada.
     ///
-    /// 刻意做成零依赖（不引 MCP 类型、不做 I/O），这样不起服务器也能单测。
+    /// No utiliza tipos MCP ni operaciones de E/S, para permitir pruebas unitarias sin iniciar el servidor.
     /// </summary>
     public static class ArgDiagnostics
     {
         /// <summary>
-        /// 没什么可抱怨的就返回 ""；否则返回一句话，说清问题 + 正确签名。
+        /// Devuelve "" si no hay incidencias; en caso contrario explica el problema y muestra la firma correcta.
         /// </summary>
-        /// <param name="known">工具接受的全部参数名。空 = 「schema 读不出来」，此时这层完全让路
-        /// —— 判不了的调用绝不拦。</param>
-        /// <param name="required">必须提供的参数名。</param>
-        /// <param name="supplied">调用方实际送来的参数名。</param>
-        /// <param name="typeOf">可选的 名字 -> JSON 类型，只用来渲染签名。</param>
+        /// <param name="known">Nombres de todos los argumentos aceptados. Una colección vacía indica que no se pudo leer el esquema;
+        /// en ese caso no se bloquea la llamada, pues no puede validarse.</param>
+        /// <param name="required">Nombres de los argumentos obligatorios.</param>
+        /// <param name="supplied">Nombres de los argumentos enviados por el cliente.</param>
+        /// <param name="typeOf">Correspondencia opcional entre nombres y tipos JSON, solo para representar la firma.</param>
         public static string Check(
             string toolName,
             IReadOnlyList<string>? known,
@@ -56,13 +56,13 @@ namespace TiaMcpServer.ModelContextProtocol
 
             if (missing.Count > 0)
             {
-                sb.Append("missing required argument(s): ").Append(string.Join(", ", missing)).Append('.');
+                sb.Append("faltan argumentos obligatorios: ").Append(string.Join(", ", missing)).Append('.');
                 if (unknown.Count > 0) sb.Append(' ');
             }
 
             if (unknown.Count > 0)
             {
-                sb.Append("unknown argument(s) that would have been SILENTLY IGNORED: ")
+                sb.Append("argumentos desconocidos que se habrían IGNORADO SIN AVISO: ")
                   .Append(string.Join(", ", unknown)).Append('.');
                 var hints = unknown
                     .Select(u => new { u, near = NearestName(u, known) })
@@ -70,17 +70,17 @@ namespace TiaMcpServer.ModelContextProtocol
                     .Select(x => x.u + " -> " + x.near)
                     .ToList();
                 if (hints.Count > 0)
-                    sb.Append(" Did you mean: ").Append(string.Join(", ", hints)).Append('?');
+                    sb.Append(" ¿Quería decir: ").Append(string.Join(", ", hints)).Append('?');
             }
 
-            sb.Append(" Expected signature: ").Append(RenderSignature(toolName, known, req, typeOf));
-            // 「什么都没执行」这句是给调用方的副作用保证：诊断发生在工具体之前，
-            // 调用方据此知道不必担心已经写盘/改工程，可以放心重试。
-            sb.Append(" (nothing was executed).");
+            sb.Append(" Firma esperada: ").Append(RenderSignature(toolName, known, req, typeOf));
+            // La indicación de que no se ha ejecutado nada garantiza la ausencia de efectos secundarios: se valida antes del método.
+            // El cliente puede reintentar sin temor a haber escrito en disco o modificado el proyecto.
+            sb.Append(" (no se ha ejecutado nada).");
             return sb.ToString();
         }
 
-        /// <summary>'Tool(a: string, b?: integer)' —— 改法直接写在报错里，别让人再去翻文档。</summary>
+        /// <summary>'Tool(a: string, b?: integer)': incluye la corrección en el error para evitar consultar la documentación.</summary>
         public static string RenderSignature(
             string toolName,
             IReadOnlyList<string> known,
@@ -98,8 +98,8 @@ namespace TiaMcpServer.ModelContextProtocol
             return toolName + "(" + string.Join(", ", parts) + ")";
         }
 
-        /// <summary>给拼错的名字找最接近的已知名，够不着就返回 null。
-        /// 故意保守：一个自信但错误的建议会把调用方带进另一条死胡同，比不给建议更糟。</summary>
+        /// <summary>Busca el nombre conocido más próximo al mal escrito, o devuelve null si no hay uno suficientemente cercano.
+        /// El criterio es conservador: una sugerencia incorrecta puede resultar peor que no sugerir nada.</summary>
         public static string? NearestName(string candidate, IReadOnlyList<string> known)
         {
             if (string.IsNullOrEmpty(candidate) || known == null || known.Count == 0) return null;
@@ -113,12 +113,12 @@ namespace TiaMcpServer.ModelContextProtocol
             }
             if (best.Length == 0) return null;
 
-            // 大致允许每三个字符一次编辑，下限两次。
+            // Permite aproximadamente una edición por cada tres caracteres, con un mínimo de dos.
             int limit = Math.Max(2, candidate.Length / 3);
             return bestScore <= limit ? best : null;
         }
 
-        /// <summary>Levenshtein 编辑距离。</summary>
+        /// <summary>Distancia de edición de Levenshtein.</summary>
         public static int Distance(string a, string b)
         {
             a ??= "";

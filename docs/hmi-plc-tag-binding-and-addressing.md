@@ -1,29 +1,29 @@
-# HMI ↔ PLC 变量绑定（默认采用绝对地址）
+# Vinculación de variables HMI ↔ PLC (direcciones absolutas por defecto)
 
-本包统一以 **绝对地址** 方式建立 WinCC Unified 与 PLC 的变量互连。原因：
-- 工程交付后，**绝对地址唯一、可读、可校核**；
-- 在 MCP / Openness 自动化中，**符号互连** 受「优化访问 / 通讯驱动 / 名称解析」等多重影响，红字概率偏高；
-- 绝对地址要求 PLC 侧 **非优化访问** 的全局 DB，与团队常规交付习惯一致。
+Este paquete utiliza **direcciones absolutas** para conectar las variables de WinCC Unified con el PLC. Motivos:
+- Tras entregar el proyecto, las **direcciones absolutas son únicas, legibles y verificables**.
+- En la automatización con MCP / Openness, la **vinculación simbólica** depende del acceso optimizado, el controlador de comunicación y la resolución de nombres, entre otros factores, por lo que es más probable que aparezca texto rojo.
+- Las direcciones absolutas requieren un DB global de **acceso no optimizado** en el PLC, de acuerdo con la práctica habitual de entrega del equipo.
 
-## 1. 必备前提
+## 1. Requisitos previos
 
-| 项 | 取值 |
+| Elemento | Valor |
 |----|------|
-| HMI 接口 DB | 名称：`DB_HMI_Interface`，编号：`200`，**`MemoryLayout = Standard`（非优化）** |
-| 字节排布 | 见 `templates/plc/plcbuild-json/db_hmi_interface.json` 中的 `absoluteLayout` 段 |
-| 通讯驱动 | 见 `docs/hmi-connection-driver-matrix.md` |
-| 子网 | PLC PN 口与 HMI PN 口在同一 PROFINET 子网 |
-| 编译 | PLC 编译错误为 0；HMI 编译错误为 0 |
+| DB de interfaz HMI | Nombre: `DB_HMI_Interface`; número: `200`; **`MemoryLayout = Standard` (no optimizado)** |
+| Distribución de bytes | Consulta la sección `absoluteLayout` de `templates/plc/plcbuild-json/db_hmi_interface.json` |
+| Controlador de comunicación | Consulta `docs/hmi-connection-driver-matrix.md` |
+| Subred | Los puertos PN del PLC y la HMI están en la misma subred PROFINET |
+| Compilación | 0 errores de compilación en el PLC y 0 en la HMI |
 
-## 1.1 MCP `EnsureUnifiedHmiTag` 与符号 `DB_…`（已修实现缺陷）
+## 1.1 `EnsureUnifiedHmiTag` de MCP y símbolos `DB_…` (defecto de implementación corregido)
 
-若 `plcTag` 传入 **`DB_HMI_Interface.CmdEnable`** 这类**符号**（块名以字母开头），旧版 `TiaMcpServer` 曾错误地把「凡以 `DB` 开头的字符串」都当成绝对地址，从而把访问模式写成 **Absolute**、并把整串符号塞进 **Address** 字段，**与 PLC 符号表无法对应**，表现为红字或值不刷新。  
+Si se pasaba a `plcTag` un **símbolo** como **`DB_HMI_Interface.CmdEnable`** (cuyo nombre de bloque empieza por una letra), las versiones antiguas de `TiaMcpServer` interpretaban erróneamente cualquier cadena que comenzara por `DB` como una dirección absoluta. En consecuencia, establecían el modo de acceso en **Absolute** e introducían todo el símbolo en **Address**; así **no coincidía con la tabla de símbolos del PLC**, lo que provocaba texto rojo o valores sin actualizar.
 
-正确规则：**符号**形如 `DB_MyBlock.Member`；**绝对**形如 `%DB200.DBX0.0` 或 `DB200.DBX0.0`（`DB` 后紧跟数字）。已在 `Portal.cs` → `BindUnifiedHmiTagToPlcSymbol` 中修正判定；请使用**新编译的** `TiaMcpServer.exe`。
+Regla correcta: un **símbolo** tiene la forma `DB_MyBlock.Member`; una dirección **absoluta** tiene la forma `%DB200.DBX0.0` o `DB200.DBX0.0` (con un número inmediatamente después de `DB`). La comprobación se corrigió en `Portal.cs` → `BindUnifiedHmiTagToPlcSymbol`; utiliza un `TiaMcpServer.exe` **recién compilado**.
 
-## 2. 绝对地址清单（与蓝图一致）
+## 2. Lista de direcciones absolutas (conforme al plano)
 
-| HMI Tag | 数据类型 | 绝对地址 |
+| Variable HMI | Tipo de datos | Dirección absoluta |
 |---------|-----------|-----------|
 | `HMI_CmdEnable`     | Bool | `%DB200.DBX0.0` |
 | `HMI_CmdDisable`    | Bool | `%DB200.DBX0.1` |
@@ -41,36 +41,36 @@
 | `HMI_CounterPreset` | DInt | `%DB200.DBD24` |
 | `HMI_CounterValue`  | DInt | `%DB200.DBD28` |
 
-地址排布规则：
+Reglas de distribución de direcciones:
 
-- Bool 在字节内位寻址（`.0`～`.7`）。
-- Int 占 2 字节，按 **字** 对齐；Real / DInt 占 4 字节，按 **双字** 对齐。
-- Bool 之间若跨段，需保留对齐填充位（蓝图模板已经预留 `_pad1_0_4` ～ `_pad1_0_7`）。
+- Bool utiliza direccionamiento por bits dentro del byte (`.0` a `.7`).
+- Int ocupa 2 bytes y se alinea a **palabra**; Real / DInt ocupan 4 bytes y se alinean a **doble palabra**.
+- Si hay separación entre grupos de Bool, deben conservarse los bits de relleno para la alineación (la plantilla del plano ya reserva `_pad1_0_4` a `_pad1_0_7`).
 
-## 3. 在 MCP 中创建变量（绝对地址）
+## 3. Crear variables en MCP (direcciones absolutas)
 
-`EnsureUnifiedHmiTag` 当前实现接受 `plcTag`（符号）参数；为强制使用绝对地址，操作顺序：
+La implementación actual de `EnsureUnifiedHmiTag` acepta el parámetro `plcTag` (simbólico). Para forzar el uso de direcciones absolutas, sigue este orden:
 
-1. 调用 `EnsureUnifiedHmiTag` 创建变量，先 **不带 PLC 绑定**：仅 `hmiSoftwarePath`、`tagTableName`、`tagName`、`hmiDataType`、`connectionName`。
-2. 紧接着用 `InvokeObject` 或 `DescribeObject` 写入该 HMI Tag 的 `LogicalAddress` 属性，值为上表中的 `%DBn.DBxx.x` / `%DBn.DBWnn` / `%DBn.DBDnn`。
-3. 用 `DescribeHmiTag` 读回 `LogicalAddress` 进行校验。
+1. Llama a `EnsureUnifiedHmiTag` para crear la variable inicialmente **sin vinculación PLC**, indicando solo `hmiSoftwarePath`, `tagTableName`, `tagName`, `hmiDataType` y `connectionName`.
+2. A continuación, usa `InvokeObject` o `DescribeObject` para escribir la propiedad `LogicalAddress` de esa variable HMI con el valor `%DBn.DBxx.x` / `%DBn.DBWnn` / `%DBn.DBDnn` correspondiente a la tabla anterior.
+3. Usa `DescribeHmiTag` para leer `LogicalAddress` y verificarlo.
 
-> 备注：不同 MCP 构建对 `LogicalAddress` 命名可能略有差异（如 `Address`、`PlcTagSymbolic`），通过 `DescribeObject(HmiTag)` 查询并选用 **可写** 的字符串属性。
+> Nota: el nombre de `LogicalAddress` puede variar ligeramente entre compilaciones de MCP (por ejemplo, `Address` o `PlcTagSymbolic`). Consulta `DescribeObject(HmiTag)` y selecciona una propiedad de cadena **modificable**.
 
-## 4. 故障速查
+## 4. Consulta rápida de problemas
 
-| 现象 | 处理顺序 |
+| Síntoma | Pasos de resolución |
 |------|----------|
-| 单个 Tag 红 | 核对地址字宽与字节对齐；非优化 DB 是否被改成优化 |
-| 全部 Tag 红 | 核对 CommunicationDriver、Partner、Node、子网；PLC 是否在线 |
-| 在 TIA 中改为符号 | 取决于现场要求；若改回符号绑定，请确保 DB 名/成员名稳定 |
+| Una variable aparece en rojo | Comprueba el ancho de la dirección, la alineación de bytes y si el DB no optimizado se ha cambiado a optimizado |
+| Todas las variables aparecen en rojo | Comprueba CommunicationDriver, Partner, Node, la subred y si el PLC está en línea |
+| Cambiar a símbolos en TIA | Depende de los requisitos de la instalación; si vuelves a la vinculación simbólica, asegúrate de que los nombres del DB y sus miembros sean estables |
 
-## 5. 与符号互连的关系
+## 5. Relación con la vinculación simbólica
 
-符号互连不是错，只是 **默认不用**。如果团队明确需要符号互连（例如优化访问 DB、跟随成员重命名），需要：
+La vinculación simbólica no es incorrecta; simplemente **no se usa por defecto**. Si el equipo la necesita expresamente (por ejemplo, para un DB de acceso optimizado o para seguir los cambios de nombre de los miembros), debe:
 
-- 在 TIA 中确认 PLC 端符号编译通过；
-- HMI 端 `plcName` 与 `GetProjectTree` 中 PLC 软件节点名一致；
-- 测试 `DescribeHmiTag` 中的解析状态不再红字。
+- Confirmar en TIA que los símbolos del PLC compilan correctamente.
+- Comprobar que `plcName` en la HMI coincide con el nombre del nodo de software del PLC en `GetProjectTree`.
+- Verificar que el estado de resolución en `DescribeHmiTag` ya no aparece en rojo.
 
-完成上述条件后，可同时保留绝对地址作为「灾备」字段，便于后续核对。
+Una vez cumplidas estas condiciones, se puede conservar también la dirección absoluta como campo de respaldo para facilitar comprobaciones posteriores.

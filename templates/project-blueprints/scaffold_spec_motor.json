@@ -1,5 +1,5 @@
 {
-  "_comment": "ScaffoldProject spec template. Replace __BUNDLE__ with the repo/bundle root absolute path, then call ScaffoldProject(spec=<this json>). All PLC blocks/HMI here are built from verified building blocks (compile = 0 errors).",
+  "_comment": "Plantilla de especificación ScaffoldProject. Sustituya __BUNDLE__ por la ruta absoluta de la raíz del repositorio o paquete y llame a ScaffoldProject(spec=<this json>). Los bloques PLC y HMI se construyen con componentes verificados (compilación con 0 errores).",
   "projectName": "Motor_Demo",
   "directoryPath": "",
   "plcName": "PLC_1",
@@ -15,52 +15,52 @@
         {
           "name": "Active",
           "datatype": "Bool",
-          "commentZhCn": "运行/激活标志"
+          "commentZhCn": "Indicador de marcha/activación"
         },
         {
           "name": "Ready",
           "datatype": "Bool",
-          "commentZhCn": "就绪标志（可启动）"
+          "commentZhCn": "Indicador de disponibilidad para arrancar"
         },
         {
           "name": "Error",
           "datatype": "Bool",
-          "commentZhCn": "故障标志"
+          "commentZhCn": "Indicador de fallo"
         },
         {
           "name": "Warning",
           "datatype": "Bool",
-          "commentZhCn": "警告标志"
+          "commentZhCn": "Indicador de advertencia"
         },
         {
           "name": "State",
           "datatype": "Int",
           "startValue": "0",
-          "commentZhCn": "状态码（0=空闲，>0=各工作状态）"
+          "commentZhCn": "Código de estado (0=reposo, >0=estados de trabajo)"
         },
         {
           "name": "ErrorCode",
           "datatype": "Int",
           "startValue": "0",
-          "commentZhCn": "故障代码（0=无故障）"
+          "commentZhCn": "Código de fallo (0=sin fallo)"
         },
         {
           "name": "Setpoint",
           "datatype": "Real",
           "startValue": "0.0",
-          "commentZhCn": "设定值"
+          "commentZhCn": "Consigna"
         },
         {
           "name": "Actual",
           "datatype": "Real",
           "startValue": "0.0",
-          "commentZhCn": "实际值"
+          "commentZhCn": "Valor real"
         },
         {
           "name": "Output",
           "datatype": "Real",
           "startValue": "0.0",
-          "commentZhCn": "输出值"
+          "commentZhCn": "Valor de salida"
         }
       ]
     }
@@ -73,25 +73,25 @@
         {
           "name": "Status",
           "datatype": "\"UDT_BasicStatus\"",
-          "commentZhCn": "设备状态结构（引用 UDT_BasicStatus）"
+          "commentZhCn": "Estructura de estado del equipo (referencia a UDT_BasicStatus)"
         },
         {
           "name": "EnableRequest",
           "datatype": "Bool",
           "startValue": "false",
-          "commentZhCn": "使能请求（来自 HMI/上位）"
+          "commentZhCn": "Solicitud de habilitación (desde HMI o sistema superior)"
         },
         {
           "name": "ResetRequest",
           "datatype": "Bool",
           "startValue": "false",
-          "commentZhCn": "复位请求（来自 HMI/上位）"
+          "commentZhCn": "Solicitud de rearme (desde HMI o sistema superior)"
         },
         {
           "name": "CycleCounter",
           "datatype": "DInt",
           "startValue": "0",
-          "commentZhCn": "循环计数器（每周期 +1，用于心跳/诊断）"
+          "commentZhCn": "Contador de ciclos (+1 por ciclo; para señal de vida y diagnóstico)"
         }
       ]
     }
@@ -155,7 +155,7 @@
   ],
   "hmiScreens": [
     {
-      "screenName": "主画面",
+      "screenName": "Pantalla principal",
       "width": 800,
       "height": 480,
       "designJson": {
@@ -180,7 +180,7 @@
             "top": 14,
             "width": 500,
             "height": 28,
-            "text": "电机控制",
+            "text": "Control del motor",
             "properties": {
               "ForeColor": "#ffffff"
             },
@@ -195,7 +195,7 @@
             "top": 120,
             "width": 160,
             "height": 64,
-            "text": "启动",
+            "text": "Arranque",
             "properties": {
               "BackColor": "#2e7d32",
               "ForeColor": "#ffffff"
@@ -208,7 +208,7 @@
             "top": 120,
             "width": 160,
             "height": 64,
-            "text": "停止",
+            "text": "Parada",
             "properties": {
               "BackColor": "#c62828",
               "ForeColor": "#ffffff"
@@ -232,7 +232,7 @@
             "top": 128,
             "width": 160,
             "height": 24,
-            "text": "运行",
+            "text": "En marcha",
             "properties": {
               "ForeColor": "#000000"
             },
@@ -247,7 +247,7 @@
             "top": 230,
             "width": 120,
             "height": 24,
-            "text": "速度",
+            "text": "Velocidad",
             "properties": {
               "ForeColor": "#000000"
             },

@@ -1,10 +1,10 @@
-# Hardware / Network Tools
+# Herramientas de hardware y red
 
-Document id: `hardware-network`
+Identificador del documento: `hardware-network`
 
-这些工具用于把硬件网络配置拆成可组合、可验证的原语。核心原则是：路径必须来自 TIA 读回，写入后必须返回 readback 证据，不根据名字猜 CPU、HMI、接口或属性。
+Estas herramientas dividen la configuración de la red de hardware en operaciones básicas combinables y verificables. El principio esencial es que las rutas deben proceder de una lectura de TIA y que, tras escribir, debe devolverse evidencia de lectura; no se deben deducir CPU, HMI, interfaces ni atributos a partir de sus nombres.
 
-## Safe Workflow
+## Flujo de trabajo seguro
 
 1. `Connect`
 2. `GetState`
@@ -15,20 +15,20 @@ Document id: `hardware-network`
 7. `EnsureSubnet(...)`
 8. `AttachDeviceNodeToSubnet(...)`
 9. `SetCpuCommonSettings(...)`
-10. `GetDeviceItemNetworkInfo(...)` or returned `readback`
-11. Compile/save only after the readback and diagnostics are acceptable.
+10. `GetDeviceItemNetworkInfo(...)` o el `readback` devuelto
+11. Compila y guarda solo cuando la lectura de comprobación y los diagnósticos sean aceptables.
 
 ## PlanHardwareNetworkConfiguration
 
-`PlanHardwareNetworkConfiguration(planJson)` is offline-only. It does not connect to TIA Portal and does not modify a project.
+`PlanHardwareNetworkConfiguration(planJson)` funciona únicamente sin conexión. No se conecta a TIA Portal ni modifica ningún proyecto.
 
-Supported operation types:
+Tipos de operación admitidos:
 
 - `EnsureSubnet`
 - `AttachDeviceNodeToSubnet`
 - `SetCpuCommonSettings`
 
-Example:
+Ejemplo:
 
 ```json
 {
@@ -60,34 +60,34 @@ Example:
 }
 ```
 
-The planner rejects guessed paths such as `PLC`, `CPU`, `HMI`, wildcard paths, unsupported subnet types, invalid IPv4/mask values, and CPU settings that use aliases instead of exact TIA attribute names.
+El planificador rechaza rutas supuestas como `PLC`, `CPU` o `HMI`, rutas con comodines, tipos de subred no admitidos, valores IPv4 o de máscara no válidos y configuraciones de CPU que utilicen alias en lugar de los nombres exactos de atributos de TIA.
 
 ## EnsureSubnet
 
-`EnsureSubnet(anchorDeviceItemPath, subnetType, subnetName)` creates or reuses an Industrial Ethernet / PROFINET subnet by anchoring on a real device item path.
+`EnsureSubnet(anchorDeviceItemPath, subnetType, subnetName)` crea o reutiliza una subred Industrial Ethernet / PROFINET tomando como referencia la ruta real de un elemento de dispositivo.
 
-Rules:
+Reglas:
 
-- `anchorDeviceItemPath` must come from `GetProjectTree` / `GetDeviceItemTree`.
-- `subnetType` is limited to `PROFINET`, `PN`, `PN/IE`, `IndustrialEthernet`, or `Industrial Ethernet`.
-- The tool returns `readback` lines containing node path, item, node type, and `connectedSubnet`.
+- `anchorDeviceItemPath` debe proceder de `GetProjectTree` / `GetDeviceItemTree`.
+- `subnetType` se limita a `PROFINET`, `PN`, `PN/IE`, `IndustrialEthernet` o `Industrial Ethernet`.
+- La herramienta devuelve líneas `readback` con la ruta del nodo, el elemento, el tipo de nodo y `connectedSubnet`.
 
 ## AttachDeviceNodeToSubnet
 
-`AttachDeviceNodeToSubnet(deviceItemPath, interfaceIndex, subnetName, anchorDeviceItemPath?)` attaches one discovered Industrial Ethernet / PROFINET node to a subnet.
+`AttachDeviceNodeToSubnet(deviceItemPath, interfaceIndex, subnetName, anchorDeviceItemPath?)` conecta a una subred un nodo Industrial Ethernet / PROFINET detectado.
 
-Rules:
+Reglas:
 
-- Resolve `deviceItemPath` from project readback.
-- Use `interfaceIndex` from the candidate node list in the returned metadata.
-- Pass `anchorDeviceItemPath` only when the subnet may need to be ensured first.
-- The tool returns `readback`; success is true only when the requested subnet and target node are visible after the operation.
+- Obtén `deviceItemPath` de la lectura del proyecto.
+- Usa el `interfaceIndex` de la lista de nodos candidatos en los metadatos devueltos.
+- Indica `anchorDeviceItemPath` solo cuando pueda ser necesario asegurar primero la existencia de la subred.
+- La herramienta devuelve `readback`; solo indica éxito cuando la subred solicitada y el nodo de destino son visibles después de la operación.
 
 ## SetCpuCommonSettings
 
-`SetCpuCommonSettings(cpuPath, settingsJson)` writes exact CPU device-item attributes.
+`SetCpuCommonSettings(cpuPath, settingsJson)` escribe atributos exactos del elemento de dispositivo de la CPU.
 
-`settingsJson` must use this shape:
+`settingsJson` debe usar esta estructura:
 
 ```json
 {
@@ -97,10 +97,10 @@ Rules:
 }
 ```
 
-Do not pass aliases such as `ip`, `gateway`, or `profinetName` unless those are the exact TIA attribute names returned by `GetDeviceItemInfo` or `GetDeviceItemNetworkInfo`. The tool rejects missing and non-writable attributes and returns applied/rejected lists plus readback evidence.
+No indiques alias como `ip`, `gateway` o `profinetName` salvo que sean los nombres exactos de atributos de TIA devueltos por `GetDeviceItemInfo` o `GetDeviceItemNetworkInfo`. La herramienta rechaza atributos inexistentes o no modificables y devuelve listas de los aplicados y rechazados, junto con evidencia de lectura.
 
-## Safety Notes
+## Notas de seguridad
 
-- These tools are offline project-edit tools; they do not go online and do not perform Force operations.
-- Online monitoring remains read-only and separate from hardware network edits.
-- Never save the project until the returned readback and later compile diagnostics are acceptable.
+- Estas herramientas editan el proyecto sin conexión; no se conectan en línea ni realizan operaciones Force.
+- La supervisión en línea sigue siendo de solo lectura y está separada de las modificaciones de la red de hardware.
+- No guardes el proyecto hasta que la lectura devuelta y los diagnósticos de compilación posteriores sean aceptables.

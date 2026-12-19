@@ -8,8 +8,8 @@ using System.Xml.Linq;
 namespace TiaMcpServer.ModelContextProtocol
 {
     /// <summary>
-    /// PLC FB XML 组合器。
-    /// 只负责离线生成 SCL FB XML；真实导入、编译和实例 DB 生成必须交给 TIA Portal 验证。
+    /// Compositor XML de bloques PLC FB.
+    /// Solo genera XML SCL FB sin conexión; la importación, compilación y generación de DB de instancia deben verificarse en TIA Portal.
     /// </summary>
     public static class PlcFbBlockXmlComposer
     {
@@ -31,11 +31,11 @@ namespace TiaMcpServer.ModelContextProtocol
             string networkTitleZhCn = "")
         {
             if (string.IsNullOrWhiteSpace(blockName))
-                throw new ArgumentException("FB 块名称不能为空。", nameof(blockName));
+                throw new ArgumentException("El nombre del bloque FB no puede estar vacío.", nameof(blockName));
             if (blockNumber <= 0)
-                throw new ArgumentException("FB 块编号必须大于 0。", nameof(blockNumber));
+                throw new ArgumentException("El número del bloque FB debe ser mayor que 0.", nameof(blockNumber));
             if (string.IsNullOrWhiteSpace(structuredTextInnerXml))
-                throw new ArgumentException("StructuredText 内容不能为空。", nameof(structuredTextInnerXml));
+                throw new ArgumentException("El contenido de StructuredText no puede estar vacío.", nameof(structuredTextInnerXml));
 
             var inputs = inputMembers?.ToArray() ?? throw new ArgumentNullException(nameof(inputMembers));
             var outputs = outputMembers?.ToArray() ?? throw new ArgumentNullException(nameof(outputMembers));
@@ -44,15 +44,14 @@ namespace TiaMcpServer.ModelContextProtocol
             var temps = tempMembers?.ToArray() ?? throw new ArgumentNullException(nameof(tempMembers));
             ValidateMembers(inputs.Concat(outputs).Concat(inouts).Concat(statics).Concat(temps).ToArray());
 
-            // Use XText node to safely embed structuredTextInnerXml without concatenation.
-            // This prevents XML injection if structuredTextInnerXml contains malformed content.
+            // Se usa XText para insertar structuredTextInnerXml de forma segura si el contenido no es XML válido.
             var stContainer = new XElement(StructuredTextNs + "StructuredText");
-            // Parse inner XML and add as child elements (preserves structure, prevents injection)
+            // Analizar el XML interno y añadir sus elementos hijos para conservar la estructura.
             if (!string.IsNullOrWhiteSpace(structuredTextInnerXml))
             {
                 try
                 {
-                    // Wrap in a temporary root to parse fragments
+                    // Envolver en una raíz temporal para analizar fragmentos.
                     var wrapper = XElement.Parse("<root xmlns:st=\"" + StructuredTextNs + "\">" + structuredTextInnerXml + "</root>");
                     foreach (var child in wrapper.Elements())
                     {
@@ -61,7 +60,7 @@ namespace TiaMcpServer.ModelContextProtocol
                 }
                 catch (System.Xml.XmlException)
                 {
-                    // If innerXml is not valid XML, treat as text content (safely escaped)
+                    // Si innerXml no es XML válido, tratarlo como texto escapado.
                     stContainer.Add(new XText(structuredTextInnerXml));
                 }
             }
@@ -97,7 +96,7 @@ namespace TiaMcpServer.ModelContextProtocol
 
         private static XElement BuildObjectList(string blockComment, string blockTitle, string networkComment, string networkTitle, XElement st)
         {
-            // CompileUnit 的 ObjectList: 网络级 Comment + Title
+            // ObjectList de CompileUnit: Comment y Title de la red.
             var compileUnitObjList = new XElement("ObjectList",
                 PlcBlockXmlHelpers.BuildMultilingualText("4", "5", "Comment", networkComment),
                 PlcBlockXmlHelpers.BuildMultilingualText("6", "7", "Title", networkTitle));
@@ -108,7 +107,7 @@ namespace TiaMcpServer.ModelContextProtocol
                     new XElement("NetworkSource", st),
                     new XElement("ProgrammingLanguage", "SCL")),
                 compileUnitObjList);
-            // 块级 ObjectList: Comment → CompileUnit → Title（与 TIA 真实导出 schema 顺序一致）
+            // ObjectList del bloque: Comment → CompileUnit → Title, en el orden de exportación de TIA.
             return new XElement("ObjectList",
                 PlcBlockXmlHelpers.BuildMultilingualText("1", "2", "Comment", blockComment),
                 compileUnit,
@@ -158,14 +157,14 @@ namespace TiaMcpServer.ModelContextProtocol
                 .Select(x => x.Key)
                 .ToArray();
             if (duplicates.Length > 0)
-                throw new ArgumentException("FB 接口成员名重复: " + string.Join(", ", duplicates));
+                throw new ArgumentException("Nombres de miembros duplicados en la interfaz FB: " + string.Join(", ", duplicates));
 
             foreach (var member in members)
             {
                 if (string.IsNullOrWhiteSpace(member.Name))
-                    throw new ArgumentException("FB 接口成员名不能为空。");
+                    throw new ArgumentException("El nombre de un miembro de la interfaz FB no puede estar vacío.");
                 if (string.IsNullOrWhiteSpace(member.Datatype))
-                    throw new ArgumentException("FB 接口成员数据类型不能为空: " + member.Name);
+                    throw new ArgumentException("El tipo de datos de un miembro de la interfaz FB no puede estar vacío: " + member.Name);
             }
         }
 

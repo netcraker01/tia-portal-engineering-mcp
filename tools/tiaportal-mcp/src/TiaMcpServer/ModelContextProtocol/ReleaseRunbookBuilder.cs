@@ -6,8 +6,9 @@ using System.Text.Json.Nodes;
 namespace TiaMcpServer.ModelContextProtocol
 {
     /// <summary>
-    /// 发布运行手册构建器。
-    /// 面向第一次拿到项目/交付包的人，说明先跑什么、怎么看报告、哪些安全红线不能碰。
+    /// Generador del manual operativo de publicación.
+    /// Explica a quien recibe el proyecto o paquete por primera vez qué ejecutar,
+    /// cómo interpretar los informes y qué límites de seguridad debe respetar.
     /// </summary>
     public static class ReleaseRunbookBuilder
     {
@@ -47,11 +48,11 @@ namespace TiaMcpServer.ModelContextProtocol
                 },
                 ["handoffChecklist"] = new JsonArray
                 {
-                    "确认 D:\\app\\TIA21\\Portal V21\\PublicAPI\\V21\\net48 可用。",
-                    "确认当前 Windows 用户属于 Siemens TIA Openness 组。",
-                    "先跑 offline release suite，再看 diagnostics 和 runbook。",
-                    "真实工程写入前必须先用临时 TIA 工程验证导入、读回、SyntaxCheck/编译诊断。",
-                    "交付包只有在明确允许时才同步更新。"
+                    "Compruebe que D:\\app\\TIA21\\Portal V21\\PublicAPI\\V21\\net48 esté disponible.",
+                    "Compruebe que el usuario actual de Windows pertenezca al grupo Siemens TIA Openness.",
+                    "Ejecute primero la suite de publicación sin conexión y revise después el diagnóstico y el manual operativo.",
+                    "Antes de escribir en un proyecto real, verifique la importación, la lectura posterior y los diagnósticos de SyntaxCheck/compilación en un proyecto TIA temporal.",
+                    "Actualice el paquete de entrega únicamente cuando se autorice expresamente."
                 },
                 ["safetyRedlines"] = diagnostics["safetyRedlines"]?.DeepClone() ?? new JsonArray(),
                 ["currentKnownBlocks"] = new JsonArray(observations
@@ -72,21 +73,21 @@ namespace TiaMcpServer.ModelContextProtocol
         public static string BuildMarkdown(JsonObject runbook, string jsonPath)
         {
             var md = new StringBuilder();
-            md.AppendLine("# TIA MCP Release Runbook");
+            md.AppendLine("# Manual operativo de publicación de TIA MCP");
             md.AppendLine();
-            md.AppendLine("Generated: " + runbook["timestamp"]);
+            md.AppendLine("Generado: " + runbook["timestamp"]);
             md.AppendLine("JSON: " + jsonPath);
             md.AppendLine();
-            md.AppendLine("## Purpose");
-            md.AppendLine("This runbook is for a first-time agent or engineer receiving the package. It explains the verified entry points, safety redlines, and current known blocks without needing prior chat context.");
+            md.AppendLine("## Propósito");
+            md.AppendLine("Este manual está dirigido a quien recibe el paquete por primera vez, ya sea un agente o un ingeniero. Explica los puntos de entrada verificados, los límites de seguridad y los bloqueos conocidos actuales sin requerir el contexto de conversaciones anteriores.");
             md.AppendLine();
-            md.AppendLine("## Start Here");
-            md.AppendLine("- Workspace: " + runbook["workspaceRoot"]);
-            md.AppendLine("- Main report: " + runbook["mainReport"]);
-            md.AppendLine("- Diagnostic report: " + runbook["diagnosticReport"]);
-            md.AppendLine("- Suite OK: " + runbook["suiteOk"]);
+            md.AppendLine("## Primeros pasos");
+            md.AppendLine("- Espacio de trabajo: " + runbook["workspaceRoot"]);
+            md.AppendLine("- Informe principal: " + runbook["mainReport"]);
+            md.AppendLine("- Informe de diagnóstico: " + runbook["diagnosticReport"]);
+            md.AppendLine("- Suite correcta: " + runbook["suiteOk"]);
             md.AppendLine();
-            md.AppendLine("## Quick Commands");
+            md.AppendLine("## Comandos rápidos");
             foreach (var command in runbook["quickStartCommands"] as JsonArray ?? new JsonArray())
             {
                 md.AppendLine("```powershell");
@@ -94,23 +95,23 @@ namespace TiaMcpServer.ModelContextProtocol
                 md.AppendLine("```");
             }
             md.AppendLine();
-            md.AppendLine("## Handoff Checklist");
+            md.AppendLine("## Lista de comprobación de la entrega");
             foreach (var item in runbook["handoffChecklist"] as JsonArray ?? new JsonArray())
             {
                 md.AppendLine("- " + item);
             }
             md.AppendLine();
-            md.AppendLine("## Safety Redlines");
+            md.AppendLine("## Límites de seguridad");
             foreach (var item in runbook["safetyRedlines"] as JsonArray ?? new JsonArray())
             {
                 md.AppendLine("- " + item);
             }
             md.AppendLine();
-            md.AppendLine("## Current Known Blocks");
+            md.AppendLine("## Bloqueos conocidos actuales");
             var blocks = runbook["currentKnownBlocks"] as JsonArray ?? new JsonArray();
             if (blocks.Count == 0)
             {
-                md.AppendLine("- No blocking signals in the latest diagnostic report.");
+                md.AppendLine("- No hay señales de bloqueo en el último informe de diagnóstico.");
             }
             foreach (var node in blocks)
             {
@@ -118,7 +119,7 @@ namespace TiaMcpServer.ModelContextProtocol
                 md.AppendLine("- " + block["id"] + ": " + block["status"] + " - " + block["detail"]);
             }
             md.AppendLine();
-            md.AppendLine("## Next Actions");
+            md.AppendLine("## Próximas acciones");
             foreach (var item in runbook["nextActions"] as JsonArray ?? new JsonArray())
             {
                 md.AppendLine("- " + item);

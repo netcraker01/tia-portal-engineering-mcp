@@ -1,40 +1,40 @@
-# PLC Builder MCP Tools
+# Herramientas MCP de generación PLC
 
-Document id: `plc-builders`
+Identificador del documento: `plc-builders`
 
-This document is the stable contract for the PLC XML builder tools exposed by the TIA MCP server.
-All tools in this page are designed for TIA Portal V21 XML shapes and keep the existing safety gates:
+Este documento define el contrato estable de las herramientas de generación de XML PLC que ofrece el servidor MCP de TIA.
+Todas las herramientas de esta página están diseñadas para las estructuras XML de TIA Portal V21 y mantienen las medidas de seguridad existentes:
 
-- Build-only tools are offline and return XML strings only.
-- `PlcBuildAndImport` defaults to `dryRun=true`; it builds XML, writes a temp file, classifies it, and returns an import plan.
-- Real TIA writes happen only when `dryRun=false`, after the caller has resolved `softwarePath` and group paths from `GetProjectTree` / `ValidateAutomationContext`.
-- Import is not a compile proof. For `dryRun=false`, keep `compileAfter=true` unless you have a specific reason not to.
-- Do not use guessed addresses or guessed DB members for HMI/PLC integration. Use exported symbols or an explicit mapping.
+- Las herramientas que solo generan funcionan sin conexión y devuelven únicamente cadenas XML.
+- `PlcBuildAndImport` usa `dryRun=true` por defecto; genera XML, escribe un archivo temporal, lo clasifica y devuelve un plan de importación.
+- Las escrituras reales en TIA solo se realizan con `dryRun=false`, después de obtener `softwarePath` y las rutas de grupo de `GetProjectTree` / `ValidateAutomationContext`.
+- La importación no demuestra que la compilación sea correcta. Con `dryRun=false`, mantén `compileAfter=true` salvo que exista una razón concreta para no hacerlo.
+- No supongas direcciones ni miembros de DB para la integración HMI/PLC. Usa símbolos exportados o una correspondencia explícita.
 
-## Tool Selection
+## Selección de herramientas
 
-Use build-only tools when you need XML for review, reports, or later import:
+Utiliza las herramientas de generación cuando necesites XML para revisión, informes o importación posterior:
 
-| Tool | Scope | Writes Project |
+| Herramienta | Alcance | Escribe en el proyecto |
 |---|---|---|
 | `BuildPlcUdtXml` | UDT / `SW.Types.PlcStruct` | No |
-| `BuildPlcTagTableXml` | PLC tag table / `SW.Tags.PlcTagTable` | No |
-| `BuildPlcGlobalDbXml` | Global DB / `SW.Blocks.GlobalDB` | No |
-| `BuildStructuredTextXml` | SCL `StructuredText/v4` fragment | No |
-| `BuildFlgNetCallXml` | LAD `FlgNet/v5` FC call network | No |
-| `ComposePlcFcBlockXml` | SCL FC block XML | No |
-| `ComposePlcFbBlockXml` | SCL FB block XML, no instance DB | No |
+| `BuildPlcTagTableXml` | Tabla de variables PLC / `SW.Tags.PlcTagTable` | No |
+| `BuildPlcGlobalDbXml` | DB global / `SW.Blocks.GlobalDB` | No |
+| `BuildStructuredTextXml` | SCL `StructuredText/v4` fragmento | No |
+| `BuildFlgNetCallXml` | LAD `FlgNet/v5` red de llamada a FC | No |
+| `ComposePlcFcBlockXml` | SCL FC XML de bloque | No |
+| `ComposePlcFbBlockXml` | SCL FB XML de bloque, sin DB de instancia | No |
 
-Use `PlcBuildAndImport` when you want one call to build and prepare the import path:
+Usa `PlcBuildAndImport` para generar y preparar la ruta de importación en una sola llamada:
 
-| Mode | Behavior |
+| Modo | Comportamiento |
 |---|---|
-| `dryRun=true` | Build XML, write a temp XML file, classify it, return discovered objects. No TIA connection and no project write. |
-| `dryRun=false` | Build XML, write a temp XML file, import by classified kind, optionally compile. Requires a connected project and verified paths. |
+| `dryRun=true` | Genera XML, escribe un archivo XML temporal, lo clasifica y devuelve los objetos encontrados. No se conecta a TIA ni escribe en el proyecto. |
+| `dryRun=false` | Genera XML, escribe un archivo XML temporal, importa según el tipo clasificado y, opcionalmente, compila. Requiere un proyecto conectado y rutas verificadas. |
 
 ## BuildPlcUdtXml
 
-Input:
+Entrada:
 
 ```json
 {
@@ -43,35 +43,35 @@ Input:
       "name": "FaultActive",
       "datatype": "Bool",
       "externalWritable": true,
-      "commentZhCn": "故障激活"
+      "commentZhCn": "Fallo activo"
     },
     {
       "name": "FaultCode",
       "datatype": "Int",
-      "commentZhCn": "故障代码"
+      "commentZhCn": "Código de fallo"
     }
   ]
 }
 ```
 
-Required fields:
+Campos obligatorios:
 
-| Path | Meaning |
+| Ruta | Significado |
 |---|---|
-| `$.members[]` | At least one UDT member |
-| `$.members[].name` | Member name |
-| `$.members[].datatype` | TIA datatype, for example `Bool`, `Int`, `Real`, `"MyUDT"` |
+| `$.members[]` | Al menos un miembro UDT |
+| `$.members[].name` | Nombre del miembro |
+| `$.members[].datatype` | Tipo de datos de TIA, por ejemplo `Bool`, `Int`, `Real`, `"MyUDT"` |
 
-Optional fields:
+Campos opcionales:
 
-| Path | Meaning |
+| Ruta | Significado |
 |---|---|
-| `$.members[].externalWritable` | Emits `ExternalWritable` boolean attribute |
-| `$.members[].commentZhCn` / `comment` | Chinese comment text |
+| `$.members[].externalWritable` | Genera el atributo booleano `ExternalWritable` |
+| `$.members[].commentZhCn` / `comment` | Texto del comentario en chino |
 
 ## BuildPlcTagTableXml
 
-Input:
+Entrada:
 
 ```json
 {
@@ -83,20 +83,20 @@ Input:
 }
 ```
 
-Aliases:
+Alias:
 
-- `tableName` may be `name`.
-- `dataTypeName` may be `datatype` or `dataType`.
-- `logicalAddress` may be `address`.
+- `tableName` puede ser `name`.
+- `dataTypeName` puede ser `datatype` o `dataType`.
+- `logicalAddress` puede ser `address`.
 
-Validation:
+Validación:
 
-- Each tag must have a name, datatype, and absolute TIA logical address.
-- Logical address must start with `%`.
+- Cada variable debe tener nombre, tipo de datos y dirección lógica absoluta de TIA.
+- La dirección lógica debe comenzar por `%`.
 
 ## BuildPlcGlobalDbXml
 
-Input:
+Entrada:
 
 ```json
 {
@@ -107,28 +107,28 @@ Input:
       "name": "MotorRun",
       "datatype": "Bool",
       "externalWritable": true,
-      "commentZhCn": "电机运行",
+      "commentZhCn": "Motor en marcha",
       "startValue": "false"
     },
     {
       "name": "SpeedSet",
       "datatype": "Int",
-      "commentZhCn": "速度设定",
+      "commentZhCn": "Consigna de velocidad",
       "startValue": "0"
     }
   ]
 }
 ```
 
-Aliases:
+Alias:
 
-- `dbName` may be `name`.
-- `dbNumber` may be `number`.
-- `staticMembers` may be `members`.
+- `dbName` puede ser `name`.
+- `dbNumber` puede ser `number`.
+- `staticMembers` puede ser `members`.
 
 ## BuildStructuredTextXml
 
-Input:
+Entrada:
 
 ```json
 {
@@ -142,23 +142,23 @@ Input:
 }
 ```
 
-Supported operations:
+Operaciones admitidas:
 
-| `op` | Required fields | Notes |
+| `op` | Campos obligatorios | Notas |
 |---|---|---|
-| `if` / `ifheader` | `condition` | Emits `IF <condition> THEN` |
-| `else` | none | Emits `ELSE` |
-| `endif` / `end_if` | none | Emits `END_IF;` |
-| `assignment` / `assign` | `target`, `literalValue` or `value` | Emits `<target> := <value>;` |
-| `token` | `text` | Low-level token escape hatch |
-| `blank` | optional `count` | Low-level spacing |
-| `newline` | none | Low-level line break |
+| `if` / `ifheader` | `condition` | Genera `IF <condition> THEN` |
+| `else` | ninguno | Genera `ELSE` |
+| `endif` / `end_if` | ninguno | Genera `END_IF;` |
+| `assignment` / `assign` | `target`, `literalValue` o `value` | Genera `<target> := <value>;` |
+| `token` | `text` | Opción de bajo nivel para insertar un token |
+| `blank` | `count` opcional | Espaciado de bajo nivel |
+| `newline` | ninguno | Salto de línea de bajo nivel |
 
-Set `innerOnly=true` when embedding the result into `ComposePlcFcBlockXml`.
+Establece `innerOnly=true` al insertar el resultado en `ComposePlcFcBlockXml`.
 
 ## BuildFlgNetCallXml
 
-Input:
+Entrada:
 
 ```json
 {
@@ -187,16 +187,16 @@ Input:
 }
 ```
 
-Rules:
+Reglas:
 
-- `callName` may be `name`.
-- Global variables use `symbolPath[]` or dotted `symbol` / `path` / `plcTag`.
-- Constants use `sourceKind=constant` and `value`.
-- `section` is usually `Input` or `Output`.
+- `callName` puede ser `name`.
+- Las variables globales usan `symbolPath[]` o `symbol` / `path` / `plcTag` separados por puntos.
+- Las constantes usan `sourceKind=constant` y `value`.
+- `section` suele ser `Input` o `Output`.
 
 ## ComposePlcFcBlockXml
 
-Input:
+Entrada:
 
 ```json
 {
@@ -221,19 +221,19 @@ Input:
 }
 ```
 
-Aliases:
+Alias:
 
-- `blockName` may be `name`.
-- `blockNumber` may be `number`.
+- `blockName` puede ser `name`.
+- `blockNumber` puede ser `number`.
 
-You may provide either:
+Puedes proporcionar cualquiera de estas opciones:
 
-- `structuredTextInnerXml`, or
+- `structuredTextInnerXml`, o
 - `structuredText.operations[]`.
 
 ## ComposePlcFbBlockXml
 
-Input:
+Entrada:
 
 ```json
 {
@@ -262,9 +262,9 @@ Input:
 }
 ```
 
-Supported interface arrays:
+Matrices de interfaz admitidas:
 
-| Path | TIA section |
+| Ruta | Sección de TIA |
 |---|---|
 | `inputs[]` | Input |
 | `outputs[]` | Output |
@@ -272,11 +272,11 @@ Supported interface arrays:
 | `statics[]` / `staticMembers[]` | Static |
 | `temps[]` / `tempMembers[]` | Temp |
 
-This tool does not create an instance DB. Import the FB first, compile in TIA, then create or regenerate instance DBs through a separately verified workflow.
+Esta herramienta no crea un DB de instancia. Importa primero el FB, compílalo en TIA y después crea o regenera los DB de instancia mediante un flujo verificado por separado.
 
 ## PlcBuildAndImport
 
-Minimal dry run:
+Simulación mínima:
 
 ```json
 {
@@ -287,20 +287,20 @@ Minimal dry run:
 }
 ```
 
-Real import checklist:
+Lista de comprobación para una importación real:
 
-1. Run `Connect`.
-2. Run `GetProjectTree`.
-3. Run `ValidateAutomationContext`.
-4. Resolve `softwarePath` and the target group path from the tree.
-5. Run `PlcBuildAndImport(..., dryRun=true)` first and inspect `WrittenFiles` / `Discovered*`.
-6. Run `PlcBuildAndImport(..., dryRun=false, compileAfter=true)`.
-7. Check `Failed` and `Compile.ErrorCount`.
-8. Save only after successful compile/readback.
+1. Ejecuta `Connect`.
+2. Ejecuta `GetProjectTree`.
+3. Ejecuta `ValidateAutomationContext`.
+4. Obtén del árbol `softwarePath` y la ruta del grupo de destino.
+5. Ejecuta primero `PlcBuildAndImport(..., dryRun=true)` e inspecciona `WrittenFiles` / `Discovered*`.
+6. Ejecuta `PlcBuildAndImport(..., dryRun=false, compileAfter=true)`.
+7. Comprueba `Failed` y `Compile.ErrorCount`.
+8. Guarda solo después de compilar y verificar mediante lectura correctamente.
 
-Supported `kind` values:
+Valores `kind` admitidos:
 
-| Kind | Classified XML | Import path |
+| Tipo | XML clasificado | Ruta de importación |
 |---|---|---|
 | `udt` | `SW.Types.PlcStruct` | `ImportType` |
 | `tagtable` | `SW.Tags.PlcTagTable` | `ImportPlcTagTable` |
@@ -308,10 +308,10 @@ Supported `kind` values:
 | `fc` | `SW.Blocks.FC` | `ImportBlock` |
 | `fb` | `SW.Blocks.FB` | `ImportBlock` |
 
-Not yet supported by this one-step builder:
+Este generador de un solo paso aún no admite:
 
 - `ob`
 - `instanceDb`
-- partial network editing
+- edición parcial de redes
 
-Use explicit existing import tools for artifacts you already have as verified TIA exports.
+Usa las herramientas de importación existentes para los artefactos que ya tengas como exportaciones verificadas de TIA.

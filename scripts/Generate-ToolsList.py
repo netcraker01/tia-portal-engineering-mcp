@@ -1,18 +1,14 @@
-"""Regenerate manifest/tools-list.json from a built MCP engine's real tools/list response.
+"""Regenera manifest/tools-list.json desde la respuesta tools/list del motor MCP.
 
-Ported from the upstream project (scripts/Generate-ToolsList.py) and adapted to this fork:
+Adaptaciones respecto al proyecto original:
+  * TIA_MCP_PROFILE selecciona el perfil (full | lite); se usa full explícitamente.
+  * TIAMCP_NO_REDIRECT=1 impide que Siemens/EngineRouter.cs cambie de ejecutable.
+  * Las líneas de stdout que no son JSON se omiten.
 
-  * This fork selects the tool roster with the TIA_MCP_PROFILE environment variable
-    (full | lite). There is no --profile CLI flag, so we force TIA_MCP_PROFILE=full
-    instead of passing --profile full.
-  * TIAMCP_NO_REDIRECT=1 is set for the child so the engine's version self-router
-    (Siemens/EngineRouter.cs) never re-execs a sibling exe mid-capture.
-  * Non-JSON lines on stdout are skipped instead of aborting (startup banners etc.).
+Seguridad: tools/list solo obtiene metadatos y no llama a Connect. No debe
+usarse para dirigir un flujo que modifique proyectos.
 
-SAFETY: tools/list is pure metadata. It never issues Connect, so no TIA Portal instance
-is attached to or touched. Never point this at a project-mutating flow.
-
-Usage:
+Uso:
   python scripts/Generate-ToolsList.py [exe-path] [out-path]
 """
 
@@ -31,11 +27,11 @@ EXE = pathlib.Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else (
 OUT = pathlib.Path(sys.argv[2]).resolve() if len(sys.argv) > 2 else ROOT / "manifest" / "tools-list.json"
 
 if not EXE.exists():
-    raise SystemExit(f"engine exe not found: {EXE}")
+    raise SystemExit(f"No se encontró el ejecutable del motor: {EXE}")
 
 env = dict(os.environ)
-env["TIA_MCP_PROFILE"] = "full"        # this fork: env-selected roster (default is full, be explicit)
-env["TIAMCP_NO_REDIRECT"] = "1"        # never re-exec a sibling exe mid-capture
+env["TIA_MCP_PROFILE"] = "full"        # Seleccionar explícitamente el perfil completo.
+env["TIAMCP_NO_REDIRECT"] = "1"        # Evitar redirecciones durante la captura.
 
 process = subprocess.Popen(
     [str(EXE), "--logging", "0"],
@@ -56,14 +52,14 @@ def request(method, params=None):
     while True:
         line = process.stdout.readline()
         if not line:
-            raise RuntimeError("engine exited: " + process.stderr.read())
+            raise RuntimeError("El motor terminó: " + process.stderr.read())
         line = line.strip()
         if not line:
             continue
         try:
             response = json.loads(line)
         except json.JSONDecodeError:
-            continue                                  # skip startup banner / non-protocol noise
+            continue                                  # Omitir mensajes ajenos al protocolo.
         if response.get("id") == seq:
             if "error" in response:
                 raise RuntimeError(str(response["error"]))
@@ -92,9 +88,8 @@ try:
         })
     rows.sort(key=lambda item: item["name"].lower())
 
-    # Derive the package label from package-manifest.json instead of hardcoding a version.
-    # The hardcoded "TIA_MCP_Delivery_v2.3.0" silently regressed the bundle name every time the
-    # generator ran after a version bump (the file is checked in, so the stale label shipped).
+    # Obtener la etiqueta de package-manifest.json evita regenerar un nombre
+    # desactualizado después de cambiar la versión.
     pm_path = ROOT / "manifest" / "package-manifest.json"
     package_label = "TIA_MCP_Delivery"
     if pm_path.exists():
@@ -110,18 +105,17 @@ try:
         "package": package_label,
         "generatedAt": datetime.datetime.now(
             datetime.timezone(datetime.timedelta(hours=8))).isoformat(),
-        "source": f"live MCP tools/list of {EXE.name} (dev build)",
+        "source": f"tools/list MCP en ejecución de {EXE.name} (compilación de desarrollo)",
         "toolCount": len(rows),
-        "note": "Full roster, generated from the live MCP engine. Regenerate with "
-                "scripts/Generate-ToolsList.py after any tool add/remove. Runtime tools/list "
-                "remains authoritative when the server is running.",
+        "note": "Lista completa generada desde el motor MCP en ejecución. Regenerar con "
+                "scripts/Generate-ToolsList.py al añadir o eliminar herramientas. "
+                "tools/list sigue siendo la fuente de referencia durante la ejecución.",
         "tools": rows,
     }
     OUT.write_text(json.dumps(document, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    print(f"Wrote {len(rows)} tools to {OUT}")
+    print(f"Se escribieron {len(rows)} herramientas en {OUT}")
 
-    # Keep package-manifest.json's roster fields in sync (count + layer breakdown).
-    # Without this the two manifests drift — which is exactly what happened before.
+    # Sincronizar el número de herramientas y las capas en package-manifest.json.
     if pm_path.exists():
         pm = json.loads(pm_path.read_text(encoding="utf-8-sig"))
         layers = {}
@@ -129,13 +123,12 @@ try:
             layers[r["layer"]] = layers.get(r["layer"], 0) + 1
         caps = pm.setdefault("capabilities", {})
         caps["mcpToolCount"] = len(rows)
-        # Record EVERY observed layer so the breakdown always sums to mcpToolCount.
-        # ('L?' shows up when a [Description] is missing the "[Lx][Domain]" prefix — a source
-        #  defect the generator must surface, not hide.)
+        # Registrar todas las capas para que la suma coincida con mcpToolCount.
+        # 'L?' indica que falta el prefijo "[Lx][Domain]" en una [Description].
         caps["mcpToolLayers"] = {k: layers[k] for k in sorted(layers)}
         pm["refreshedAt"] = document["generatedAt"]
         pm_path.write_text(json.dumps(pm, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-        print(f"Synced package-manifest.json: mcpToolCount={len(rows)}, layers={caps['mcpToolLayers']}")
+        print(f"Se sincronizó package-manifest.json: mcpToolCount={len(rows)}, capas={caps['mcpToolLayers']}")
 finally:
     process.terminate()
     try:

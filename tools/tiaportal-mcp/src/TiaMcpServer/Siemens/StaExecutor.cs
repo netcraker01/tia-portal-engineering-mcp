@@ -8,32 +8,32 @@ using System.Windows.Threading;
 namespace TiaMcpServer.Siemens
 {
     /// <summary>
-    /// Owns a single STA thread running a real Windows message pump
-    /// (<see cref="Dispatcher.Run"/>) so that every Siemens.Engineering
-    /// (TIA Portal Openness) COM call executes on one apartment-consistent
-    /// thread that can ALSO pump messages while it waits for the cross-process
-    /// callbacks TIA Portal sends back during creation-type operations.
+    /// Gestiona un único hilo STA con un bucle real de mensajes de Windows
+    /// (<see cref="Dispatcher.Run"/>). Todas las llamadas COM de Siemens.Engineering
+    /// (TIA Portal Openness) se ejecutan en el mismo apartamento, y el hilo puede
+    /// procesar mensajes mientras espera las llamadas de retorno entre procesos
+    /// que envía TIA Portal durante las operaciones de creación.
     ///
-    /// Why this matters: Openness requires the calling thread to belong to a
-    /// Single-Threaded Apartment (STA). Beyond that, operations such as
-    /// <c>Project.Devices.CreateWithItem</c> resolve the hardware catalog /
-    /// HSP and internally wait for a callback from the TIA Portal process.
-    /// That callback is delivered through the STA thread's Windows message
-    /// queue, so the STA thread MUST pump messages while it blocks — otherwise
-    /// Openness aborts with "Cross-thread operation is not valid in Openness
-    /// within STA".
+    /// Openness exige que el hilo llamante pertenezca a un apartamento de un solo hilo (STA).
+    /// Además, operaciones como <c>Project.Devices.CreateWithItem</c>
+    /// resuelven el catálogo de hardware o HSP y esperan internamente una
+    /// llamada de retorno del proceso de TIA Portal.
+    /// Esta llega a través de la cola de mensajes de Windows del hilo STA.
+    /// Por tanto, el hilo debe procesar mensajes durante la espera;
+    /// de lo contrario, Openness aborta por una operación entre hilos no válida
+    /// dentro del STA.
     ///
-    /// The previous implementation used a <c>BlockingCollection</c> queue on an
-    /// STA thread but never pumped messages. Read operations and simple local
-    /// creates (e.g. <c>TiaPortal.Projects.Create</c>) happened to work, but
-    /// <c>CreateWithItem</c> failed consistently with the cross-thread error.
-    /// <see cref="Dispatcher.Run"/> provides exactly the message pump Openness
-    /// needs, and <see cref="Dispatcher.Invoke"/> executes the work
-    /// synchronously on that STA thread.
+    /// La implementación anterior usaba una cola <c>BlockingCollection</c> en un
+    /// hilo STA, pero no procesaba mensajes. Funcionaban las lecturas y las creaciones
+    /// locales sencillas, como <c>TiaPortal.Projects.Create</c>, pero
+    /// <c>CreateWithItem</c> fallaba siempre con el error de acceso entre hilos.
+    /// <see cref="Dispatcher.Run"/> proporciona el bucle de mensajes que necesita
+    /// Openness y <see cref="Dispatcher.Invoke"/> ejecuta el trabajo
+    /// de forma síncrona en ese hilo STA.
     ///
-    /// Usage: serialize all Openness access through <see cref="Run{T}"/> /
-    /// <see cref="RunAsync{T}"/>. The TiaPortal instance is created and touched
-    /// exclusively on this thread, so the apartment stays consistent.
+    /// Uso: serializar todos los accesos a Openness mediante <see cref="Run{T}"/> /
+    /// <see cref="RunAsync{T}"/>. La instancia TiaPortal se crea y se utiliza
+    /// exclusivamente en este hilo para mantener el mismo apartamento.
     /// </summary>
     public sealed class StaExecutor : IDisposable
     {
@@ -47,9 +47,9 @@ namespace TiaMcpServer.Siemens
             Dispatcher? captured = null;
             _thread = new Thread(() =>
             {
-                // Create the Dispatcher bound to THIS STA thread, then run the
-                // message pump. Dispatcher.CurrentDispatcher returns the
-                // dispatcher for the calling thread and creates one if absent.
+                // Crea el Dispatcher asociado a este hilo STA e inicia el bucle de mensajes.
+                // Dispatcher.CurrentDispatcher devuelve el del hilo llamante
+                // y lo crea si no existe.
                 captured = Dispatcher.CurrentDispatcher;
                 _ready.Set();
                 Dispatcher.Run();
@@ -60,13 +60,13 @@ namespace TiaMcpServer.Siemens
             };
             _thread.SetApartmentState(ApartmentState.STA);
             _thread.Start();
-            // Wait until the STA thread has actually created its Dispatcher,
-            // otherwise the first Run() could dereference a null dispatcher.
+            // Espera a que el hilo STA haya creado su Dispatcher;
+            // de lo contrario, la primera llamada a Run() podría usar una referencia nula.
             _ready.Wait();
             _dispatcher = captured!;
         }
 
-        /// <summary>Runs <paramref name="func"/> on the STA thread, blocking the caller until done.</summary>
+        /// <summary>Ejecuta <paramref name="func"/> en el hilo STA y bloquea al llamante hasta que termine.</summary>
         [HandleProcessCorruptedStateExceptions]
         [SecurityCritical]
         public T Run<T>(Func<T> func)
@@ -77,20 +77,19 @@ namespace TiaMcpServer.Siemens
                 catch { throw; }
             }
 
-            // CRITICAL: the delegate executed via Dispatcher.Invoke must NEVER throw.
-            // During cross-process COM calls (e.g. ImportFromDocuments) TIA pumps NESTED
-            // messages on this STA thread, and an exception escaping the delegate can
-            // break out of the Invoke return-path entirely (observed: TargetInvocationException
-            // surfacing at the pump-thread root via the WndProc hook), terminating the process
-            // even though Run's own catch could handle that exception type. Capturing the
-            // exception into a holder keeps the Dispatcher machinery exception-free; the
-            // caller thread then rethrows from the holder below.
+            // CRÍTICO: el delegado ejecutado mediante Dispatcher.Invoke nunca debe propagar excepciones.
+            // Durante llamadas COM entre procesos, como ImportFromDocuments, TIA procesa mensajes
+            // anidados en este hilo STA. Una excepción que salga del delegado puede eludir por completo
+            // el retorno de Invoke: se observó una TargetInvocationException en la raíz del hilo
+            // a través del enlace WndProc, que terminaba el proceso aunque Run pudiera capturarla.
+            // Guardar la excepción evita que atraviese el mecanismo de Dispatcher;
+            // después se vuelve a lanzar desde el hilo llamante.
             var holder = new RunHolder<T>();
             _dispatcher.Invoke((Action)(() => RunSafe(func, holder)));
             return RethrowCaptured(holder);
         }
 
-        /// <summary>Runs <paramref name="action"/> on the STA thread, blocking the caller until done.</summary>
+        /// <summary>Ejecuta <paramref name="action"/> en el hilo STA y bloquea al llamante hasta que termine.</summary>
         [HandleProcessCorruptedStateExceptions]
         [SecurityCritical]
         public void Run(Action action)
@@ -108,11 +107,11 @@ namespace TiaMcpServer.Siemens
         }
 
         /// <summary>
-        /// Executes func ON THE STA THREAD and captures every exception (including
-        /// corrupted-state exceptions, thanks to HPCSE on this method) into the holder.
-        /// Never throws, so nothing ever escapes through the Dispatcher message machinery.
-        /// Note: this must be a non-lambda method because [HandleProcessCorruptedStateExceptions]
-        /// cannot be applied to compiler-generated lambda methods.
+        /// Ejecuta func en el hilo STA y guarda todas las excepciones, incluidas las de estado dañado
+        /// gracias al atributo HPCSE de este método.
+        /// Nunca propaga excepciones a través del mecanismo de mensajes de Dispatcher.
+        /// Debe ser un método normal: [HandleProcessCorruptedStateExceptions] no puede aplicarse
+        /// a los métodos que genera el compilador para expresiones lambda.
         /// </summary>
         [HandleProcessCorruptedStateExceptions]
         [SecurityCritical]
@@ -123,11 +122,11 @@ namespace TiaMcpServer.Siemens
         }
 
         /// <summary>
-        /// Rethrows a captured STA-thread exception on the caller thread WITHOUT touching
-        /// a possibly-dead RCW: our own PortalException / McpException have safe ToString()
-        /// and are rethrown as-is (stack preserved via ExceptionDispatchInfo); foreign
-        /// exceptions (including corrupted-state ones from dead RCWs) are wrapped in a safe
-        /// PortalException carrying only the type name.
+        /// Vuelve a lanzar en el hilo llamante una excepción capturada en el hilo STA sin acceder
+        /// a un RCW posiblemente invalidado. PortalException / McpException tienen un ToString() seguro
+        /// y se relanzan sin cambios, conservando la pila mediante ExceptionDispatchInfo.
+        /// Las excepciones externas, incluidas las de estado dañado de RCW invalidados, se envuelven
+        /// en una PortalException segura con el tipo, el mensaje y un nivel de excepción interna.
         /// </summary>
         [HandleProcessCorruptedStateExceptions]
         [SecurityCritical]
@@ -139,18 +138,18 @@ namespace TiaMcpServer.Siemens
             {
                 ExceptionDispatchInfo.Capture(ex).Throw();
             }
-            // 只留类型名等于把诊断信息扔掉：现场只能看到"某个 Openness 异常"，看不到到底哪一句失败、
-            // 内层说了什么。这里把类型、消息、以及一层内层异常都带出去。
+            // Conservar solo el nombre del tipo elimina el diagnóstico: no permite saber qué operación falló ni la causa interna.
+            // Incluye el tipo, el mensaje y un nivel de excepción interna.
             var detail = $"{ex.GetType().Name}: {ex.Message}";
             if (ex.InnerException != null)
             {
-                detail += $" | inner: {ex.InnerException.GetType().Name}: {ex.InnerException.Message}";
+                detail += $" | interna: {ex.InnerException.GetType().Name}: {ex.InnerException.Message}";
             }
             throw new PortalException(PortalErrorCode.OpennessError,
-                $"Openness operation failed on the STA thread: {detail}", null, ex);
+                $"La operación de Openness falló en el hilo STA: {detail}", null, ex);
         }
 
-        /// <summary>True when the caller is already executing on the PortalSta thread.</summary>
+        /// <summary>Indica si el llamante ya se está ejecutando en el hilo PortalSta.</summary>
         public bool IsStaThread => Thread.CurrentThread == _thread;
 
         public Task<T> RunAsync<T>(Func<T> func) => Task.Run(() => Run(func));
@@ -160,8 +159,8 @@ namespace TiaMcpServer.Siemens
         {
             if (_disposed) return;
             _disposed = true;
-            try { _dispatcher.InvokeShutdown(); } catch { /* best effort */ }
-            try { _thread.Join(2000); } catch { /* best effort */ }
+            try { _dispatcher.InvokeShutdown(); } catch { /* El cierre se intenta sin propagar errores. */ }
+            try { _thread.Join(2000); } catch { /* La espera se intenta sin propagar errores. */ }
         }
     }
 }

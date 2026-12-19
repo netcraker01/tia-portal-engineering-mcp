@@ -1,7 +1,7 @@
 {
   "schemaVersion": "2026-05-12",
-  "title": "HMI external tag binding — symbolic vs absolute (reference only)",
-  "description": "Human-readable examples. Prefer symbolic when PLC compiles and connection uses correct S7-1200/1500 driver. Absolute strings must be copied from TIA for optimized DBs.",
+  "title": "Vinculación de variables externas HMI: simbólica o absoluta (solo referencia)",
+  "description": "Ejemplos de lectura humana. Prefiera la vinculación simbólica si el PLC compila y la conexión usa el controlador S7-1200/1500 correcto. En DB optimizados, copie las direcciones absolutas desde TIA.",
   "plcSoftwareNameExample": "PLC_Main",
   "connectionName": "HMI_Connection_1",
   "symbolicExamples": [
@@ -9,8 +9,8 @@
     { "hmiTag": "HMI_ValueSetpoint", "plcTag": "DB_HMI_Interface.Setpoint", "hmiDataType": "Real" }
   ],
   "absoluteFallbackNotes": [
-    "Only when symbolic stays red after connection/driver/subnet checks.",
-    "For optimized DB, do NOT hand-guess byte offsets; use TIA 'Copy address' or disable optimized access on a dedicated HMI shadow DB.",
-    "Example shape (non-optimized DB200, first Bool member — illustrative only): %DB200.DBX0.0"
+    "Solo cuando la vinculación simbólica siga en rojo después de comprobar conexión, controlador y subred.",
+    "En DB optimizados, NO adivine los desplazamientos de bytes; use «Copy address» en TIA o desactive el acceso optimizado en un DB dedicado a la HMI.",
+    "Ejemplo de formato (DB200 no optimizado, primer miembro Bool; solo ilustrativo): %DB200.DBX0.0"
   ]
 }

@@ -6,53 +6,60 @@ using System.Text.RegularExpressions;
 namespace TiaMcpServer.ModelContextProtocol
 {
     // ───────────────────────────────────────────────────────────────────────────
-    //  仿真能力判定 —— 纯逻辑、零依赖、可单测。取证在 McpServer.Simulation.cs。
+    //  Dictamen de capacidad de simulación: lógica pura, sin dependencias y apta para pruebas
+    //  unitarias. La recopilación de evidencias está en McpServer.Simulation.cs.
     //
-    //  为什么要有它：用户机器上"装了 V20 的仿真"与"TIA V20 启动仿真提示未安装"可以**同时为真**，
-    //  因为它们是两个不同的产品：
-    //    * 经典 S7-PLCSIM —— **逐版本绑定**：TIA V20 的「在线→仿真→启动仿真」要的是 S7-PLCSIM V20。
-    //    * PLCSIM Advanced —— 独立产品（独立实例 + 虚拟网卡下载），**装多少版都不满足那个按钮**。
-    //  只看"有没有装仿真"必然给出错误答案，所以这里把两者分开、并按 TIA 主版本逐一对齐。
+    //  Por qué existe: en el equipo de un usuario puede ser **verdad a la vez** que "tiene instalada
+    //  la simulación de V20" y que "TIA V20 indica al iniciar la simulación que no está instalada",
+    //  porque son dos productos distintos:
+    //    * S7-PLCSIM clásico: **vinculado a cada versión**. La opción de TIA V20
+    //      «En línea → Simulación → Iniciar simulación» requiere S7-PLCSIM V20.
+    //    * PLCSIM Advanced: producto independiente (instancia propia + descarga mediante adaptador de red
+    //      virtual); **ninguna cantidad de versiones instaladas satisface ese botón**.
+    //  Mirar solo si "hay simulación instalada" lleva a una respuesta errónea, por lo que aquí se separan
+    //  ambos productos y se alinean uno a uno con la versión principal de TIA.
     //
-    //  两条纪律（吃过亏）：
-    //    1. **证据不全就说 unknown**，不许把"没查到"当成"没有"。本仓已经两次因为搜索范围不全
-    //       得出反向结论（漏注册表键、漏共享目录）。
-    //    2. **不猜授权**。Automation License Manager 不在探测范围；能不能真跑起来只有真做一次才知道。
+    //  Dos reglas (aprendidas por experiencia):
+    //    1. **Si las evidencias están incompletas, indica unknown**; no tomes "no se encontró" por
+    //       "no existe". Este repositorio ya llegó dos veces a la conclusión contraria por un alcance de
+    //       búsqueda incompleto (se omitió una clave del registro y un directorio compartido).
+    //    2. **No supongas la licencia**. Automation License Manager queda fuera del alcance de la
+    //       detección; solo se sabe si realmente funciona probándolo de verdad.
     // ───────────────────────────────────────────────────────────────────────────
 
-    /// <summary>取证结果（全部为只读探测所得；探测不到的项留空，由 Analyse 判为 unknown）。</summary>
+    /// <summary>Resultado de la recopilación de evidencias (todo procede de sondeos de solo lectura; lo que no se detecta queda vacío y Analyse lo considera unknown).</summary>
     public sealed class SimulationEvidence
     {
-        /// <summary>注册表 Siemens\Automation\_InstalledSW 下的**顶层产品键名**（32/64 两个视图合并）。</summary>
+        /// <summary>Nombres de las **claves de producto de primer nivel** bajo Siemens\Automation\_InstalledSW del registro (vistas de 32 y 64 bits combinadas).</summary>
         public IList<string> InstalledProductKeys { get; set; } = new List<string>();
-        /// <summary>经典 PLCSIM 的安装目录名（如 "PLCSIM_V18"）。</summary>
+        /// <summary>Nombres de los directorios de instalación del PLCSIM clásico (por ejemplo "PLCSIM_V18").</summary>
         public IList<string> ClassicInstallDirs { get; set; } = new List<string>();
-        /// <summary>PLCSIM Advanced 的 API 版本目录（如 "3.0".."7.0"）。</summary>
+        /// <summary>Directorios de versión de la API de PLCSIM Advanced (por ejemplo "3.0".."7.0").</summary>
         public IList<string> AdvancedApiVersions { get; set; } = new List<string>();
-        /// <summary>Advanced 的运行时管理器是否存在（Simulation.Runtime.Manager.exe）。</summary>
+        /// <summary>Indica si existe el gestor de entorno de ejecución de Advanced (Simulation.Runtime.Manager.exe).</summary>
         public bool AdvancedRuntimePresent { get; set; }
-        /// <summary>Advanced 的应用目录是否存在。</summary>
+        /// <summary>Indica si existe el directorio de aplicación de Advanced.</summary>
         public bool AdvancedAppPresent { get; set; }
-        /// <summary>当前正在跑的仿真相关进程名。</summary>
+        /// <summary>Nombres de los procesos relacionados con la simulación que se están ejecutando actualmente.</summary>
         public IList<string> RunningSimulationProcesses { get; set; } = new List<string>();
-        /// <summary>取证阶段本身失败的说明（读不到注册表之类）。</summary>
+        /// <summary>Descripción de los fallos de la propia fase de recopilación (por ejemplo, no poder leer el registro).</summary>
         public IList<string> CollectionErrors { get; set; } = new List<string>();
     }
 
-    /// <summary>判定结果。Verdict 取值：none / classic-only / advanced-ready / present-but-unusable / unknown。</summary>
+    /// <summary>Resultado del dictamen. Valores de Verdict: none / classic-only / advanced-ready / present-but-unusable / unknown.</summary>
     public sealed class SimulationReport
     {
         public string Verdict { get; set; } = "unknown";
         public IList<int> TiaMajorVersions { get; set; } = new List<int>();
         public IList<int> ClassicPlcsimVersions { get; set; } = new List<int>();
-        /// <summary>TIA 主版本 → 该版本的「启动仿真」按钮是否具备同版本经典 PLCSIM。</summary>
+        /// <summary>Versión principal de TIA → si el botón «Iniciar simulación» de esa versión dispone del PLCSIM clásico de la misma versión.</summary>
         public IDictionary<int, bool> TiaStartSimulationUsable { get; set; } = new Dictionary<int, bool>();
         public bool AdvancedInstalled { get; set; }
         public bool AdvancedUsable { get; set; }
         public IList<string> AdvancedApiVersions { get; set; } = new List<string>();
         public IList<string> Evidence { get; set; } = new List<string>();
         public IList<string> NextActions { get; set; } = new List<string>();
-        /// <summary>探测不到 / 判定不了的项 —— 明确列出来，别让读者以为已知。</summary>
+        /// <summary>Elementos que no se pudieron detectar o determinar: se listan de forma explícita para que el lector no los dé por conocidos.</summary>
         public IList<string> Unknowns { get; set; } = new List<string>();
     }
 
@@ -67,13 +74,13 @@ namespace TiaMcpServer.ModelContextProtocol
             var r = new SimulationReport();
             if (e == null)
             {
-                r.Unknowns.Add("没有取证数据。");
+                r.Unknowns.Add("No hay datos de evidencias.");
                 return r;
             }
 
             foreach (var err in e.CollectionErrors) r.Unknowns.Add(err);
 
-            // ── 经典 PLCSIM：注册表产品键 ∪ 安装目录名 ─────────────────────
+            // ── PLCSIM clásico: claves de producto del registro ∪ nombres de directorio de instalación ──
             var classic = new SortedSet<int>();
             foreach (var k in e.InstalledProductKeys)
             {
@@ -87,7 +94,7 @@ namespace TiaMcpServer.ModelContextProtocol
             }
             r.ClassicPlcsimVersions = classic.ToList();
 
-            // ── TIA 主版本 ──────────────────────────────────────────────────
+            // ── Versión principal de TIA ────────────────────────────────────
             var tia = new SortedSet<int>();
             foreach (var k in e.InstalledProductKeys)
             {
@@ -102,15 +109,16 @@ namespace TiaMcpServer.ModelContextProtocol
             r.AdvancedInstalled = advKey || e.AdvancedAppPresent || e.AdvancedApiVersions.Count > 0;
             r.AdvancedApiVersions = e.AdvancedApiVersions
                 .Where(v => !string.IsNullOrWhiteSpace(v)).Select(v => v.Trim()).ToList();
-            // 「可用」= 有 API 程序集 **且** 有运行时管理器。少任何一个都驱动不了 ——
-            // 只有 UI 或只有 API 都是残件，那正是用户会看到「装了却用不了」的情形。
+            // «Utilizable» = hay ensamblado de API **y** gestor del entorno de ejecución. Si falta cualquiera
+            // de los dos, no se puede controlar: solo la interfaz o solo la API son una instalación incompleta,
+            // que es precisamente el caso en que el usuario ve «instalado pero inutilizable».
             r.AdvancedUsable = r.AdvancedInstalled && r.AdvancedApiVersions.Count > 0 && e.AdvancedRuntimePresent;
 
-            // ── 逐 TIA 版本对齐「启动仿真」按钮 ────────────────────────────
+            // ── Alinear el botón «Iniciar simulación» con cada versión de TIA ──
             foreach (var v in r.TiaMajorVersions)
                 r.TiaStartSimulationUsable[v] = classic.Contains(v);
 
-            // ── 判定 ───────────────────────────────────────────────────────
+            // ── Dictamen ───────────────────────────────────────────────────
             bool noEvidence = e.InstalledProductKeys.Count == 0
                               && e.ClassicInstallDirs.Count == 0
                               && e.AdvancedApiVersions.Count == 0
@@ -118,8 +126,9 @@ namespace TiaMcpServer.ModelContextProtocol
             if (noEvidence)
             {
                 r.Verdict = "unknown";
-                r.Unknowns.Add("三项证据（产品键 / 经典安装目录 / Advanced API）全为空 —— 可能是注册表读不到或路径变了，"
-                             + "本次判定不可信，请先解决取证问题。");
+                r.Unknowns.Add("Las tres evidencias (claves de producto / directorio de instalación clásico / API de Advanced) están vacías: "
+                             + "puede que no se pueda leer el registro o que hayan cambiado las rutas. "
+                             + "Este dictamen no es fiable; resuelve primero el problema de recopilación.");
             }
             else if (!classic.Any() && !r.AdvancedInstalled)
             {
@@ -138,66 +147,66 @@ namespace TiaMcpServer.ModelContextProtocol
                 r.Verdict = "present-but-unusable";
             }
 
-            // ── 证据（人话）────────────────────────────────────────────────
+            // ── Evidencias (en lenguaje humano) ────────────────────────────
             r.Evidence.Add(r.ClassicPlcsimVersions.Count > 0
-                ? "经典 S7-PLCSIM：V" + string.Join(" / V", r.ClassicPlcsimVersions)
-                : "经典 S7-PLCSIM：一个都没探测到");
+                ? "S7-PLCSIM clásico: V" + string.Join(" / V", r.ClassicPlcsimVersions)
+                : "S7-PLCSIM clásico: no se ha detectado ninguna versión");
             r.Evidence.Add(r.TiaMajorVersions.Count > 0
-                ? "TIA Portal：V" + string.Join(" / V", r.TiaMajorVersions)
-                : "TIA Portal：主版本一个都没探测到");
+                ? "TIA Portal: V" + string.Join(" / V", r.TiaMajorVersions)
+                : "TIA Portal: no se ha detectado ninguna versión principal");
             r.Evidence.Add(r.AdvancedInstalled
-                ? $"PLCSIM Advanced：已安装；API 版本 [{(r.AdvancedApiVersions.Count > 0 ? string.Join(", ", r.AdvancedApiVersions) : "无")}]；"
-                  + $"运行时管理器 {(e.AdvancedRuntimePresent ? "在" : "缺失")}"
-                : "PLCSIM Advanced：未探测到");
+                ? $"PLCSIM Advanced: instalado; versiones de API [{(r.AdvancedApiVersions.Count > 0 ? string.Join(", ", r.AdvancedApiVersions) : "ninguna")}]; "
+                  + $"gestor del entorno de ejecución {(e.AdvancedRuntimePresent ? "presente" : "ausente")}"
+                : "PLCSIM Advanced: no detectado");
             if (e.RunningSimulationProcesses.Count > 0)
-                r.Evidence.Add("正在运行的仿真进程：" + string.Join(", ", e.RunningSimulationProcesses));
+                r.Evidence.Add("Procesos de simulación en ejecución: " + string.Join(", ", e.RunningSimulationProcesses));
             foreach (var kv in r.TiaStartSimulationUsable)
-                r.Evidence.Add($"TIA V{kv.Key} 的「启动仿真」：{(kv.Value ? "具备同版本经典 PLCSIM" : "缺同版本经典 PLCSIM")}");
+                r.Evidence.Add($"«Iniciar simulación» de TIA V{kv.Key}: {(kv.Value ? "dispone del PLCSIM clásico de la misma versión" : "falta el PLCSIM clásico de la misma versión")}");
 
-            // ── 下一步（按事实给，不含任何"替你装"的动作）──────────────────
+            // ── Siguientes pasos (según los hechos; ninguno implica "instalarlo por ti") ──
             var missingClassic = r.TiaStartSimulationUsable.Where(kv => !kv.Value).Select(kv => kv.Key).OrderBy(v => v).ToList();
             if (missingClassic.Count > 0)
             {
-                r.NextActions.Add("TIA V" + string.Join(" / V", missingClassic)
-                    + " 的「在线→仿真→启动仿真」按钮用的是**与 TIA 同版本的经典 S7-PLCSIM**；这些版本缺失。"
-                    + "要让该按钮可用，需补装对应版本的 S7-PLCSIM（在 TIA 安装介质里作为可选组件）。");
+                r.NextActions.Add("El botón «En línea → Simulación → Iniciar simulación» de TIA V" + string.Join(" / V", missingClassic)
+                    + " usa el **S7-PLCSIM clásico de la misma versión que TIA**; esas versiones no están. "
+                    + "Para que ese botón funcione, instala el S7-PLCSIM de la versión correspondiente (es un componente opcional del medio de instalación de TIA).");
             }
             if (r.AdvancedUsable)
             {
-                r.NextActions.Add("PLCSIM Advanced 可用（另一条路线，不要求与 TIA 版本匹配）：先在 Advanced 里起一个实例，"
-                    + "再在 TIA 里把下载目标的接口选成 PLCSIM Virtual Ethernet Adapter，用「下载到设备」——"
-                    + "那条路**不经过**「启动仿真」按钮。");
+                r.NextActions.Add("PLCSIM Advanced está disponible (es otra vía, que no exige coincidir con la versión de TIA): primero crea una instancia en Advanced, "
+                    + "luego, en TIA, selecciona PLCSIM Virtual Ethernet Adapter como interfaz del destino de descarga y usa «Descargar al dispositivo»; "
+                    + "esa vía **no pasa por** el botón «Iniciar simulación».");
             }
             else if (r.AdvancedInstalled)
             {
-                r.NextActions.Add("PLCSIM Advanced 探测到了，但 API 程序集或运行时管理器不全 → 驱动不了。"
-                    + "可用它自己的安装程序做 **Repair**，或重装并确认勾选了 API 组件。");
+                r.NextActions.Add("Se ha detectado PLCSIM Advanced, pero faltan el ensamblado de la API o el gestor del entorno de ejecución → no se puede controlar. "
+                    + "Ejecuta **Repair** con su propio instalador, o reinstálalo y comprueba que el componente de la API esté marcado.");
             }
             if (r.Verdict == "none")
-                r.NextActions.Add("没有探测到任何仿真软件。装与不装由你决定；本工具不会下载或安装任何东西。");
+                r.NextActions.Add("No se ha detectado ningún software de simulación. Instalarlo o no es decisión tuya; esta herramienta no descarga ni instala nada.");
 
-            r.NextActions.Add("授权未在探测范围内：能不能真跑起来，只有实际起一次实例/下一次载才知道 —— 本工具不猜授权。");
-            r.NextActions.Add("本探测全程只读：不下载、不安装、不改注册表、不动任何工程。");
+            r.NextActions.Add("La licencia queda fuera del alcance de la detección: solo se sabe si realmente funciona arrancando una instancia o haciendo una descarga; esta herramienta no supone la licencia.");
+            r.NextActions.Add("Esta detección es de solo lectura en todo momento: no descarga, no instala, no modifica el registro y no toca ningún proyecto.");
             return r;
         }
 
-        /// <summary>把报告排成人能读的多行文本（工具返回用）。</summary>
+        /// <summary>Organiza el informe en un texto de varias líneas legible para personas (para la respuesta de la herramienta).</summary>
         public static IList<string> Format(SimulationReport r)
         {
             var lines = new List<string>
             {
-                $"判定：{r.Verdict}",
+                $"Dictamen: {r.Verdict}",
                 ""
             };
             lines.AddRange(r.Evidence.Select(x => "  " + x));
             if (r.Unknowns.Count > 0)
             {
                 lines.Add("");
-                lines.Add("不确定 / 探不到（别当成已知）：");
+                lines.Add("Incierto / no detectado (no lo des por conocido):");
                 lines.AddRange(r.Unknowns.Select(x => "  ? " + x));
             }
             lines.Add("");
-            lines.Add("下一步：");
+            lines.Add("Siguientes pasos:");
             lines.AddRange(r.NextActions.Select(x => "  - " + x));
             return lines;
         }

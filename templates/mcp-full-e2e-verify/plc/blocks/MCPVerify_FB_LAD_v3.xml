@@ -61,7 +61,7 @@
           <MultilingualTextItem ID="2" CompositionName="Items">
             <AttributeList>
               <Culture>zh-CN</Culture>
-              <Text>TON 实例在 FB.Static（TON_TIME）；PBox/Not/Lt — 安全 PLC 可用</Text>
+          <Text>Instancia TON en FB.Static (TON_TIME); PBox/Not/Lt disponibles en PLC de seguridad</Text>
             </AttributeList>
           </MultilingualTextItem>
         </ObjectList>
@@ -100,7 +100,7 @@
           <ProgrammingLanguage>LAD</ProgrammingLanguage>
         </AttributeList>
         <ObjectList>
-          <MultilingualText ID="4" CompositionName="Comment"><ObjectList><MultilingualTextItem ID="5" CompositionName="Items"><AttributeList><Culture>zh-CN</Culture><Text>N1 TON Static</Text></AttributeList></MultilingualTextItem></ObjectList></MultilingualText>
+          <MultilingualText ID="4" CompositionName="Comment"><ObjectList><MultilingualTextItem ID="5" CompositionName="Items"><AttributeList><Culture>zh-CN</Culture><Text>N1 TON estático</Text></AttributeList></MultilingualTextItem></ObjectList></MultilingualText>
           <MultilingualText ID="6" CompositionName="Title"><ObjectList><MultilingualTextItem ID="7" CompositionName="Items"><AttributeList><Culture>zh-CN</Culture><Text>N1</Text></AttributeList></MultilingualTextItem></ObjectList></MultilingualText>
         </ObjectList>
       </SW.Blocks.CompileUnit>

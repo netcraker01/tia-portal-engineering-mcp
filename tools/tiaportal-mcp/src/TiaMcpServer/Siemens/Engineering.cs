@@ -7,19 +7,19 @@ using System.Reflection;
 
 namespace TiaMcpServer.Siemens
 {
-    // Manual Siemens.Engineering.dll resolve
+    // Resolución manual de Siemens.Engineering.dll
     public class Engineering
     {
         public static int TiaMajorVersion { get; set; }
 
-        // Optional explicit override (CLI --tia-portal-location), e.g. D:\app\TIA20\Portal V20.
-        // Takes precedence over TiaPortalLocation env var and registry lookup.
+        // Sustitución explícita opcional (CLI --tia-portal-location), p. ej. D:\app\TIA20\Portal V20.
+        // Tiene prioridad sobre la variable de entorno TiaPortalLocation y la búsqueda en el registro.
         public static string? TiaPortalLocationOverride { get; set; }
 
-        // When true, launch TIA Portal with its full GUI (slower cold start, allows visual inspection).
-        // Default false = headless (WithoutUserInterface), which starts much faster. Set via --with-ui.
-        // Lives here (not on Portal) because Program.Main must set it without forcing the CLR to load the
-        // Portal type — Portal's Siemens.Engineering field types would be needed before Resolver is wired up.
+        // Si es true, inicia TIA Portal con la interfaz gráfica completa (arranque en frío más lento, permite la inspección visual).
+        // El valor predeterminado false = sin interfaz (WithoutUserInterface), que arranca mucho más rápido. Se activa con --with-ui.
+        // Está aquí (y no en Portal) porque Program.Main debe asignarlo sin obligar al CLR a cargar el tipo
+        // Portal: los tipos de campo Siemens.Engineering de Portal se necesitarían antes de conectar Resolver.
         public static bool LaunchWithUserInterface { get; set; } = false;
 
         public static Assembly? Resolver(object sender, ResolveEventArgs args)
@@ -33,7 +33,7 @@ namespace TiaMcpServer.Siemens
             var tiaInstallPath = GetTiaPortalInstallPath();
             if (string.IsNullOrEmpty(tiaInstallPath))
             {
-                throw new InvalidOperationException($"Could not find TIA Portal installation path for version {TiaMajorVersion} in the registry.");
+                throw new InvalidOperationException($"No se encontró la ruta de instalación de TIA Portal para la versión {TiaMajorVersion} en el registro.");
             }
 
             var tiaMajorVersionString = TiaMajorVersion.ToString();
@@ -44,9 +44,9 @@ namespace TiaMcpServer.Siemens
                 Path.Combine(tiaInstallPath, "Bin", "PublicAPI")
             };
 
-            // Version filtering: skip any sibling V<NN> directory that is NOT the target version.
-            // This was previously a hardcoded white-list (V13..V20) that silently missed V21+ and any
-            // future version, allowing a newer install to resolve to an older version's DLL.
+            // Filtrado por versión: omite cualquier directorio hermano V<NN> que NO sea la versión de destino.
+            // Antes era una lista blanca fija (V13..V20) que omitía en silencio V21+ y cualquier
+            // versión futura, de modo que una instalación más reciente podía resolverse a la DLL de una versión anterior.
             foreach (var dir in searchDirectories)
             {
                 var assemblyPath = FindAssemblyRecursive(dir, assemblyName.Name + ".dll", targetVersionDir);
@@ -56,22 +56,22 @@ namespace TiaMcpServer.Siemens
                 }
             }
 
-            throw new FileNotFoundException($"Could not find DLL '{assemblyName.Name}' for TIA Portal version {TiaMajorVersion} in the installation directories.");
+            throw new FileNotFoundException($"No se encontró la DLL '{assemblyName.Name}' para la versión {TiaMajorVersion} de TIA Portal en los directorios de instalación.");
         }
 
         /// <summary>
-        /// Detects the highest installed TIA Portal major version without requiring a CLI flag.
-        /// Detection order:
-        ///   1. TiaPortalLocation env var — extract version from path (e.g. "Portal V21" → 21)
-        ///   2. Registry: HKLM\SOFTWARE\Siemens\Automation\_InstalledSW\TIAP*\TIA_Opns
-        ///   3. Filesystem: C:\Program Files\Siemens\Automation\Portal V*
-        /// Returns the highest found version, or null if nothing detected.
+        /// Detecta la versión principal más alta de TIA Portal instalada sin necesidad de un parámetro de CLI.
+        /// Orden de detección:
+        ///   1. Variable de entorno TiaPortalLocation: extrae la versión de la ruta (p. ej. "Portal V21" → 21)
+        ///   2. Registro: HKLM\SOFTWARE\Siemens\Automation\_InstalledSW\TIAP*\TIA_Opns
+        ///   3. Sistema de archivos: C:\Program Files\Siemens\Automation\Portal V*
+        /// Devuelve la versión más alta encontrada, o null si no se detecta nada.
         /// </summary>
         public static int? DetectTiaMajorVersion()
         {
             var candidates = new List<int>();
 
-            // 0. Explicit override (CLI --tia-portal-location)
+            // 0. Sustitución explícita (CLI --tia-portal-location)
             if (!string.IsNullOrWhiteSpace(TiaPortalLocationOverride))
             {
                 var m = System.Text.RegularExpressions.Regex.Match(TiaPortalLocationOverride, @"[Vv](\d{2})", System.Text.RegularExpressions.RegexOptions.RightToLeft);
@@ -79,7 +79,7 @@ namespace TiaMcpServer.Siemens
                     candidates.Add(ovVer);
             }
 
-            // 1. TiaPortalLocation env var
+            // 1. Variable de entorno TiaPortalLocation
             var env = Environment.GetEnvironmentVariable("TiaPortalLocation");
             if (!string.IsNullOrWhiteSpace(env))
             {
@@ -88,7 +88,7 @@ namespace TiaMcpServer.Siemens
                     candidates.Add(envVer);
             }
 
-            // 2. Registry scan
+            // 2. Exploración del registro
             try
             {
                 using var regBase = RegistryKey.OpenBaseKey(RegistryHive.LocalMachine, RegistryView.Registry64);
@@ -97,7 +97,7 @@ namespace TiaMcpServer.Siemens
                 {
                     foreach (var subName in installedSw.GetSubKeyNames())
                     {
-                        // Key names follow pattern TIAP21, TIAP20, etc.
+                        // Los nombres de clave siguen el patrón TIAP21, TIAP20, etc.
                         var numMatch = System.Text.RegularExpressions.Regex.Match(subName, @"TIAP(\d+)", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
                         if (!numMatch.Success || !int.TryParse(numMatch.Groups[1].Value, out int regVer)) continue;
 
@@ -109,7 +109,7 @@ namespace TiaMcpServer.Siemens
             }
             catch { }
 
-            // 3. Filesystem scan
+                // (mensaje «ya se ha agregado un elemento con la misma clave», en cualquiera de sus variantes localizadas), lo que anula
             try
             {
                 var siemensRoot = Path.Combine(
@@ -132,18 +132,18 @@ namespace TiaMcpServer.Siemens
 
         private static string? GetTiaPortalInstallPath()
         {
-            // 1. Explicit CLI override (--tia-portal-location). Highest priority — needed when TIA
-            //    is installed at a non-default location (e.g. D:\app\TIA20\Portal V20) and the
-            //    registry/env var path is wrong or absent.
+            // 1. Sustitución explícita de CLI (--tia-portal-location). Máxima prioridad: necesaria cuando TIA
+            //    está instalado en una ubicación no predeterminada (p. ej. D:\app\TIA20\Portal V20) y la
+            //    ruta del registro o de la variable de entorno es incorrecta o no existe.
             if (!string.IsNullOrWhiteSpace(TiaPortalLocationOverride) && Directory.Exists(TiaPortalLocationOverride))
             {
                 return TiaPortalLocationOverride;
             }
 
-            // 2. env var (Cursor MCP env or user env) — but it is version-agnostic and on
-            //    multi-version machines it typically points at ONE install (e.g. V21), which
-            //    used to hijack V20 assembly resolution ("Could not find DLL ... for version 20").
-            //    Only trust it when its path names the version we need (or names no version).
+            // 2. Variable de entorno (env de Cursor MCP o del usuario): no depende de la versión y, en
+            //    equipos con varias versiones, suele apuntar a UNA sola instalación (p. ej. V21), lo que
+            //    antes secuestraba la resolución de ensamblados de V20 ("Could not find DLL ... for version 20").
+            //    Solo se confía en ella cuando su ruta nombra la versión necesaria (o no nombra ninguna).
             var env = Environment.GetEnvironmentVariable("TiaPortalLocation");
             bool envUsable = !string.IsNullOrWhiteSpace(env) && Directory.Exists(env);
             if (envUsable && PathMatchesVersion(env!, TiaMajorVersion))
@@ -151,7 +151,7 @@ namespace TiaMcpServer.Siemens
                 return env;
             }
 
-            // 3. Version-specific registry entry — authoritative on multi-version machines.
+            // 3. Entrada del registro específica de la versión: autoritativa en equipos con varias versiones.
             var subKeyName = $@"SOFTWARE\Siemens\Automation\_InstalledSW\TIAP{TiaMajorVersion}\TIA_Opns";
 
             using (var regBaseKey = RegistryKey.OpenBaseKey(RegistryHive.LocalMachine, RegistryView.Registry64))
@@ -164,11 +164,11 @@ namespace TiaMcpServer.Siemens
                 }
             }
 
-            // 4. Last resort: the env var even when its version looks different — better than nothing.
+            // 4. Último recurso: la variable de entorno aunque su versión parezca distinta; es mejor que nada.
             return envUsable ? env : null;
         }
 
-        /// <summary>True when the path names no version at all, or names exactly V{version}.</summary>
+        /// <summary>True si la ruta no nombra ninguna versión o nombra exactamente V{version}.</summary>
         private static bool PathMatchesVersion(string path, int version)
         {
             var m = System.Text.RegularExpressions.Regex.Match(path, @"[Vv](\d{2})",
@@ -193,9 +193,9 @@ namespace TiaMcpServer.Siemens
             foreach (var subDir in Directory.GetDirectories(directory))
             {
                 var subDirName = new DirectoryInfo(subDir).Name;
-                // Skip any other TIA major-version directory (V<NN>) that is not the target version,
-                // so a newer install (e.g. V21) can never resolve to an older version's DLL. This is
-                // version-aware (no hardcoded white-list) and therefore also covers future versions.
+                // Omite cualquier otro directorio de versión principal de TIA (V<NN>) que no sea la versión de destino,
+                // para que una instalación más reciente (p. ej. V21) nunca se resuelva a la DLL de una versión anterior. Esto
+                // tiene en cuenta la versión (sin lista blanca fija) y, por tanto, cubre también versiones futuras.
                 if (!string.Equals(subDirName, targetVersionDir, StringComparison.OrdinalIgnoreCase)
                     && System.Text.RegularExpressions.Regex.IsMatch(subDirName, @"^V\d{2}$", System.Text.RegularExpressions.RegexOptions.IgnoreCase))
                 {

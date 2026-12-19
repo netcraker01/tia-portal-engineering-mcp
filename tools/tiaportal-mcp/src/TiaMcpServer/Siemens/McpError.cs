@@ -6,41 +6,40 @@ using ModelContextProtocol;
 namespace TiaMcpServer.Siemens
 {
     /// <summary>
-    /// Unified translator from backend/runtime exceptions to the MCP error contract.
-    /// This is the single choke-point that replaces the ~150 scattered
+    /// Traductor unificado de excepciones del motor y del entorno al contrato de errores MCP.
+    /// Este punto central sustituye los aproximadamente 150 bloques dispersos
     /// <c>catch (Exception ex) when (ex is not McpException) { throw new McpException(msg, ex, McpErrorCode.InternalError); }</c>
-    /// boilerplate sites.
+    /// de código repetitivo.
     ///
-    /// What it does that the old boilerplate did NOT:
-    ///  1. Maps <see cref="PortalException"/>'s fine-grained <see cref="PortalErrorCode"/> onto a specific
+    /// Funciones que no ofrecía el código anterior:
+    ///  1. Asigna el <see cref="PortalErrorCode"/> específico de <see cref="PortalException"/> a un
     ///     <see cref="McpErrorCode"/> (NotFound/InvalidParams/InvalidState/NotSupportedOnVersion → InvalidParams;
-    ///     the rest → InternalError) instead of always flattening to InternalError.
-    ///  2. Surfaces the structured recovery hint (<see cref="TiaMcpServer.ModelContextProtocol.McpHints.Recovery"/>)
-    ///     so an AI driver is told WHAT TO DO, not just given a raw error.
-    ///  3. Appends "Did you mean: …" candidates carried on <see cref="PortalException.Candidates"/>.
-    ///  4. Logs at the correct level (Warning for expected PortalExceptions, Error for unexpected failures).
-    /// A pre-structured <see cref="McpException"/> passes through untouched, so callers that already build
-    /// a specific error are preserved.
+    ///     el resto → InternalError), en lugar de convertir siempre el error a InternalError.
+    ///  2. Incluye la indicación estructurada de recuperación (<see cref="TiaMcpServer.ModelContextProtocol.McpHints.Recovery"/>)
+    ///     para indicar al cliente qué hacer, además de mostrar el error original.
+    ///  3. Añade los candidatos de <see cref="PortalException.Candidates"/> como sugerencias.
+    ///  4. Registra cada error en el nivel adecuado (Warning para excepciones esperadas y Error para fallos inesperados).
+    /// Una <see cref="McpException"/> ya estructurada se conserva sin cambios.
     /// </summary>
     internal static class McpError
     {
         /// <summary>
-        /// Wraps an already-formatted tool error message with the proper <see cref="McpErrorCode"/>
-        /// and structured recovery hint.
-        /// Use inside a catch: <c>throw McpError.WithRecovery(ex, $"original message {ex.Message}");</c>
+        /// Envuelve un mensaje de error ya formateado con el <see cref="McpErrorCode"/> adecuado
+        /// y una indicación estructurada de recuperación.
+        /// Uso dentro de un bloque catch: <c>throw McpError.WithRecovery(ex, $"mensaje original {ex.Message}");</c>
         /// </summary>
         public static McpException WithRecovery(Exception ex, string rawMessage, ILogger? logger = null)
         {
-            if (ex is McpException mex) return mex; // already structured — preserve verbatim
+            if (ex is McpException mex) return mex; // Ya estructurada: conservar sin cambios.
 
             var portalEx = ex as PortalException;
             McpErrorCode code = portalEx != null ? Map(portalEx.Code) : McpErrorCode.InternalError;
 
             string candidates = string.Empty;
             if (portalEx?.Candidates != null && portalEx.Candidates.Any())
-                candidates = "  Did you mean: " + string.Join(", ", portalEx.Candidates) + "?";
+                candidates = "  ¿Quiso decir: " + string.Join(", ", portalEx.Candidates) + "?";
 
-            // Avoid duplicating a recovery hint that the original message may already embed.
+            // Evitar duplicar una indicación de recuperación que ya pueda incluir el mensaje original.
             string recovery = rawMessage.Contains("▶ RECOVERY")
                 ? string.Empty
                 : TiaMcpServer.ModelContextProtocol.McpHints.Recovery(ex);
@@ -54,16 +53,15 @@ namespace TiaMcpServer.Siemens
         }
 
         /// <summary>
-        /// Maps the fine-grained <see cref="PortalErrorCode"/> onto the (intentionally limited) MCP SDK
-        /// error codes. The SDK only exposes a couple of client-meaningful codes; we collapse the
-        /// backend taxonomy onto them while still emitting the original <see cref="PortalErrorCode"/>
-        /// name inside the error message for full fidelity.
+        /// Asigna cada <see cref="PortalErrorCode"/> a los códigos de error disponibles en el SDK MCP.
+        /// El SDK expone pocos códigos relevantes para el cliente; la clasificación del motor se
+        /// adapta a ellos y se conserva el nombre original de <see cref="PortalErrorCode"/> en el mensaje.
         /// </summary>
         public static McpErrorCode Map(PortalErrorCode code) => code switch
         {
-            PortalErrorCode.NotFound => McpErrorCode.InvalidParams,          // client supplied a wrong name/path
+            PortalErrorCode.NotFound => McpErrorCode.InvalidParams,          // El cliente proporcionó un nombre o ruta incorrectos.
             PortalErrorCode.InvalidParams => McpErrorCode.InvalidParams,
-            PortalErrorCode.InvalidState => McpErrorCode.InvalidParams,     // e.g. block not consistent, project not open
+            PortalErrorCode.InvalidState => McpErrorCode.InvalidParams,     // Por ejemplo, bloque incoherente o proyecto cerrado.
             PortalErrorCode.NotSupportedOnVersion => McpErrorCode.InvalidParams,
             PortalErrorCode.ExportFailed => McpErrorCode.InternalError,
             PortalErrorCode.ImportFailed => McpErrorCode.InternalError,

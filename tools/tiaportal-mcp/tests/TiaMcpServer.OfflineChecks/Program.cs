@@ -4,9 +4,9 @@ using System.Collections.Generic;
 namespace TiaMcpServer.OfflineChecks
 {
     /// <summary>
-    /// 极简断言器。没有 xunit 依赖 —— 就是为了能在没装任何东西的 runner 上跑。
-    /// 每个检查都必须能失败：HarnessSelfTest 先证明这个断言器抓得住失败，
-    /// 否则"全绿"没有任何意义（本仓吃过「检查自己坏了却全绿」的亏）。
+    /// Conjunto mínimo de aserciones sin dependencia de xunit, para ejecutarse en entornos sin instalaciones adicionales.
+    /// Cada comprobación debe poder fallar: HarnessSelfTest verifica que se detecten los fallos.
+    /// De lo contrario, un resultado completamente satisfactorio no sería fiable.
     /// </summary>
     internal static class T
     {
@@ -25,24 +25,24 @@ namespace TiaMcpServer.OfflineChecks
 
         public static void Eq<T>(string name, T expected, T actual)
             => Check(name, EqualityComparer<T>.Default.Equals(expected, actual),
-                     $"expected <{expected}> got <{actual}>");
+                     $"se esperaba <{expected}>, se obtuvo <{actual}>");
 
         public static void Contains(string name, string haystack, string needle)
             => Check(name, haystack != null && haystack.Contains(needle, StringComparison.Ordinal),
-                     $"missing <{needle}> in: {Trim(haystack)}");
+                     $"falta <{needle}> en: {Trim(haystack)}");
 
         public static void NotContains(string name, string haystack, string needle)
             => Check(name, haystack != null && !haystack.Contains(needle, StringComparison.Ordinal),
-                     $"unexpectedly found <{needle}> in: {Trim(haystack)}");
+                     $"se encontró inesperadamente <{needle}> en: {Trim(haystack)}");
 
         public static void Throws<TEx>(string name, Action act) where TEx : Exception
         {
-            try { act(); Check(name, false, $"expected {typeof(TEx).Name}, nothing thrown"); }
+            try { act(); Check(name, false, $"se esperaba {typeof(TEx).Name}, no se lanzó ninguna excepción"); }
             catch (TEx) { Check(name, true); }
-            catch (Exception ex) { Check(name, false, $"expected {typeof(TEx).Name}, got {ex.GetType().Name}"); }
+            catch (Exception ex) { Check(name, false, $"se esperaba {typeof(TEx).Name}, se obtuvo {ex.GetType().Name}"); }
         }
 
-        /// <summary>断言器自检：一个必然为假的检查必须被记为失败。</summary>
+        /// <summary>Autocomprobación: una comprobación falsa debe registrarse como fallida.</summary>
         public static bool HarnessSelfTest()
         {
             _probing = true;
@@ -64,11 +64,11 @@ namespace TiaMcpServer.OfflineChecks
     {
         private static int Main()
         {
-            Console.WriteLine("TiaMcpServer.OfflineChecks — 零依赖离线自检（不需要 TIA Portal）\n");
+            Console.WriteLine("TiaMcpServer.OfflineChecks — autocomprobación sin conexión ni dependencias (no requiere TIA Portal)\n");
 
             if (!T.HarnessSelfTest())
             {
-                Console.WriteLine("[FATAL] 断言器抓不住失败 —— 本次结果不可信。");
+                Console.WriteLine("[FATAL] Las aserciones no detectan los fallos; el resultado no es fiable.");
                 return 2;
             }
 
@@ -108,7 +108,7 @@ namespace TiaMcpServer.OfflineChecks
             Console.WriteLine("\nTempArtifactSweeper:");
             TempArtifactSweeperTests.Run();
 
-            Console.WriteLine($"\n{T.Passed} passed, {T.Failed} failed");
+            Console.WriteLine($"\n{T.Passed} superadas, {T.Failed} fallidas");
             return T.Failed == 0 ? 0 : 1;
         }
     }

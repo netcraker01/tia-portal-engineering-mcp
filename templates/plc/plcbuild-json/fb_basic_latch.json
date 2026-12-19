@@ -1,8 +1,8 @@
 {
   "kind": "fb",
   "tool": "PlcBuildAndImport",
-  "_deprecated": "已弃用：condition 含布尔表达式（Disable OR FaultLatch 等），超出 DSL 能力。改用 templates/plc/scl-examples/FB_BasicLatch.scl 外部 SCL 导入。",
-  "description": "通用启用/停止/故障/复位保持块，只表达基础布尔逻辑。",
+  "_deprecated": "Obsoleto: condition contiene expresiones booleanas (como Disable OR FaultLatch) que superan la capacidad del DSL. Importe la fuente SCL externa templates/plc/scl-examples/FB_BasicLatch.scl.",
+  "description": "Bloque genérico de enclavamiento de habilitación, parada, fallo y rearme con lógica booleana básica.",
   "json": {
     "blockName": "FB_BasicLatch",
     "blockNumber": 110,

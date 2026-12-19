@@ -11,8 +11,8 @@ using System.Xml.Linq;
 namespace TiaMcpServer.ModelContextProtocol
 {
     /// <summary>
-    /// LAD FlgNet/v5 调用网络构造器。
-    /// 第一版覆盖“变量/常量 Access + FC Call + Wire 参数连接”的常见网络。
+    /// Constructor de redes de llamada LAD FlgNet/v5.
+    /// La primera versión cubre redes habituales de Access de variable o constante, FC Call y conexión de parámetros mediante Wire.
     /// </summary>
     public static class FlgNetCallXmlBuilder
     {
@@ -27,7 +27,7 @@ namespace TiaMcpServer.ModelContextProtocol
         public static XElement BuildFlgNet(string callName, IEnumerable<FlgNetCallParameter> parameters)
         {
             if (string.IsNullOrWhiteSpace(callName))
-                throw new ArgumentException("FlgNet 调用块名称不能为空。", nameof(callName));
+                throw new ArgumentException("El nombre del bloque de llamada FlgNet no puede estar vacío.", nameof(callName));
 
             var parameterList = parameters?.ToArray() ?? Array.Empty<FlgNetCallParameter>();
             ValidateParameters(parameterList);
@@ -133,8 +133,8 @@ namespace TiaMcpServer.ModelContextProtocol
                 ["generatedPath"] = generatedPath,
                 ["safetyPolicy"] = new JsonObject
                 {
-                    ["tia"] = "离线生成和解析 FlgNet XML，不连接 TIA Portal，不导入 PLC 块。",
-                    ["write"] = "只写 reports 目录下的生成样本和探针报告，不修改 TMP_EXPORT 或交付包。"
+                    ["tia"] = "Genera y analiza XML FlgNet sin conexión; no conecta con TIA Portal ni importa bloques PLC.",
+                    ["write"] = "Solo escribe muestras e informes de sondeo en reports; no modifica TMP_EXPORT ni paquetes de entrega."
                 },
                 ["golden"] = golden,
                 ["generated"] = generated,
@@ -165,7 +165,7 @@ namespace TiaMcpServer.ModelContextProtocol
             if (!File.Exists(path))
             {
                 root["ok"] = false;
-                root["error"] = "文件不存在。";
+                root["error"] = "El archivo no existe.";
                 return root;
             }
 
@@ -266,24 +266,24 @@ namespace TiaMcpServer.ModelContextProtocol
         private static string BuildProbeMarkdown(JsonObject root, string jsonPath)
         {
             var md = new StringBuilder();
-            md.AppendLine("# FlgNet Call Builder Probe");
+            md.AppendLine("# Sondeo del constructor de llamadas FlgNet");
             md.AppendLine();
-            md.AppendLine("Generated: " + root["timestamp"]);
+            md.AppendLine("Generado: " + root["timestamp"]);
             md.AppendLine("JSON: " + jsonPath);
             md.AppendLine();
-            md.AppendLine("## Safety");
-            md.AppendLine("- 离线生成和解析 FlgNet XML，不连接 TIA Portal，不导入 PLC 块。");
-            md.AppendLine("- 只写 reports 目录下的生成样本和探针报告，不修改 TMP_EXPORT 或交付包。");
+            md.AppendLine("## Seguridad");
+            md.AppendLine("- Genera y analiza XML FlgNet sin conexión; no conecta con TIA Portal ni importa bloques PLC.");
+            md.AppendLine("- Solo escribe muestras e informes de sondeo en reports; no modifica TMP_EXPORT ni paquetes de entrega.");
             md.AppendLine();
-            md.AppendLine("## Summary");
+            md.AppendLine("## Resumen");
             md.AppendLine("- OK: " + root["ok"]);
-            md.AppendLine("- Semantic equal to golden: " + root["semanticEqual"]);
-            md.AppendLine("- Golden: " + root["goldenPath"]);
-            md.AppendLine("- Generated: " + root["generatedPath"]);
+            md.AppendLine("- Equivalencia semántica con la referencia: " + root["semanticEqual"]);
+            md.AppendLine("- Referencia: " + root["goldenPath"]);
+            md.AppendLine("- Generado: " + root["generatedPath"]);
             if (root["generated"] is JsonObject generated)
             {
-                md.AppendLine("- Call: " + generated["callName"]);
-                md.AppendLine("- Wires: " + generated["wireCount"]);
+                md.AppendLine("- Llamada: " + generated["callName"]);
+                md.AppendLine("- Conexiones: " + generated["wireCount"]);
             }
 
             return md.ToString();
@@ -296,20 +296,20 @@ namespace TiaMcpServer.ModelContextProtocol
                 .Select(x => x.Key)
                 .ToArray();
             if (duplicateNames.Length > 0)
-                throw new ArgumentException("FlgNet 参数名重复: " + string.Join(", ", duplicateNames));
+                throw new ArgumentException("Nombres de parámetros FlgNet duplicados: " + string.Join(", ", duplicateNames));
 
             foreach (var parameter in parameters)
             {
                 if (string.IsNullOrWhiteSpace(parameter.ParameterName))
-                    throw new ArgumentException("FlgNet 参数名不能为空。");
+                    throw new ArgumentException("El nombre de un parámetro FlgNet no puede estar vacío.");
                 if (string.IsNullOrWhiteSpace(parameter.Section))
-                    throw new ArgumentException("FlgNet 参数 Section 不能为空: " + parameter.ParameterName);
+                    throw new ArgumentException("Section del parámetro FlgNet no puede estar vacío: " + parameter.ParameterName);
                 if (string.IsNullOrWhiteSpace(parameter.DataType))
-                    throw new ArgumentException("FlgNet 参数 Type 不能为空: " + parameter.ParameterName);
+                    throw new ArgumentException("Type del parámetro FlgNet no puede estar vacío: " + parameter.ParameterName);
                 if (parameter.SourceKind == FlgNetSourceKind.GlobalVariable && parameter.SymbolPath.Length == 0)
-                    throw new ArgumentException("FlgNet 全局变量参数必须提供符号路径: " + parameter.ParameterName);
+                    throw new ArgumentException("El parámetro de variable global FlgNet requiere una ruta simbólica: " + parameter.ParameterName);
                 if (parameter.SourceKind == FlgNetSourceKind.LiteralConstant && string.IsNullOrWhiteSpace(parameter.ConstantValue))
-                    throw new ArgumentException("FlgNet 常量参数必须提供常量值: " + parameter.ParameterName);
+                    throw new ArgumentException("El parámetro constante FlgNet requiere un valor constante: " + parameter.ParameterName);
             }
         }
 

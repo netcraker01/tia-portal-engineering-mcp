@@ -11,8 +11,8 @@ using System.Xml.Linq;
 namespace TiaMcpServer.ModelContextProtocol
 {
     /// <summary>
-    /// PLC FC 块 XML 组合器。
-    /// 第一版只组合 SCL FC：接口 + 单个 StructuredText CompileUnit。
+    /// Compositor XML de bloques PLC FC.
+    /// La primera versión solo compone SCL FC: interfaz y una CompileUnit StructuredText.
     /// </summary>
     public static class PlcFcBlockXmlComposer
     {
@@ -31,25 +31,25 @@ namespace TiaMcpServer.ModelContextProtocol
             string networkTitleZhCn = "")
         {
             if (string.IsNullOrWhiteSpace(blockName))
-                throw new ArgumentException("FC 块名称不能为空。", nameof(blockName));
+                throw new ArgumentException("El nombre del bloque FC no puede estar vacío.", nameof(blockName));
             if (blockNumber <= 0)
-                throw new ArgumentException("FC 块编号必须大于 0。", nameof(blockNumber));
+                throw new ArgumentException("El número del bloque FC debe ser mayor que 0.", nameof(blockNumber));
             if (string.IsNullOrWhiteSpace(structuredTextInnerXml))
-                throw new ArgumentException("StructuredText 内容不能为空。", nameof(structuredTextInnerXml));
+                throw new ArgumentException("El contenido de StructuredText no puede estar vacío.", nameof(structuredTextInnerXml));
 
             var inputs = inputMembers?.ToArray() ?? throw new ArgumentNullException(nameof(inputMembers));
             var outputs = outputMembers?.ToArray() ?? throw new ArgumentNullException(nameof(outputMembers));
             ValidateMembers(inputs.Concat(outputs).ToArray());
 
-            // Use XText node to safely embed structuredTextInnerXml without concatenation.
-            // This prevents XML injection if structuredTextInnerXml contains malformed content.
+            // Usa un nodo XText para incrustar structuredTextInnerXml de forma segura, sin concatenar.
+            // Así se evita la inyección de XML si structuredTextInnerXml contiene contenido mal formado.
             var stContainer = new XElement(StructuredTextNs + "StructuredText");
-            // Parse inner XML and add as child elements (preserves structure, prevents injection)
+            // Analiza el XML interno y lo agrega como elementos hijos (conserva la estructura y evita la inyección)
             if (!string.IsNullOrWhiteSpace(structuredTextInnerXml))
             {
                 try
                 {
-                    // Wrap in a temporary root to parse fragments
+                    // Se envuelve en una raíz temporal para analizar fragmentos
                     var wrapper = XElement.Parse("<root xmlns:st=\"" + StructuredTextNs + "\">" + structuredTextInnerXml + "</root>");
                     foreach (var child in wrapper.Elements())
                     {
@@ -58,13 +58,13 @@ namespace TiaMcpServer.ModelContextProtocol
                 }
                 catch (System.Xml.XmlException)
                 {
-                    // If innerXml is not valid XML, treat as text content (safely escaped)
+                    // Si innerXml no es XML válido, se trata como contenido de texto (con escape seguro)
                     stContainer.Add(new XText(structuredTextInnerXml));
                 }
             }
             var st = stContainer;
 
-            // CompileUnit ObjectList: 网络级 Comment + Title
+            // ObjectList de CompileUnit: Comment y Title de la red.
             var compileUnitObjList = new XElement("ObjectList",
                 PlcBlockXmlHelpers.BuildMultilingualText("4", "5", "Comment", networkCommentZhCn),
                 PlcBlockXmlHelpers.BuildMultilingualText("6", "7", "Title", networkTitleZhCn));
@@ -75,7 +75,7 @@ namespace TiaMcpServer.ModelContextProtocol
                     new XElement("NetworkSource", st),
                     new XElement("ProgrammingLanguage", "SCL")),
                 compileUnitObjList);
-            // 块级 ObjectList: Comment → CompileUnit → Title（与 TIA 真实导出 schema 顺序一致）
+            // ObjectList del bloque: Comment → CompileUnit → Title, en el orden de exportación de TIA.
             var blockObjList = new XElement("ObjectList",
                 PlcBlockXmlHelpers.BuildMultilingualText("1", "2", "Comment", blockCommentZhCn),
                 compileUnit,
@@ -173,8 +173,8 @@ namespace TiaMcpServer.ModelContextProtocol
                 ["generatedPath"] = generatedPath,
                 ["safetyPolicy"] = new JsonObject
                 {
-                    ["tia"] = "离线生成和解析 FC XML，不连接 TIA Portal，不导入 PLC 块。",
-                    ["write"] = "只写 reports 目录下的生成样本和探针报告，不修改 TMP_EXPORT 或交付包。"
+                    ["tia"] = "Genera y analiza XML FC sin conexión; no conecta con TIA Portal ni importa bloques PLC.",
+                    ["write"] = "Solo escribe muestras e informes de sondeo en reports; no modifica TMP_EXPORT ni paquetes de entrega."
                 },
                 ["golden"] = golden,
                 ["generated"] = generated,
@@ -205,7 +205,7 @@ namespace TiaMcpServer.ModelContextProtocol
             if (!File.Exists(path))
             {
                 root["ok"] = false;
-                root["error"] = "文件不存在。";
+                root["error"] = "El archivo no existe.";
                 return root;
             }
 
@@ -299,28 +299,28 @@ namespace TiaMcpServer.ModelContextProtocol
         private static string BuildProbeMarkdown(JsonObject root, string jsonPath)
         {
             var md = new StringBuilder();
-            md.AppendLine("# PLC FC Block Composer Probe");
+            md.AppendLine("# Sondeo del compositor de bloques PLC FC");
             md.AppendLine();
-            md.AppendLine("Generated: " + root["timestamp"]);
+            md.AppendLine("Generado: " + root["timestamp"]);
             md.AppendLine("JSON: " + jsonPath);
             md.AppendLine();
-            md.AppendLine("## Safety");
-            md.AppendLine("- 离线生成和解析 FC XML，不连接 TIA Portal，不导入 PLC 块。");
-            md.AppendLine("- 只写 reports 目录下的生成样本和探针报告，不修改 TMP_EXPORT 或交付包。");
+            md.AppendLine("## Seguridad");
+            md.AppendLine("- Genera y analiza XML FC sin conexión; no conecta con TIA Portal ni importa bloques PLC.");
+            md.AppendLine("- Solo escribe muestras e informes de sondeo en reports; no modifica TMP_EXPORT ni paquetes de entrega.");
             md.AppendLine();
-            md.AppendLine("## Summary");
+            md.AppendLine("## Resumen");
             md.AppendLine("- OK: " + root["ok"]);
-            md.AppendLine("- Semantic equal to golden: " + root["semanticEqual"]);
-            md.AppendLine("- Golden: " + root["goldenPath"]);
-            md.AppendLine("- Generated: " + root["generatedPath"]);
+            md.AppendLine("- Equivalencia semántica con la referencia: " + root["semanticEqual"]);
+            md.AppendLine("- Referencia: " + root["goldenPath"]);
+            md.AppendLine("- Generado: " + root["generatedPath"]);
             md.AppendLine();
             if (root["generated"] is JsonObject generated)
             {
-                md.AppendLine("## Generated Block");
-                md.AppendLine("- Name: " + generated["blockName"]);
-                md.AppendLine("- Number: " + generated["number"]);
-                md.AppendLine("- Language: " + generated["programmingLanguage"]);
-                md.AppendLine("- Compile units: " + generated["compileUnitCount"]);
+                md.AppendLine("## Bloque generado");
+                md.AppendLine("- Nombre: " + generated["blockName"]);
+                md.AppendLine("- Número: " + generated["number"]);
+                md.AppendLine("- Lenguaje: " + generated["programmingLanguage"]);
+                md.AppendLine("- Unidades de compilación: " + generated["compileUnitCount"]);
             }
 
             return md.ToString();
@@ -333,14 +333,14 @@ namespace TiaMcpServer.ModelContextProtocol
                 .Select(x => x.Key)
                 .ToArray();
             if (duplicates.Length > 0)
-                throw new ArgumentException("FC 接口成员名重复: " + string.Join(", ", duplicates));
+                throw new ArgumentException("Nombres de miembros de la interfaz FC duplicados: " + string.Join(", ", duplicates));
 
             foreach (var member in members)
             {
                 if (string.IsNullOrWhiteSpace(member.Name))
-                    throw new ArgumentException("FC 接口成员名不能为空。");
+                    throw new ArgumentException("El nombre del miembro de la interfaz FC no puede estar vacío.");
                 if (string.IsNullOrWhiteSpace(member.Datatype))
-                    throw new ArgumentException("FC 接口成员数据类型不能为空: " + member.Name);
+                    throw new ArgumentException("El tipo de datos del miembro de la interfaz FC no puede estar vacío: " + member.Name);
             }
         }
 
@@ -365,14 +365,14 @@ namespace TiaMcpServer.ModelContextProtocol
     }
 
     /// <summary>
-    /// 共享的 PLC XML 帮助：成员注释、块级 MultilingualText（块/网络级中文标题与注释）。
+    /// Funciones compartidas de XML PLC: comentarios de miembros y MultilingualText de títulos y comentarios en chino de bloques y redes.
     /// </summary>
     internal static class PlcBlockXmlHelpers
     {
         public static readonly System.Xml.Linq.XNamespace InterfaceNs =
             "http://www.siemens.com/automation/Openness/SW/Interface/v5";
 
-        // 给 Member 元素追加 zh-CN 注释（如果非空）
+        // Añadir un comentario zh-CN al elemento Member si no está vacío.
         public static void AppendMemberCommentIfAny(System.Xml.Linq.XElement member, string commentZhCn)
         {
             if (string.IsNullOrWhiteSpace(commentZhCn)) return;
@@ -382,7 +382,7 @@ namespace TiaMcpServer.ModelContextProtocol
                     commentZhCn)));
         }
 
-        // 构造 ObjectList 里的块/网络级 MultilingualText 节点（CompositionName=Comment / Title）
+        // Construir nodos MultilingualText de bloque o red en ObjectList (CompositionName=Comment / Title).
         public static System.Xml.Linq.XElement BuildMultilingualText(string id, string itemId, string compositionName, string textZhCn)
         {
             return new System.Xml.Linq.XElement("MultilingualText",

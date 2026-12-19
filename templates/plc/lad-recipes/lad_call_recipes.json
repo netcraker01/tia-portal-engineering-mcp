@@ -1,7 +1,7 @@
 {
   "schemaVersion": "2026-05-12",
   "name": "lad_call_recipes",
-  "description": "通用 LAD 调用网络配方。使用 BuildFlgNetCallXml 生成调用网络，复杂梯形图请使用 TIA 导出的已验证 XML。",
+  "description": "Recetas genéricas de redes de llamada LAD. Use BuildFlgNetCallXml para generarlas; para diagramas complejos, use XML validado exportado desde TIA.",
   "recipes": [
     {
       "id": "fc_call_with_bool_and_real",
@@ -18,7 +18,7 @@
     },
     {
       "id": "fb_call_with_instance_db",
-      "note": "FB 调用通常需要匹配的实例 DB。导入 FB 并编译后，在 TIA 中创建或由验证过的流程生成实例 DB。",
+      "note": "Las llamadas a FB suelen requerir un DB de instancia compatible. Tras importar y compilar el FB, cree el DB de instancia en TIA o mediante un proceso validado.",
       "tool": "BuildFlgNetCallXml",
       "callJson": {
         "callName": "FB_BasicLatch",

@@ -9,28 +9,28 @@ using TiaMcpServer.Siemens;
 namespace TiaMcpServer.ModelContextProtocol
 {
     /// <summary>
-    /// Partial: 往已有 CPU / 机架上插入子模块（信号板 SB、信号模块 SM、通信模块 CM）的工具。
+    /// Herramientas para insertar submódulos en una CPU o bastidor existente: placas SB, módulos SM y módulos CM.
     ///
-    /// 和整机添加（AddDevice / AddDeviceWithFallback）走的是两套 Openness API，失败模式也不同，
-    /// 所以单独成域。插完要改起始地址的话，用 SetDeviceItemIoAddress，本域不碰地址。
+    /// Usan una API Openness distinta de AddDevice / AddDeviceWithFallback y tienen fallos diferentes, por lo que se separan.
+    /// Para cambiar la dirección inicial después de insertarlos, use SetDeviceItemIoAddress; estas herramientas no modifican direcciones.
     ///
-    /// 本线的 ResponseMessage 只有 Message + Meta：
-    /// 可判定的失败一律抛 McpException（失败类别与 attempts 一并写进异常正文，否则排障信息就丢了）；
-    /// 只有 Reason=VerifyFailed 这一档是「插没插上答不上来」，见下面的注释。
+    /// ResponseMessage solo contiene Message + Meta:
+    /// los fallos confirmados generan McpException, con su categoría y attempts en el mensaje para conservar el diagnóstico.
+    /// Reason=VerifyFailed indica que no se ha podido confirmar la inserción; véase el comentario correspondiente.
     /// </summary>
     public static partial class McpServer
     {
-        #region plug submodule
+        #region Inserción de submódulos
 
         [McpServerTool(Name = "GetDevicePlugLocations"), Description(
-            "[L2][Hardware] READ-ONLY. List the plug slots of one device item: which slot numbers are FREE "
-            + "(as reported by TIA at runtime) and which are already OCCUPIED (by name / order number / built-in). "
-            + "Call this BEFORE plugging a signal board (SB), signal module (SM) or communication module (CM) so the "
-            + "slot / position number comes from TIA instead of a guess — slot numbers differ per CPU family and are "
-            + "never hardcoded by this server. A signal board plugs into the CPU device item itself, so pass the CPU "
-            + "path (e.g. 'PLC_1'). Get paths from GetDeviceItemTree.")]
+            "[L2][Hardware] SOLO LECTURA. Enumera las ranuras de un elemento de dispositivo: las LIBRES "
+            + "(según TIA en tiempo de ejecución) y las OCUPADAS (nombre, referencia y si están integradas). "
+            + "Ejecútela ANTES de insertar una placa SB, un módulo SM o un módulo CM para obtener de TIA "
+            + "el número de ranura, sin adivinarlo: varía según la familia de CPU y este servidor nunca lo fija en código. "
+            + "Una placa SB se inserta en la propia CPU; proporcione su ruta "
+            + "(por ejemplo, 'PLC_1'). Obtenga las rutas con GetDeviceItemTree.")]
         public static ResponseMessage GetDevicePlugLocations(
-            [Description("deviceItemPath: path to the host device item, e.g. 'PLC_1' for a CPU")] string deviceItemPath)
+            [Description("deviceItemPath: ruta del elemento de dispositivo receptor, por ejemplo, 'PLC_1' para una CPU")] string deviceItemPath)
         {
             try
             {
@@ -38,10 +38,10 @@ namespace TiaMcpServer.ModelContextProtocol
 
                 if (slots == null)
                 {
-                    // 「没连上」和「路径不存在」都会是 null，对调用方是两件事，一次说清楚。
+                    // Tanto la falta de conexión como una ruta inexistente producen null; explica ambas causas al cliente.
                     throw new McpException(
-                        $"读不到 '{deviceItemPath}' 的槽位：要么没有连接项目（先 Connect，再 AttachToOpenProject），"
-                        + "要么这个设备项路径不存在（用 GetDeviceItemTree 确认每一段）。",
+                        $"No se pueden leer las ranuras de '{deviceItemPath}': no hay un proyecto conectado (ejecute Connect y después AttachToOpenProject), "
+                        + "o la ruta del elemento no existe (compruebe cada segmento con GetDeviceItemTree).",
                         null, McpErrorCode.InvalidParams);
                 }
 
@@ -70,10 +70,10 @@ namespace TiaMcpServer.ModelContextProtocol
                     });
                 }
 
-                // 槽位是 TIA 运行时报出来的实际占用情况，读到什么报什么。
+                // Informa de la ocupación real que comunica TIA en tiempo de ejecución, sin inferencias.
                 var msg = free.Count == 0
-                    ? $"'{deviceItemPath}' 当前没有空闲槽位（已占 {occupied.Count} 个）。"
-                    : $"'{deviceItemPath}' 有 {free.Count} 个空闲槽位、{occupied.Count} 个已占槽位。";
+                    ? $"'{deviceItemPath}' no tiene ranuras libres ({occupied.Count} ocupadas)."
+                    : $"'{deviceItemPath}' tiene {free.Count} ranuras libres y {occupied.Count} ocupadas.";
 
                 return new ResponseMessage
                 {
@@ -85,56 +85,56 @@ namespace TiaMcpServer.ModelContextProtocol
                         ["freeSlotCount"] = free.Count,
                         ["freeSlots"] = freeArr,
                         ["occupiedSlots"] = occArr,
-                        ["note"] = "positionNumber 直接喂给 PlugDeviceItem。空闲槽位由 TIA 运行时报告，"
-                                 + "本服务不硬编码任何 CPU 的槽位表。"
+                        ["note"] = "Proporcione positionNumber directamente a PlugDeviceItem. TIA comunica las ranuras libres en tiempo de ejecución; "
+                                 + "el servicio no fija en código tablas de ranuras para ninguna CPU."
                     }
                 };
             }
             catch (Exception ex) when (ex is not McpException)
             {
                 throw new McpException(
-                    $"Unexpected error reading plug locations of '{deviceItemPath}': {ex.Message}{McpHints.Recovery(ex)}",
+                    $"Error inesperado al leer las ranuras de '{deviceItemPath}': {ex.Message}{McpHints.Recovery(ex)}",
                     ex, McpErrorCode.InternalError);
             }
         }
 
         [McpServerTool(Name = "PlugDeviceItem"), Description(
-            "[L2][Hardware][Destructive] Insert a SUBMODULE into an existing device: signal board (SB, e.g. SB 1221 "
-            + "6ES7221-3BD30-0XB0), signal module (SM), or communication module (CM). This is the 'InsertDeviceItem' / "
-            + "'AddSignalBoard' operation — AddDevice only creates whole stations and cannot plug boards into a CPU. "
-            + "Defaults to dryRun=true, which runs a REAL TIA feasibility check (CanPlugNew) without writing. "
-            + "Pass positionNumber=-1 to let the server pick a free slot reported by TIA; slot numbers are never "
-            + "hardcoded — use GetDevicePlugLocations to see them. After a successful plug the module is read back and "
-            + "verified (IsPlugged / name / slot). This tool does NOT set addresses: to make the inputs start at %I2.0, "
-            + "call SetDeviceItemIoAddress afterwards with startAddress=2, then CompileSoftware and SaveProject. "
-            + "Failures are reported by category: SlotOccupied, SlotNotAvailable, OrderNumberNotFound, "
+            "[L2][Hardware][Destructive] Inserta un SUBMÓDULO en un dispositivo existente: placa SB (por ejemplo, SB 1221 "
+            + "6ES7221-3BD30-0XB0), módulo SM o módulo CM. Corresponde a 'InsertDeviceItem' / "
+            + "'AddSignalBoard': AddDevice solo crea estaciones completas, no inserta placas en una CPU. "
+            + "El valor predeterminado dryRun=true ejecuta una comprobación REAL de viabilidad (CanPlugNew) sin escribir. "
+            + "Use positionNumber=-1 para seleccionar una ranura libre comunicada por TIA; nunca se fijan en código. "
+            + "Consúltelas con GetDevicePlugLocations. Tras insertar el módulo, se vuelve a leer y "
+            + "verificar (IsPlugged, nombre y ranura). NO establece direcciones: para empezar en %I2.0, "
+            + "ejecute después SetDeviceItemIoAddress con startAddress=2, luego CompileSoftware y SaveProject. "
+            + "Categorías de error: SlotOccupied, SlotNotAvailable, OrderNumberNotFound, "
             + "NotSupportedByDevice, PlugFailed, VerifyFailed.")]
         public static ResponseMessage PlugDeviceItem(
-            [Description("deviceItemPath: host device item. A signal board plugs into the CPU itself, e.g. 'PLC_1'")] string deviceItemPath,
-            [Description("orderNumber: MLFB of the module, e.g. '6ES7221-3BD30-0XB0' (with or without the space). A full 'OrderNumber:.../V1.1' type identifier is also accepted")] string orderNumber,
-            [Description("version: module/firmware version, e.g. 'V1.1'. Leave empty to let TIA pick the default")] string version = "",
-            [Description("positionNumber: target slot. -1 (default) = pick the first free slot TIA accepts")] int positionNumber = -1,
-            [Description("name: name for the new module. Empty = auto-generated and de-duplicated against siblings")] string name = "",
-            [Description("dryRun: true (default) only runs the CanPlugNew feasibility check; set false to actually plug")] bool dryRun = true)
+            [Description("deviceItemPath: elemento receptor. Una placa SB se inserta en la propia CPU, por ejemplo, 'PLC_1'")] string deviceItemPath,
+            [Description("orderNumber: MLFB del módulo, por ejemplo, '6ES7221-3BD30-0XB0', con o sin espacio. También admite el identificador completo 'OrderNumber:.../V1.1'")] string orderNumber,
+            [Description("version: versión del módulo o firmware, por ejemplo, 'V1.1'. Vacío permite a TIA elegir el valor predeterminado")] string version = "",
+            [Description("positionNumber: ranura de destino. -1 (predeterminado) selecciona la primera ranura libre que TIA acepte")] int positionNumber = -1,
+            [Description("name: nombre del nuevo módulo. Vacío genera uno automáticamente sin duplicar los nombres de elementos hermanos")] string name = "",
+            [Description("dryRun: true (predeterminado) solo comprueba la viabilidad mediante CanPlugNew; false realiza la inserción")] bool dryRun = true)
         {
             try
             {
                 var r = Portal.PlugSubmodule(deviceItemPath, orderNumber, version, positionNumber, name, dryRun);
 
-                // Reason=VerifyFailed 是 Portal 明写的"插完之后重新定位失败，无法确认结果"——
-                // 插没插上答不上来，既不能报成功也不能报失败。本线没有 Unknown 这一档，
-                // 所以它**不抛**，走下面 verified=false 的路径如实说「未验证」。
+                // Reason=VerifyFailed indica que no se pudo localizar el módulo tras insertarlo para confirmar el resultado.
+                // No permite afirmar éxito ni fallo. Como no hay un estado Unknown,
+                // no genera una excepción: informa de la falta de verificación mediante verified=false.
                 var unverified = !r.Ok && string.Equals(r.Reason, "VerifyFailed", StringComparison.Ordinal);
 
                 if (!r.Ok && !unverified)
                 {
-                    // 其余失败类别都是可判定的。attempts 是排障的全部依据，抛异常时正文里必须带上，
-                    // 否则它随 Meta 一起消失，调用方只剩一句"插不上"。
+                    // Las demás categorías son fallos confirmados. Incluye attempts en el mensaje de la excepción;
+                    // de lo contrario desaparecería junto con Meta y se perdería el diagnóstico.
                     var attemptText = r.Attempts.Count == 0
                         ? ""
                         : " | attempts: " + string.Join("; ", r.Attempts.Take(20));
                     throw new McpException(
-                        $"PlugDeviceItem failed [{r.Reason}]: {r.Message}{attemptText}",
+                        $"Error en PlugDeviceItem [{r.Reason}]: {r.Message}{attemptText}",
                         null, McpErrorCode.InvalidParams);
                 }
 
@@ -148,7 +148,7 @@ namespace TiaMcpServer.ModelContextProtocol
                 {
                     ["timestamp"] = DateTime.Now,
                     ["dryRun"] = dryRun,
-                    // 失败类别是给调用方判定用的结构化字段，别让它只出现在中文正文里。
+                    // La categoría es un campo estructurado para el cliente; no debe aparecer solo en el texto del mensaje.
                     ["reason"] = r.Reason,
                     ["verified"] = !unverified,
                     ["deviceItemPath"] = deviceItemPath,
@@ -206,18 +206,18 @@ namespace TiaMcpServer.ModelContextProtocol
                 {
                     meta["nextActions"] = new JsonArray
                     {
-                        "SetDeviceItemIoAddress —— 要让输入从 %I2.0 开始就传 startAddress=2（本工具不改地址）",
-                        "CompileSoftware —— 硬件改动必须编译过才算数",
-                        "SaveProject —— 编译 0 错之后再存盘"
+                        "SetDeviceItemIoAddress: para empezar las entradas en %I2.0, use startAddress=2 (esta herramienta no cambia direcciones)",
+                        "CompileSoftware: los cambios de hardware deben superar la compilación",
+                        "SaveProject: guarde después de compilar con 0 errores"
                     };
                 }
 
                 return new ResponseMessage
                 {
                     Message = unverified
-                        ? $"⚠ 未验证：{r.Message} —— PlugNew 已经调用过，模块**可能已经插进去了**，"
-                          + "但读回确认失败，所以无法判定结果。请用 GetDevicePlugLocations 或 TIA 界面核对后再继续，"
-                          + "不要直接重试（会重复插入）。"
+                        ? $"⚠ Sin verificar: {r.Message}. Ya se ha llamado a PlugNew y el módulo **podría estar insertado**, "
+                          + "pero falló la lectura de comprobación y no se puede confirmar el resultado. Compruébelo con GetDevicePlugLocations o en TIA antes de continuar; "
+                          + "no reintente directamente, ya que podría duplicar la inserción."
                         : r.Message,
                     Meta = meta
                 };
@@ -225,7 +225,7 @@ namespace TiaMcpServer.ModelContextProtocol
             catch (Exception ex) when (ex is not McpException)
             {
                 throw new McpException(
-                    $"Unexpected error plugging '{orderNumber}' into '{deviceItemPath}': {ex.Message}{McpHints.Recovery(ex)}",
+                    $"Error inesperado al insertar '{orderNumber}' en '{deviceItemPath}': {ex.Message}{McpHints.Recovery(ex)}",
                     ex, McpErrorCode.InternalError);
             }
         }

@@ -5,9 +5,9 @@ using System.IO;
 namespace TiaMcpServer
 {
     /// <summary>
-    /// Thread-safe blocking stream backed by a concurrent queue.
-    /// One thread writes (HTTP side), another thread reads (MCP SDK side).
-    /// Read blocks until data is available; Write never blocks.
+    /// Flujo bloqueante seguro entre hilos, respaldado por una cola concurrente.
+    /// Un hilo escribe (lado HTTP) y otro lee (lado del SDK MCP).
+    /// Read se bloquea hasta que haya datos disponibles; Write nunca se bloquea.
     /// </summary>
     internal sealed class McpBlockingStream : Stream
     {
@@ -32,7 +32,7 @@ namespace TiaMcpServer
         {
             if (count <= 0) return 0;
 
-            // Return bytes from the current chunk if any remain
+            // Devuelve bytes del fragmento actual si aún quedan
             if (_currentOffset < _current.Length)
             {
                 int available = _current.Length - _currentOffset;
@@ -42,7 +42,7 @@ namespace TiaMcpServer
                 return toRead;
             }
 
-            // Wait for the next chunk; returns 0 on stream completion
+            // Espera al siguiente fragmento; devuelve 0 cuando el flujo termina
             if (_completed) return 0;
 
             try
@@ -51,7 +51,7 @@ namespace TiaMcpServer
             }
             catch (InvalidOperationException)
             {
-                // Collection was completed
+                // La colección se completó
                 _completed = true;
                 return 0;
             }
@@ -71,7 +71,7 @@ namespace TiaMcpServer
             _chunks.Add(chunk);
         }
 
-        /// <summary>Signals that no more data will be written.</summary>
+        /// <summary>Indica que no se escribirán más datos.</summary>
         public void CompleteWriting() => _chunks.CompleteAdding();
 
         public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();

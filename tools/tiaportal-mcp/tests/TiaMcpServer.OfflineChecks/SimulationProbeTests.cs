@@ -6,15 +6,15 @@ using TiaMcpServer.ModelContextProtocol;
 namespace TiaMcpServer.OfflineChecks
 {
     /// <summary>
-    /// 仿真能力判定。这块最危险的失败方式不是崩，而是**给出一个看起来很确定的错误结论**：
-    /// 把"没查到"当成"没有"、把 Advanced 当成经典 PLCSIM、把"装了"当成"能用"。
-    /// 所以用例重点是：证据不全时必须说 unknown、两种产品必须分开、逐 TIA 版本必须对齐。
+    /// La evaluación de simulación debe distinguir ausencia de datos de ausencia del producto,
+    /// PLCSIM Advanced del clásico y una instalación presente de una utilizable.
+    /// Con pruebas incompletas debe indicar unknown y comprobar cada versión de TIA.
     /// </summary>
     internal static class SimulationProbeTests
     {
         private static SimulationEvidence RealMachine() => new SimulationEvidence
         {
-            // = 本机 2026-09-21 实测（只读探测所得）
+            // Datos observados en el equipo el 2026-09-21 mediante una inspección de solo lectura.
             InstalledProductKeys = new List<string>
             {
                 "PLCSIM_V18", "S7_PLCSIM_V16", "PLCSIMADV",
@@ -28,54 +28,54 @@ namespace TiaMcpServer.OfflineChecks
 
         public static void Run()
         {
-            // ── 本机实况（用户报"TIA V20 启动仿真提示未安装"的那台）──────────
+            // ── Equipo donde TIA V20 indicaba que la simulación no estaba instalada ──
             var r = SimulationProbe.Analyse(RealMachine());
-            T.Eq("real machine: classic versions", "16,18", string.Join(",", r.ClassicPlcsimVersions));
-            T.Eq("real machine: TIA versions", "12,16,18,20", string.Join(",", r.TiaMajorVersions));
-            T.Eq("real machine: verdict", "advanced-ready", r.Verdict);
-            T.Eq("real machine: V16 start-simulation usable", true, r.TiaStartSimulationUsable[16]);
-            T.Eq("real machine: V18 start-simulation usable", true, r.TiaStartSimulationUsable[18]);
-            T.Eq("real machine: V20 start-simulation NOT usable", false, r.TiaStartSimulationUsable[20]);
-            T.Eq("real machine: V12 start-simulation NOT usable", false, r.TiaStartSimulationUsable[12]);
-            T.Check("real machine: advanced drivable (api+runtime)",
-                    r.AdvancedUsable, "expected usable");
-            T.Check("real machine: next actions call out V20",
-                    r.NextActions.Any(a => a.Contains("V20")), "V20 not mentioned");
-            // "PLCSIMADV" 目录名不能被当成经典 PLCSIM 的版本号
-            T.Check("advanced dir name is not parsed as a classic version",
+            T.Eq("equipo real: versiones clásicas", "16,18", string.Join(",", r.ClassicPlcsimVersions));
+            T.Eq("equipo real: versiones TIA", "12,16,18,20", string.Join(",", r.TiaMajorVersions));
+            T.Eq("equipo real: dictamen", "advanced-ready", r.Verdict);
+            T.Eq("equipo real: inicio de simulación V16 utilizable", true, r.TiaStartSimulationUsable[16]);
+            T.Eq("equipo real: inicio de simulación V18 utilizable", true, r.TiaStartSimulationUsable[18]);
+            T.Eq("equipo real: inicio de simulación V20 NO utilizable", false, r.TiaStartSimulationUsable[20]);
+            T.Eq("equipo real: inicio de simulación V12 NO utilizable", false, r.TiaStartSimulationUsable[12]);
+            T.Check("equipo real: Advanced utilizable (API y entorno de ejecución)",
+                    r.AdvancedUsable, "se esperaba que fuera utilizable");
+            T.Check("equipo real: las acciones siguientes mencionan V20",
+                    r.NextActions.Any(a => a.Contains("V20")), "no se menciona V20");
+            // El directorio "PLCSIMADV" no es una versión clásica de PLCSIM.
+            T.Check("directorio Advanced no interpretado como versión clásica",
                     !r.ClassicPlcsimVersions.Contains(0) && r.ClassicPlcsimVersions.Count == 2,
                     string.Join(",", r.ClassicPlcsimVersions));
 
-            // ── 只有经典 ──────────────────────────────────────────────────
+            // ── Solo producto clásico ──
             var onlyClassic = SimulationProbe.Analyse(new SimulationEvidence
             {
                 InstalledProductKeys = new List<string> { "S7_PLCSIM_V16", "TIAP16" },
             });
-            T.Eq("classic-only verdict", "classic-only", onlyClassic.Verdict);
-            T.Eq("classic-only: V16 usable", true, onlyClassic.TiaStartSimulationUsable[16]);
-            T.Check("classic-only: advanced not installed", !onlyClassic.AdvancedInstalled);
+            T.Eq("dictamen con solo producto clásico", "classic-only", onlyClassic.Verdict);
+            T.Eq("solo producto clásico: V16 utilizable", true, onlyClassic.TiaStartSimulationUsable[16]);
+            T.Check("solo producto clásico: Advanced no instalado", !onlyClassic.AdvancedInstalled);
 
-            // ── 有 TIA 但没有任何仿真 ─────────────────────────────────────
+            // ── TIA sin simulación ──
             var none = SimulationProbe.Analyse(new SimulationEvidence
             {
                 InstalledProductKeys = new List<string> { "TIAP20" },
             });
-            T.Eq("tia-but-no-simulation verdict", "none", none.Verdict);
-            T.Eq("tia-but-no-simulation: V20 not usable", false, none.TiaStartSimulationUsable[20]);
-            T.Check("none: tells the user installing is their call",
+            T.Eq("dictamen con TIA pero sin simulación", "none", none.Verdict);
+            T.Eq("TIA sin simulación: V20 no utilizable", false, none.TiaStartSimulationUsable[20]);
+            T.Check("sin simulación: la instalación es decisión del usuario",
                     none.NextActions.Any(a => a.Contains("装与不装由你决定")));
 
-            // ── Advanced 残件：有键有 UI，但驱动不了 ───────────────────────
+            // ── Advanced incompleto: hay clave e interfaz pero no puede utilizarse ──
             var partialApi = SimulationProbe.Analyse(new SimulationEvidence
             {
                 InstalledProductKeys = new List<string> { "PLCSIM_V18", "PLCSIMADV", "TIAP18" },
                 AdvancedAppPresent = true,
-                AdvancedApiVersions = new List<string>(),      // 没有 API 程序集
+                AdvancedApiVersions = new List<string>(),      // Sin ensamblado de API.
                 AdvancedRuntimePresent = false,
             });
-            T.Eq("advanced without API -> present-but-unusable", "present-but-unusable", partialApi.Verdict);
-            T.Check("advanced without API is not 'usable'", !partialApi.AdvancedUsable);
-            T.Check("advises repair/reinstall instead of installing for them",
+            T.Eq("Advanced sin API -> presente pero inutilizable", "present-but-unusable", partialApi.Verdict);
+            T.Check("Advanced sin API no es utilizable", !partialApi.AdvancedUsable);
+            T.Check("aconseja reparar o reinstalar sin instalar por el usuario",
                     partialApi.NextActions.Any(a => a.Contains("Repair")) &&
                     partialApi.NextActions.All(a => !a.Contains("我来装")));
 
@@ -83,25 +83,25 @@ namespace TiaMcpServer.OfflineChecks
             {
                 InstalledProductKeys = new List<string> { "PLCSIMADV", "TIAP18" },
                 AdvancedApiVersions = new List<string> { "7.0" },
-                AdvancedRuntimePresent = false,                // 有 API，没有运行时
+                AdvancedRuntimePresent = false,                // Hay API, pero no entorno de ejecución.
             });
-            T.Eq("advanced without runtime -> present-but-unusable", "present-but-unusable", partialRuntime.Verdict);
+            T.Eq("Advanced sin entorno de ejecución -> presente pero inutilizable", "present-but-unusable", partialRuntime.Verdict);
 
-            // ── 证据全空：必须说 unknown，不许说 none ──────────────────────
+            // ── Sin datos debe indicar unknown, no none ──
             var blind = SimulationProbe.Analyse(new SimulationEvidence());
-            T.Eq("no evidence at all -> unknown (never 'none')", "unknown", blind.Verdict);
-            T.Check("unknown carries an explicit reason", blind.Unknowns.Count > 0);
+            T.Eq("sin datos -> unknown (nunca 'none')", "unknown", blind.Verdict);
+            T.Check("el resultado desconocido explica el motivo", blind.Unknowns.Count > 0);
 
-            // ── 取证阶段报的错要冒到 Unknowns，不能被吞 ─────────────────────
+            // ── Los errores de recopilación deben aparecer en Unknowns ──
             var withErr = SimulationProbe.Analyse(new SimulationEvidence
             {
                 InstalledProductKeys = new List<string> { "TIAP20" },
                 CollectionErrors = new List<string> { "读注册表 Registry64 视图失败：SecurityException" },
             });
-            T.Check("collection errors surface as unknowns",
+            T.Check("los errores de recopilación aparecen como incógnitas",
                     withErr.Unknowns.Any(u => u.Contains("Registry64")));
 
-            // ── 只用目录名（注册表读不到时的兜底）也要能认出来 ─────────────
+            // ── Los nombres de directorio también sirven si no se puede leer el registro ──
             var dirsOnly = SimulationProbe.Analyse(new SimulationEvidence
             {
                 ClassicInstallDirs = new List<string> { "PLCSIM_V18" },
@@ -109,21 +109,21 @@ namespace TiaMcpServer.OfflineChecks
                 AdvancedApiVersions = new List<string> { "7.0" },
                 AdvancedRuntimePresent = true,
             });
-            T.Eq("dir-only evidence detects classic 18", "18", string.Join(",", dirsOnly.ClassicPlcsimVersions));
-            T.Check("dir-only evidence is not treated as 'no evidence'", dirsOnly.Verdict != "unknown");
+            T.Eq("los directorios detectan la versión clásica 18", "18", string.Join(",", dirsOnly.ClassicPlcsimVersions));
+            T.Check("los directorios no se consideran ausencia de datos", dirsOnly.Verdict != "unknown");
 
-            // ── 纪律断言：永远不猜授权、永远声明只读 ───────────────────────
-            T.Check("always states licensing was not probed",
+            // ── No inferir licencias e indicar siempre que la inspección es de solo lectura ──
+            T.Check("siempre indica que no se inspeccionó la licencia",
                     r.NextActions.Any(a => a.Contains("授权")));
-            T.Check("always states the probe is read-only",
+            T.Check("siempre indica que la inspección es de solo lectura",
                     r.NextActions.Any(a => a.Contains("只读")));
 
-            // ── 输出形状 ──────────────────────────────────────────────────
+            // ── Formato de salida ──
             var lines = SimulationProbe.Format(r);
-            T.Check("format starts with the verdict", lines[0].StartsWith("判定："), lines[0]);
-            T.Check("format includes next actions section", lines.Any(l => l.Trim() == "下一步："));
+            T.Check("el formato comienza con el dictamen", lines[0].StartsWith("判定："), lines[0]);
+            T.Check("el formato incluye la sección de próximos pasos", lines.Any(l => l.Trim() == "下一步："));
             var blindLines = SimulationProbe.Format(blind);
-            T.Check("format surfaces unknowns for the blind case",
+            T.Check("el formato muestra las incógnitas cuando faltan datos",
                     blindLines.Any(l => l.Contains("不确定")));
         }
     }

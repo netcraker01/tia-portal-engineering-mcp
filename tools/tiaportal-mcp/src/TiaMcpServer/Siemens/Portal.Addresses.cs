@@ -7,25 +7,27 @@ using System.Linq;
 namespace TiaMcpServer.Siemens
 {
     /// <summary>
-    /// Partial: 硬件 I/O 起始地址的读写。
+    /// Partial: lectura y escritura de las direcciones iniciales de E/S del hardware.
     ///
-    /// 为什么单独一份：这是**硬件组态**的写操作，和块级操作的风险模型完全不同 ——
-    /// 改错地址不会编译报错，只会让程序读到别的模块的数据。
+    /// Por qué va en un archivo aparte: es una operación de escritura de la **configuración de hardware**,
+    /// con un modelo de riesgo completamente distinto del de las operaciones a nivel de bloque:
+    /// una dirección incorrecta no produce ningún error de compilación; solo hace que el programa lea datos de otro módulo.
     ///
-    /// API 形态是上游**反射实测**出来的（2026-09-03，V21），不是推理的：
-    ///   DeviceItem.Addresses     → AddressComposition，集合本身只读
-    ///   Address.StartAddress     → Int32，**可写**
-    ///   Address.Length           → Int32，**可写**
-    ///   Address.IoType           → AddressIoType，**只读**（None/Input/Output/Substitute/Diagnosis）
-    /// 集合只读但元素可写，所以改地址是改 Address 对象，不是往集合里塞新的。
+    /// La forma de la API se obtuvo **mediante reflexión medida en el proyecto original (upstream)** (2026-09-03, V21); no es una deducción:
+    ///   DeviceItem.Addresses     → AddressComposition, la colección en sí es de solo lectura
+    ///   Address.StartAddress     → Int32, **escribible**
+    ///   Address.Length           → Int32, **escribible**
+    ///   Address.IoType           → AddressIoType, **solo lectura** (None/Input/Output/Substitute/Diagnosis)
+    /// La colección es de solo lectura pero sus elementos son escribibles, así que cambiar una dirección
+    /// consiste en modificar el objeto Address, no en insertar uno nuevo en la colección.
     ///
-    /// 本仓适配点：上游用 GetDeviceItemByPath，本仓是 GetDeviceItem（同一职责）。
+    /// Punto de adaptación de este repositorio: el proyecto original usa GetDeviceItemByPath; este repositorio usa GetDeviceItem (misma responsabilidad).
     /// </summary>
     public partial class Portal
     {
         #region io addresses
 
-        /// <summary>一条 I/O 地址的快照。StartAddress / Length 一律是**引擎原值**，不做任何换算。</summary>
+        /// <summary>Instantánea de una dirección de E/S. StartAddress / Length son siempre **valores originales del motor**, sin ninguna conversión.</summary>
         public sealed class IoAddressInfo
         {
             public string IoType { get; set; } = "";
@@ -36,19 +38,20 @@ namespace TiaMcpServer.Siemens
         }
 
         /// <summary>
-        /// 读一个设备项上的全部 I/O 地址。
-        /// 返回 null 表示「没连项目 / 设备项没找到」——和「这个设备项就是没有地址」（空列表）是两回事。
+        /// Lee todas las direcciones de E/S de un elemento de dispositivo.
+        /// Devolver null significa «no hay proyecto conectado / no se encontró el elemento de dispositivo»; es distinto de
+        /// «este elemento de dispositivo simplemente no tiene direcciones» (lista vacía).
         ///
-        /// ⚠ 必须整体跑在 _sta.Run 里：item.Addresses 取出的是 Openness 的 RCW，
-        /// 一旦跨线程读它的属性就是 "Cross-thread operation is not valid in Openness within STA"。
-        /// 本方法在 STA 线程内就把它提取成普通 POCO（IoAddressInfo）再返回，RCW 不外泄。
-        /// （上游那份没包，本仓实测必炸 —— 这是真机验证才暴露出来的。）
+        /// ⚠ Debe ejecutarse por completo dentro de _sta.Run: item.Addresses devuelve un RCW de Openness
+        /// y leer sus propiedades desde otro hilo produce "Cross-thread operation is not valid in Openness within STA".
+        /// Este método lo convierte dentro del hilo STA en un POCO normal (IoAddressInfo) antes de devolverlo, de modo que el RCW no se filtra.
+        /// (La versión original no lo envolvía y en este repositorio falla seguro; solo se descubrió con la verificación en un equipo real.)
         /// </summary>
         public IReadOnlyList<IoAddressInfo>? GetDeviceItemAddresses(string deviceItemPath)
         {
             return _sta.Run<IReadOnlyList<IoAddressInfo>?>(() =>
             {
-                _logger?.LogInformation($"Getting IO addresses of device item: {deviceItemPath}");
+                _logger?.LogInformation($"Obteniendo las direcciones de E/S del elemento de dispositivo: {deviceItemPath}");
 
                 if (IsProjectNull())
                 {
@@ -66,12 +69,12 @@ namespace TiaMcpServer.Siemens
         }
 
         /// <summary>
-        /// 一个设备项本身没有 I/O 地址时，看看它的**子项**有没有。
+        /// Cuando un elemento de dispositivo no tiene direcciones de E/S propias, comprueba si las tienen sus **subelementos**.
         ///
-        /// 为什么需要：分布式 IO（ET200 系列）和不少机架式站，地址挂在子项而不是
-        /// 模块对象本身。只回一句「本设备项没有任何 I/O 地址」会让人以为工具读不到，
-        /// 于是去查一个没有问题的组态。
-        /// 返回 "子项名 → 地址摘要" 的清单，只下钻一层（再深就变成整棵树，噪音大于信息）。
+        /// Por qué hace falta: en la E/S distribuida (serie ET200) y en muchas estaciones de bastidor, las direcciones cuelgan de
+        /// los subelementos y no del propio objeto de módulo. Responder solo «este elemento de dispositivo no tiene ninguna dirección de E/S»
+        /// haría pensar que la herramienta no puede leerlas y llevaría a revisar una configuración que no tiene ningún problema.
+        /// Devuelve una lista "nombre del subelemento → resumen de direcciones" y baja solo un nivel (más profundo se convierte en el árbol completo, con más ruido que información).
         /// </summary>
         public List<string> DescribeChildItemsWithAddresses(string deviceItemPath)
         {
@@ -124,55 +127,55 @@ namespace TiaMcpServer.Siemens
         }
 
         /// <summary>
-        /// 改一个设备项的 I/O 起始地址，并**读回验证**。
+        /// Cambia la dirección inicial de E/S de un elemento de dispositivo y la **verifica releyéndola**.
         /// </summary>
-        /// <param name="deviceItemPath">设备项路径，例如 "PLC_1/DI 8x24VDC_1"</param>
-        /// <param name="ioType">Input / Output / Diagnosis / Substitute，大小写不敏感</param>
-        /// <param name="startAddress">新的起始地址（引擎原值，字节偏移；%I2.0 对应 2）</param>
+        /// <param name="deviceItemPath">Ruta del elemento de dispositivo, por ejemplo "PLC_1/DI 8x24VDC_1"</param>
+        /// <param name="ioType">Input / Output / Diagnosis / Substitute, sin distinguir mayúsculas de minúsculas</param>
+        /// <param name="startAddress">Nueva dirección inicial (valor original del motor, desplazamiento en bytes; %I2.0 corresponde a 2)</param>
         /// <returns>
-        /// (ok, message, before, after)。ok=false 时 message 说明**具体**是哪一步不成立，
-        /// 绝不返回「成功了但其实没改」——写完一定重新读一次再比对。
+        /// (ok, message, before, after). Con ok=false, message explica **concretamente** qué paso no se cumplió;
+        /// nunca devuelve «correcto pero en realidad no se cambió»: tras escribir siempre se vuelve a leer y se compara.
         /// </returns>
         public (bool ok, string message, IoAddressInfo? before, IoAddressInfo? after) SetDeviceItemStartAddress(
             string deviceItemPath, string ioType, int startAddress)
         {
-            // 同样必须整体在 STA 线程上：Address 是 RCW，写它的 StartAddress 跨线程必炸。
+            // También debe ejecutarse por completo en el hilo STA: Address es un RCW y escribir su StartAddress desde otro hilo falla seguro.
             return _sta.Run<(bool ok, string message, IoAddressInfo? before, IoAddressInfo? after)>(() =>
             {
             _logger?.LogInformation(
-                $"Setting IO start address: item={deviceItemPath}, ioType={ioType}, start={startAddress}");
+                $"Estableciendo la dirección inicial de E/S: elemento={deviceItemPath}, ioType={ioType}, inicio={startAddress}");
 
             if (IsProjectNull())
             {
-                return (false, "没有连接到 TIA Portal 项目。先调用 Connect / OpenProject "
-                             + "（或 AttachToOpenProject 接管已打开的工程）。", null, null);
+                return (false, "No hay conexión con ningún proyecto de TIA Portal. Llama primero a Connect / OpenProject "
+                             + "(o a AttachToOpenProject para tomar el control de un proyecto ya abierto).", null, null);
             }
 
             if (startAddress < 0)
             {
-                return (false, $"起始地址不能为负数（收到 {startAddress}）。", null, null);
+                return (false, $"La dirección inicial no puede ser negativa (se recibió {startAddress}).", null, null);
             }
 
             if (!TryParseIoType(ioType, out var wanted))
             {
-                return (false, $"无法识别的 ioType '{ioType}'。可用值：Input、Output、Diagnosis、Substitute。",
+                return (false, $"ioType '{ioType}' no reconocido. Valores admitidos: Input, Output, Diagnosis, Substitute.",
                         null, null);
             }
 
             var item = GetDeviceItem(deviceItemPath);
             if (item == null)
             {
-                return (false, $"设备项 '{deviceItemPath}' 没找到。用 GetDeviceItemTree 确认路径的每一段。",
+                return (false, $"No se encontró el elemento de dispositivo '{deviceItemPath}'. Usa GetDeviceItemTree para confirmar cada segmento de la ruta.",
                         null, null);
             }
 
             var addresses = item.Addresses;
             if (addresses == null || !addresses.Any())
             {
-                // 「没有地址」和「地址改不了」是两种病，分开说。
-                return (false, $"设备项 '{deviceItemPath}' 上没有任何 I/O 地址。"
-                             + "常见于它是机架/电源/接口这类本来就不占 I/O 的对象 —— "
-                             + "确认路径指向的是**信号模块本身**。", null, null);
+                // «No hay direcciones» y «la dirección no se puede cambiar» son dos problemas distintos; se explican por separado.
+                return (false, $"El elemento de dispositivo '{deviceItemPath}' no tiene ninguna dirección de E/S. "
+                             + "Es habitual cuando se trata de un objeto que por naturaleza no ocupa E/S, como un bastidor, una fuente o una interfaz; "
+                             + "comprueba que la ruta apunte al **propio módulo de señales**.", null, null);
             }
 
             Address? target = null;
@@ -188,7 +191,7 @@ namespace TiaMcpServer.Siemens
             if (target == null)
             {
                 var have = string.Join(" / ", ReadAddresses(item).Select(x => x.IoType).Distinct());
-                return (false, $"设备项 '{deviceItemPath}' 上没有 {wanted} 类型的地址；它实际有的是：{have}。",
+                return (false, $"El elemento de dispositivo '{deviceItemPath}' no tiene direcciones de tipo {wanted}; las que tiene realmente son: {have}.",
                         null, null);
             }
 
@@ -201,8 +204,8 @@ namespace TiaMcpServer.Siemens
 
             if (before.StartAddress == startAddress)
             {
-                // 幂等：本来就是这个值，如实说没改，别报一次假的「已修改」。
-                return (true, $"起始地址本来就是 {startAddress}，未做修改。", before, before);
+                // Idempotente: el valor ya era ese; se indica con sinceridad que no se modificó, sin informar de un falso «modificado».
+                return (true, $"La dirección inicial ya era {startAddress}; no se ha modificado nada.", before, before);
             }
 
             try
@@ -211,29 +214,29 @@ namespace TiaMcpServer.Siemens
             }
             catch (Exception ex)
             {
-                // 地址重叠、模块不允许改地址等都会走到这里。原因必须回给调用方。
-                return (false, $"写入起始地址失败：{ex.Message}"
-                             + "（常见原因：与其它模块的地址区重叠，或该模块的地址不允许修改）。",
+                // Aquí llegan los solapamientos de direcciones, los módulos que no permiten cambiar la dirección, etc. La causa debe devolverse al llamador.
+                return (false, $"Error al escribir la dirección inicial: {ex.Message}"
+                             + " (causas habituales: solapamiento con el área de direcciones de otro módulo, o el módulo no permite modificar su dirección).",
                         before, null);
             }
 
-            // 写完必须重新取一次再比对。设了不报错 ≠ 真的生效。
+            // Tras escribir hay que volver a obtener el valor y compararlo. Que la asignación no dé error ≠ que haya surtido efecto.
             var afterList = ReadAddresses(item);
             var after = afterList.FirstOrDefault(x => x.IoType == before.IoType);
 
             if (after == null)
             {
-                return (false, "写入后读回时找不到同类型地址了，状态异常，请在 TIA 界面里确认。", before, null);
+                return (false, "Tras escribir, al releer ya no se encuentra la dirección del mismo tipo; el estado es anómalo, confírmalo en la interfaz de TIA.", before, null);
             }
 
             if (after.StartAddress != startAddress)
             {
-                return (false, $"写入没有生效：期望 {startAddress}，读回仍是 {after.StartAddress}。"
-                             + "该模块的起始地址可能被组态锁定。", before, after);
+                return (false, $"La escritura no ha surtido efecto: se esperaba {startAddress} y la relectura sigue siendo {after.StartAddress}. "
+                             + "Es posible que la dirección inicial de este módulo esté bloqueada por la configuración.", before, after);
             }
 
-            return (true, $"起始地址已从 {before.StartAddress} 改为 {after.StartAddress}"
-                        + "（引擎原值，字节偏移）。改完记得 CompileSoftware 并 SaveProject。",
+            return (true, $"La dirección inicial ha cambiado de {before.StartAddress} a {after.StartAddress}"
+                        + " (valor original del motor, desplazamiento en bytes). Recuerda ejecutar CompileSoftware y SaveProject después del cambio.",
                     before, after);
             });
         }
