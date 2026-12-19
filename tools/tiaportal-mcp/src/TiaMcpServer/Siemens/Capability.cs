@@ -42,7 +42,7 @@ namespace TiaMcpServer.Siemens
         private static readonly IReadOnlyDictionary<TiaFeature, string> Notes =
             new Dictionary<TiaFeature, string>
             {
-                [TiaFeature.HardwareHmiConnection] = "Siemens.Engineering.HW.CommunicationConnections is not exposed on TIA V20; hardware HMI connection creation requires V21 or newer.",
+                [TiaFeature.HardwareHmiConnection] = "Siemens.Engineering.HW.CommunicationConnections is not exposed on TIA V19/V20; hardware HMI connection creation requires V21 or newer.",
                 [TiaFeature.DocumentExport] = "ExportAsDocuments (SIMATIC SD / S7DCL) requires TIA Portal V20 or newer."
             };
 

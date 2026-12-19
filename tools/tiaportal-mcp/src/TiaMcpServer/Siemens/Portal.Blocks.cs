@@ -1228,7 +1228,7 @@ namespace TiaMcpServer.Siemens
                                             File.Delete(blockFiles7resPath);
                                         }
 
-            #if !TIA_V18
+            #if !TIA_V18 && !TIA_V19
                                         var result = group?.Blocks.Find(blockName)?.ExportAsDocuments(new DirectoryInfo(exportPath), blockName);
                                         if (result != null && result.State == DocumentResultState.Success)
                                         {
@@ -1359,7 +1359,7 @@ namespace TiaMcpServer.Siemens
 
                 try
                 {
-#if !TIA_V18
+#if !TIA_V18 && !TIA_V19
                     DocumentExportResult? result = null;
                     try
                     {
@@ -1486,7 +1486,7 @@ namespace TiaMcpServer.Siemens
                         DocumentImportResult? result;
                         try
                         {
-            #if !TIA_V18
+            #if !TIA_V18 && !TIA_V19
                             result = targetGroup.Blocks.ImportFromDocuments(dir, fileNameWithoutExtension, option);
             #else
                             result = null;
@@ -1612,7 +1612,7 @@ namespace TiaMcpServer.Siemens
 
                         try
                         {
-#if !TIA_V18
+#if !TIA_V18 && !TIA_V19
                             var result = (group != null)
                                 ? group.Blocks.ImportFromDocuments(dir, name, option)
                                 : plcSoftware.BlockGroup.Blocks.ImportFromDocuments(dir, name, option);

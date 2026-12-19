@@ -7,23 +7,25 @@
 [中文](README.md) · [English](README.en.md) · [文档索引](docs/INDEX.md) · [变更记录](CHANGELOG.md)
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=flat-square)](LICENSE)
-[![TIA Portal](https://img.shields.io/badge/TIA_Portal-V18%20%7C%20V20%20%7C%20V21-009999.svg?style=flat-square)](https://www.siemens.com)
+[![TIA Portal](https://img.shields.io/badge/TIA_Portal-V18%20%7C%20V19%20%7C%20V20%20%7C%20V21-009999.svg?style=flat-square)](https://www.siemens.com)
 [![.NET Framework](https://img.shields.io/badge/.NET_Framework-4.8-512BD4.svg?style=flat-square)](https://dotnet.microsoft.com)
 [![MCP](https://img.shields.io/badge/MCP-stdio-000000.svg?style=flat-square)](https://modelcontextprotocol.io)
-[![Tools](https://img.shields.io/badge/tools-232%20%2F%20204-2f8f46.svg?style=flat-square)](#工具)
+[![Tools](https://img.shields.io/badge/tools-232%20%2F%20227%20%2F%20204-2f8f46.svg?style=flat-square)](#工具)
 [![Version](https://img.shields.io/badge/version-2.6.3-blue.svg?style=flat-square)](CHANGELOG.md)
 
 基于 Siemens Openness 的 MCP 服务端，让 AI 客户端（WorkBuddy / Claude Desktop / Cursor / VS Code 等）
 直接读写 TIA Portal 工程：读结构、导出块、生成 PLC 程序、改硬件组态、编译诊断、跑工程体检。
 
-当前代码树是上游基线。V19 专用构建、Windows 远程 HTTP 传输和部署文档
-将按阶段加入。详细计划见 [项目路线图](docs/project-roadmap.md)。
+V19 专用构建已经完成并在 Windows TIA Portal V19 主机上验证通过。
+Windows 远程 HTTP 传输和部署文档仍按阶段加入。详细计划见
+[项目路线图](docs/project-roadmap.md)。
 
 ---
 
 ## 工具
 
-共 232 个（V20 构建），分三层：`L0` 引导 7 · `L1` 常用 57 · `L2` 专用 168。
+共 232 个（V20/V21 构建），分三层：`L0` 引导 7 · `L1` 常用 57 · `L2` 专用 168。
+V19 构建隐藏 V20+ 的 SIMATIC SD 文档导入和 Version Control 映射对象能力，暴露 227 个；
 V18 构建隐藏 28 个 V18 不具备的能力，暴露 204 个。
 
 | 分类 | 代表工具 | 说明 |
@@ -67,7 +69,8 @@ tia_mcp_launcher.bat        扫描所有固定盘定位 TIA（磁盘为准，不
    │
    ▼
 tia_router.py               一个 MCP 服务端
-   ├── OpenProject(.ap18) ──► 子引擎 TiaMcpServer.exe (bin-v18)  204 tools
+    ├── OpenProject(.ap18) ──► 子引擎 TiaMcpServer.exe (bin-v18)  204 tools
+    ├── OpenProject(.ap19) ──► 子引擎 TiaMcpServer.exe (bin-v19)  227 tools
    └── OpenProject(.ap20) ──► 子引擎 TiaMcpServer.exe (bin-v20)  232 tools
 ```
 
@@ -84,7 +87,7 @@ tia_router.py               一个 MCP 服务端
 | 项 | 要求 | 缺了会怎样 |
 |---|---|---|
 | Windows | 10 1903+ / 11，x64 | — |
-| TIA Portal | V18 / V20 / V21，安装时勾选 **Openness** | 探测不到；V16/V17/V19 不支持 |
+| TIA Portal | V18 / V19 / V20 / V21，安装时勾选 **Openness** | 探测不到；V16/V17 不支持 |
 | .NET Framework | 4.8 | 引擎起不来 |
 | 用户组 | 当前用户属于 `Siemens TIA Openness` | 连接被拒（改完需注销重登） |
 | 磁盘 | 约 40 MB | — |
@@ -180,7 +183,7 @@ python scripts\tia_project_audit.py --skeleton s.json --hierarchy h.json --out r
 | [asckye/TIA_Portal_Openness_MCP](https://github.com/asckye/TIA_Portal_Openness_MCP) | v3.3.0 | V14 SP1–V21 · Workbench + MCP |
 | [renanlido/tia-openness](https://github.com/renanlido/tia-openness) | app-v1.7.0 | V21 · HTTP/JSON 引擎 + 桥 |
 | [a4webdev/tiacommander-mcp](https://github.com/a4webdev/tiacommander-mcp) | v3.42.0 | 16 工具 / 166 操作 · V15.1–V21 |
-| **本项目** | **2.6.3** | V18/V20/V21 三构建 + 自动路由 · 写窗口硬门 · 离线体检 |
+| **本项目** | **2.6.3** | V18/V19/V20/V21 四构建 + 自动路由 · 写窗口硬门 · 离线体检 |
 
 选型参考：要**单版本、少工具、带预览令牌**走 Czarnak；要**多版本共存、细粒度控制、自带体检**用本项目。
 

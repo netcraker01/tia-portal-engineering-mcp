@@ -7,14 +7,17 @@
     <IsTestProject>true</IsTestProject>
     <PlatformTarget>x64</PlatformTarget>
     <Prefer32Bit>false</Prefer32Bit>
-    <!-- D7: 参数化测试目标版本。默认测 V18；传 -p:TestTargetVersion=20 测 V20。
-         与 V18/V20 csproj 的 TIA_V18/TIA_V20 符号及 bin-v18/bin-v20 输出目录对应。 -->
+    <!-- D7: 参数化测试目标版本。默认测 V18；传 -p:TestTargetVersion=19/20 测 V19/V20。
+         与 V18/V19/V20 csproj 的 TIA_V18/TIA_V19/TIA_V20 符号及 bin-v18/bin-v19/bin-v20 输出目录对应。 -->
     <TestTargetVersion>18</TestTargetVersion>
     <MainProjectCsproj Condition="'$(TestTargetVersion)' == '18'">..\..\src\TiaMcpServer\TiaMcpServer.V18.csproj</MainProjectCsproj>
+    <MainProjectCsproj Condition="'$(TestTargetVersion)' == '19'">..\..\src\TiaMcpServer\TiaMcpServer.V19.csproj</MainProjectCsproj>
     <MainProjectCsproj Condition="'$(TestTargetVersion)' == '20'">..\..\src\TiaMcpServer\TiaMcpServer.V20.csproj</MainProjectCsproj>
     <MainBinDir Condition="'$(TestTargetVersion)' == '18'">bin-v18</MainBinDir>
+    <MainBinDir Condition="'$(TestTargetVersion)' == '19'">bin-v19</MainBinDir>
     <MainBinDir Condition="'$(TestTargetVersion)' == '20'">bin-v20</MainBinDir>
     <TiaPortalPublicApiDir Condition="'$(TestTargetVersion)' == '18'">C:\Program Files\Siemens\Automation\Portal V18\PublicAPI\V18</TiaPortalPublicApiDir>
+    <TiaPortalPublicApiDir Condition="'$(TestTargetVersion)' == '19'">C:\Program Files\Siemens\Automation\Portal V19\PublicAPI\V19</TiaPortalPublicApiDir>
     <TiaPortalPublicApiDir Condition="'$(TestTargetVersion)' == '20'">D:\Program Files\Siemens\Automation\Portal V20\PublicAPI\V20</TiaPortalPublicApiDir>
   </PropertyGroup>
   <ItemGroup>

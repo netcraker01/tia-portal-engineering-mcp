@@ -18,6 +18,14 @@ env: none
 
 ---
 
+## [Unreleased]
+
+- 新增：TIA Portal V19 专用 `TiaMcpServer.V19.csproj`，使用 Openness NuGet 包 `19.0.1725520202`
+- 新增：启动器、版本路由和参数化测试支持 `bin-v19`
+- 变更：V19 构建隐藏 V20+ SIMATIC SD 文档导入与 Version Control 映射对象 API；V19 保留 XML/外部 SCL 路径
+- 验证：Windows V19 主机 build 通过，V19 managed tests `20/20`，离线套件 `228/228`，MCP handshake/tools/list `227` 工具
+- 已知限制：通过 SSH 非交互会话启动 TIA Portal 时，Openness 报告 `not executed in user interactive mode`；需要在 Windows 交互式会话中做实际工程连接 smoke test
+
 ## [2.6.3] — 2026-10-29
 
 - 新增：同一版本的多个 TIA 实例可各接一个引擎（预热实例与连接器不再互斥）；抢同一个实例仍被拒绝

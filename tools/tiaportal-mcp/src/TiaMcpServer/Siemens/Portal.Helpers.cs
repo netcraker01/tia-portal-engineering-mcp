@@ -10,7 +10,7 @@ using Siemens.Engineering.Online;
 using Siemens.Engineering.Online.Configurations;
 using Siemens.Engineering.SW.Alarm;
 using Siemens.Engineering.SW.OpcUa;
-#if !TIA_V18
+#if !TIA_V18 && !TIA_V19
 using Siemens.Engineering.HmiUnified;
 #endif
 using Siemens.Engineering.HW;
@@ -334,7 +334,7 @@ namespace TiaMcpServer.Siemens
         {
             return _sta.Run(() =>
             {
-            #if !TIA_V18
+            #if !TIA_V18 && !TIA_V19
                         if (softwareContainer?.Software is HmiSoftware hmiSoftware)
                         {
                             var hasOtherItems = (deviceItem.Items != null && deviceItem.Items.Count > 0) ||
@@ -1259,7 +1259,7 @@ namespace TiaMcpServer.Siemens
             {
                 try
                 {
-#if !TIA_V18
+#if !TIA_V18 && !TIA_V19
                     var exp = block.ExportAsDocuments(new DirectoryInfo(tempDir), blockName);
                     usedDocs = exp != null && exp.State == DocumentResultState.Success;
 #endif
@@ -1288,7 +1288,7 @@ namespace TiaMcpServer.Siemens
                             "FAULT INJECTION (TIA_MCP_FAULT_MOVE_IMPORT=1): simulated failure after delete.");
                     }
 
-#if !TIA_V18
+#if !TIA_V18 && !TIA_V19
                     if (usedDocs)
                     {
                         var res = targetGroup.Blocks.ImportFromDocuments(new DirectoryInfo(tempDir), blockName, ImportDocumentOptions.Override);
@@ -1340,7 +1340,7 @@ namespace TiaMcpServer.Siemens
             if (originalGroup == null) return false;
             try
             {
-#if !TIA_V18
+#if !TIA_V18 && !TIA_V19
                 if (usedDocs)
                 {
                     var r = originalGroup.Blocks.ImportFromDocuments(new DirectoryInfo(tempDir), blockName, ImportDocumentOptions.Override);

@@ -56,3 +56,34 @@ namespace Siemens.Engineering.HW
     }
 }
 #endif
+
+#if TIA_V19
+using System.Collections.Generic;
+
+namespace Siemens.Engineering
+{
+    // TIA V19 has no document-import result types or ImportDocumentOptions. Keep
+    // the source-level method signatures available while the runtime path fails
+    // closed for document import, which is intentionally a V20+ capability.
+    public enum ImportDocumentOptions
+    {
+        None = 0,
+        Override = 1,
+        SkipInactiveCultures = 2,
+        ActivateInactiveCultures = 4
+    }
+
+    public enum DocumentResultState
+    {
+        Success = 0,
+        Warning = 1,
+        Error = 2
+    }
+
+    public class DocumentImportResult
+    {
+        public DocumentResultState State { get; set; }
+        public IEnumerable<object> ImportedPlcBlocks { get; } = new List<object>();
+    }
+}
+#endif

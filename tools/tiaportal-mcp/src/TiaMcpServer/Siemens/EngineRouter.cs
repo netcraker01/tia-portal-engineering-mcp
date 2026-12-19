@@ -21,6 +21,8 @@ namespace TiaMcpServer.Siemens
         public const int CompiledTiaMajorVersion =
 #if TIA_V18
             18;
+#elif TIA_V19
+            19;
 #elif TIA_V20
             20;
 #else
@@ -48,6 +50,7 @@ namespace TiaMcpServer.Siemens
                 {
                     string binDir;
                     if (version == 18) binDir = "bin-v18";
+                    else if (version == 19) binDir = "bin-v19";
                     else if (version == 20) binDir = "bin-v20";
                     else binDir = "bin";
                     candidates.Add(Path.Combine(m.Groups[1].Value, binDir, "Release", "net48", exeName));

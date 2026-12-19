@@ -35,10 +35,10 @@ TIA Portal V19
 
 ## Current baseline
 
-The repository currently contains the upstream source baseline. V19 support is
-not implemented yet. The upstream code uses version-specific .NET Framework
-builds because Siemens Openness assemblies are bound to a TIA Portal major
-version.
+V19 support is implemented as a version-specific .NET Framework build. The
+Windows V19 host has compiled and loaded the build successfully. The upstream
+code uses version-specific builds because Siemens Openness assemblies are bound
+to a TIA Portal major version.
 
 ## Delivery phases
 
@@ -53,6 +53,8 @@ version.
    - Reference Siemens Openness V19.
    - Add the V19 runtime output and version-aware launcher support.
    - Audit APIs currently guarded as V20+ and produce a V19 capability matrix.
+   - V19 compile-time exclusions: SIMATIC SD document import, Version Control
+     mapped objects, and hardware `CommunicationConnections`.
 
 3. **Remote transport**
    - Run the MCP server on the Windows host.
@@ -62,7 +64,7 @@ version.
 
 4. **Verification**
    - Run offline checks on Linux and Windows.
-   - Run the V19 build on the Windows host.
+    - Run the V19 build and its managed test project on the Windows host.
    - Validate read-only project operations before enabling writes.
    - Test the remote MCP handshake and tool calls from OpenCode on Linux.
 

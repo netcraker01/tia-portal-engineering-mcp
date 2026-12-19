@@ -15,7 +15,7 @@ namespace TiaMcpServer.ModelContextProtocol
     /// </summary>
     public static class McpGuides
     {
-        // Common header + golden paths + tool quick-pick, shared by ALL builds (V18/V20/V21).
+         // Common header + golden paths + tool quick-pick, shared by ALL builds (V18/V19/V20/V21).
         // The quick-pick table is the fix for "picking a tool got slower" after the V20
         // build grew to ~200 tools: it lets the model jump straight to the right tool
         // instead of scanning the whole tool list (esp. the 23 Unified HMI tools whose
@@ -47,7 +47,7 @@ TOOL QUICK-PICK (this build exposes ~200 tools — use this table instead of sca
 - WHY is this tag this value → TraceTagCause (offline: every writer + its gating conditions), TraceTagCauseLive (adds live reads).
 - DISCOVERY IS YOUR JOB, NOT THE USER'S: fetch IP via GetDevices/GetDeviceIpAddress, CPU identity via ProbeS7CpuIdentity, and PUT/GET state via GetPutGetAccess BEFORE asking anyone anything.
 - PLC-HMI CLASSIC / Comfort → GetHmi* / EnsureHmi* tools (screens, tags, connections, tag tables)
-- PLC-HMI WINCC UNIFIED (V20-only, 23 tools) → GetUnifiedHmi* / EnsureUnifiedHmi* / ApplyUnifiedHmi* tools
+- PLC-HMI WINCC UNIFIED (V19+, 23 tools) → GetUnifiedHmi* / EnsureUnifiedHmi* / ApplyUnifiedHmi* tools
 - HMI connection (Unified) → EnsureUnifiedHmiConnection (single connection auto-selects the driver)
 
 BEFORE WRITING CODE call GetAuthoringGuide with topic 'scl' or 'lad' — it returns the exact verified syntax and encoding rules. Most quality problems come from skipping this.
@@ -66,12 +66,22 @@ DISCIPLINE:
         private const string ServerInstructionsV18Only =
 @"
 
-*** THIS BUILD TARGETS TIA PORTAL V18. The 23 WINCC UNIFIED HMI tools (GetUnifiedHmi* / EnsureUnifiedHmi* / ApplyUnifiedHmi*) ARE COMPILED OUT and are NOT callable — they require TIA V20+. On V18 use the Classic/Comfort HMI tools (GetHmi* / EnsureHmi*). ***
+*** THIS BUILD TARGETS TIA PORTAL V18. The 23 WINCC UNIFIED HMI tools (GetUnifiedHmi* / EnsureUnifiedHmi* / ApplyUnifiedHmi*) ARE COMPILED OUT and are NOT callable — they require TIA V19+. On V18 use the Classic/Comfort HMI tools (GetHmi* / EnsureHmi*). ***
 V18 HOUSE RULES (these OVERRIDE any generic V20/V21 guidance above):
 - To GET an editable export: use ExportBlockSourceUtf8 (SimaticML XML, UTF-8+BOM), edit, then RegenerateBlockFromSource to re-import. (These two tools are the V18 substitute for the V20 'ImportFromDocuments' flow.)
 - THERE IS NO .s7dcl human-readable SCL TEXT export on V18. If you need it, tell the user to switch to the V20 build — do NOT call ExportAsDocuments / ImportFromDocuments (they are disabled here).
 - BEFORE editing / renumbering / deleting ANY block: call AnalyzeBlockImpact(softwarePath, blockName) first — it reports the block's callers + interface.
-- GLOBAL-BEFORE-LOCAL: understand a project from GetBlocksWithHierarchy / GetSoftwareTree first. A single exported block file is a transport artifact, NOT the source of truth.";
+         - GLOBAL-BEFORE-LOCAL: understand a project from GetBlocksWithHierarchy / GetSoftwareTree first. A single exported block file is a transport artifact, NOT the source of truth.";
+
+        private const string ServerInstructionsV19Only =
+@"
+
+*** THIS BUILD TARGETS TIA PORTAL V19. Core project, PLC, Classic/Comfort HMI, and online tools are enabled. V19 does not expose the V20+ SIMATIC SD document-import API or the V20+ Version Control mapped-object API, so those specialized flows are unavailable; use SimaticML/XML or external SCL import instead. ***
+V19 HOUSE RULES:
+- Export editable blocks with ExportBlockSourceUtf8 (UTF-8+BOM) and re-import with RegenerateBlockFromSource.
+- For SCL authoring, use ImportPlcExternalSource + GenerateBlocksFromExternalSource; do not use .s7dcl document import on this build.
+- BEFORE editing / renumbering / deleting ANY block: call AnalyzeBlockImpact(softwarePath, blockName) first.
+- GLOBAL-BEFORE-LOCAL: understand a project from GetBlocksWithHierarchy / GetSoftwareTree first.";
 
         // V20+ addendum: all ~200 tools available, including the 23 Unified HMI tools and .s7dcl export.
         private const string ServerInstructionsV20Plus =
@@ -87,6 +97,8 @@ V20 HOUSE RULES:
             ServerInstructionsCommon
 #if TIA_V18
             + ServerInstructionsV18Only
+#elif TIA_V19
+            + ServerInstructionsV19Only
 #else
             + ServerInstructionsV20Plus
 #endif
@@ -107,7 +119,7 @@ Connect → (OpenProject | AttachToOpenProject | CreateProject) → GetProjectTr
 
             ["scl"] =
 @"SCL AUTHORING (verified):
-Preferred import (V20+): ImportFromDocuments (one block) / ImportBlocksFromDocuments (many) with .s7dcl files (UTF-8 WITH BOM). Alternative on V20+: GenerateBlocksFromExternalSource with .scl external source — on V20 a BOM makes it fail at line 0 (use UTF-8 WITHOUT BOM there); on V18 the opposite holds and .scl must be UTF-8 WITH BOM (see the 'errors' topic). On THIS V18 build, prefer RegenerateBlockFromSource (it forces UTF-8+BOM for you) instead of hand-making a .scl for GenerateBlocksFromExternalSource.
+Preferred import (V20+): ImportFromDocuments (one block) / ImportBlocksFromDocuments (many) with .s7dcl files (UTF-8 WITH BOM). Alternative on V20+: GenerateBlocksFromExternalSource with .scl external source — on V20 a BOM makes it fail at line 0 (use UTF-8 WITHOUT BOM there); on V18/V19 the opposite holds and .scl must be UTF-8 WITH BOM (see the 'errors' topic). On V18/V19 builds, prefer RegenerateBlockFromSource (it forces UTF-8+BOM for you) instead of hand-making a .scl for GenerateBlocksFromExternalSource.
 Skeleton (block names in English; Chinese OK in comments/titles):
   FUNCTION_BLOCK ""FB_Name""
   { S7_Optimized_Access := 'TRUE' }

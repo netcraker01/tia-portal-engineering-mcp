@@ -121,7 +121,7 @@ if ($Check) {
     $tia = Find-TiaPortal
     $supported = @($tia.Keys | Where-Object { $_ -ge 18 } | Sort-Object)
     if ($supported.Count -gt 0) { Ok ("TIA Portal：V" + ($supported -join ' / V')) }
-    else { Warn '未检测到 V18+ —— 需要 TIA Portal V18/V20/V21（含 Openness 选项）' }
+    else { Warn '未检测到 V18+ —— 需要 TIA Portal V18/V19/V20/V21（含 Openness 选项）' }
     foreach ($k in ($tia.Keys | Where-Object { $_ -lt 18 } | Sort-Object)) {
         Say ("     V$k  $($tia[$k])   [低于 V18，不支持]")
     }

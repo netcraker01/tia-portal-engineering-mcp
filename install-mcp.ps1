@@ -10,7 +10,7 @@
     客户端配置、最后体检。幂等，可重复执行；改配置前自动备份为 *.bak。
 
     相比仓库里自带的 配置MCP.bat / 配置MCP-v20.bat，它多做三件事：
-      1. 自动探测 V18 / V20 / V21（原来只有 V21 与 V20 两个 bat，没有 V18）；
+       1. 自动探测 V18 / V19 / V20 / V21；
       2. 支持 WorkBuddy（~/.workbuddy/mcp.json）—— exe 自带的 config 命令还没列这个宿主；
       3. 本机没有解压包时，可以直接从 GitHub 拉。
 
@@ -268,7 +268,7 @@ Step '探测 TIA Portal 安装'
 $tia = Find-TiaPortal
 if ($tia.Count -eq 0) {
     Die @"
-未找到 TIA Portal。请先安装 V18/V20/V21（含 Openness 选项），或设置环境变量指向安装目录：
+未找到 TIA Portal。请先安装 V18/V19/V20/V21（含 Openness 选项），或设置环境变量指向安装目录：
   setx TiaPortalLocation "C:\Program Files\Siemens\Automation\Portal V18"
 "@
 }

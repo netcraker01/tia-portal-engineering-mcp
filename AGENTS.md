@@ -16,11 +16,11 @@ env: none
 
 ## 0. 这是什么
 
-**TIA Portal Openness MCP 服务**：把西门子 TIA Portal（V18 / V20 / V21）的工程操作暴露成 MCP 工具，
+**TIA Portal Openness MCP 服务**：把西门子 TIA Portal（V18 / V19 / V20 / V21）的工程操作暴露成 MCP 工具，
 让任意 MCP 客户端（WorkBuddy / Claude / Cursor / VS Code）用自然语言驱动 PLC 工程：建工程、导块、编译、下载、在线读值。
 
-- **源码在同一份树里**，三个 csproj 对应三个 TIA 版本：`TiaMcpServer.V18.csproj` / `.V20.csproj` / `TiaMcpServer.csproj`(V21)
-- **二进制不能跨版本通用**（强命名程序集绑定），所以有三个输出目录 `bin-v18/` `bin-v20/` `bin/`
+- **源码在同一份树里**，四个 csproj 对应四个 TIA 版本：`TiaMcpServer.V18.csproj` / `.V19.csproj` / `.V20.csproj` / `TiaMcpServer.csproj`(V21)
+- **二进制不能跨版本通用**（强命名程序集绑定），所以有四个输出目录 `bin-v18/` `bin-v19/` `bin-v20/` `bin/`
 - **当前版本 2.5.0**，工具 **232 个**（V18 构建 204 个：隐藏 28 个 V18 不支持的能力）
 
 ---
@@ -110,7 +110,7 @@ powershell -ExecutionPolicy Bypass -File switch-version.ps1 -FollowOpenTia
 | 路径 | 是什么 |
 |---|---|
 | `install-mcp.ps1` | 单文件安装器（探测 TIA → 装进客户端配置 → 体检） |
-| `配置MCP*.bat` | 按版本一键配置（V18 / V20 / V21） |
+| `配置MCP*.bat` | 按版本一键配置（V18 / V19 / V20 / V21） |
 | `README.md` / `README.en.md` | 对外介绍、安装、版本说明 |
 | `CHANGELOG.md` | 版本变更（含行为变更） |
 | `AGENTS.md` | **本文**：agent 入口 |
@@ -118,10 +118,10 @@ powershell -ExecutionPolicy Bypass -File switch-version.ps1 -FollowOpenTia
 | `docs/` | 使用手册、指令库、能力矩阵、**INDEX.md**、**lessons-and-shortcuts.md** |
 | `scripts/` | 闸门（`Check-*.py`）、生成器（`Generate-*`）、冒烟脚本 |
 | `manifest/` | `tools-list.json`（工具权威清单）、`package-manifest.json`（版本/能力快照） |
-| `tools/tiaportal-mcp/src/TiaMcpServer/` | 源码（三个 csproj + `Siemens/` + `ModelContextProtocol/`） |
+| `tools/tiaportal-mcp/src/TiaMcpServer/` | 源码（四个 csproj + `Siemens/` + `ModelContextProtocol/`） |
 | `tools/tiaportal-mcp/skill/SKILL.md` | 给模型看的技能文档（工具分层与调用顺序） |
 | `tools/tiaportal-mcp/tia_mcp_launcher.bat` | 多版本启动器（读 `TIA_MCP_VERSION` 选构建） |
-| `runtime/` | 预置运行时（v18 / v20 / v21 各一套） |
+| `runtime/` | 预置运行时（v18 / v20 / v21；V19 由 V19 主机按 csproj 构建） |
 | `.github/workflows/` | CI（离线闸门，不需要 TIA） |
 
 ---

@@ -1,4 +1,4 @@
-#if !TIA_V18
+#if !TIA_V18 && !TIA_V19
 using Microsoft.Extensions.Logging;
 using Siemens.Engineering;
 using Siemens.Engineering.HW;

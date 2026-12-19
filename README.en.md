@@ -7,25 +7,27 @@
 [中文](README.md) · [English](README.en.md) · [Documentation index](docs/INDEX.md) · [Changelog](CHANGELOG.md)
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=flat-square)](LICENSE)
-[![TIA Portal](https://img.shields.io/badge/TIA_Portal-V18%20%7C%20V20%20%7C%20V21-009999.svg?style=flat-square)](https://www.siemens.com)
+[![TIA Portal](https://img.shields.io/badge/TIA_Portal-V18%20%7C%20V19%20%7C%20V20%20%7C%20V21-009999.svg?style=flat-square)](https://www.siemens.com)
 [![.NET Framework](https://img.shields.io/badge/.NET_Framework-4.8-512BD4.svg?style=flat-square)](https://dotnet.microsoft.com)
 [![MCP](https://img.shields.io/badge/MCP-stdio-000000.svg?style=flat-square)](https://modelcontextprotocol.io)
-[![Tools](https://img.shields.io/badge/tools-232%20%2F%20204-2f8f46.svg?style=flat-square)](#tools)
+[![Tools](https://img.shields.io/badge/tools-232%20%2F%20227%20%2F%20204-2f8f46.svg?style=flat-square)](#tools)
 [![Version](https://img.shields.io/badge/version-2.6.3-blue.svg?style=flat-square)](CHANGELOG.md)
 
 An MCP server built on Siemens Openness. It lets MCP clients and AI agents (WorkBuddy, Claude Desktop,
 Cursor, VS Code, …) read and write TIA Portal projects: inspect structure, export blocks, generate PLC code,
 edit hardware configuration, compile, and run project audits.
 
-The current tree is the upstream baseline. A dedicated **V19** build,
-Windows-hosted HTTP transport, and deployment documentation are being added
-incrementally. See [the project roadmap](docs/project-roadmap.md).
+The dedicated **V19** build is implemented and has been verified on the
+Windows TIA Portal V19 host. The Windows-hosted HTTP transport and deployment
+documentation are still being added incrementally. See [the project
+roadmap](docs/project-roadmap.md).
 
 ---
 
 ## Tools
 
-232 tools in the V20 build, in three layers: `L0` bootstrap 7 · `L1` everyday 57 · `L2` specialised 168.
+232 tools in the V20/V21 builds, in three layers: `L0` bootstrap 7 · `L1` everyday 57 · `L2` specialised 168.
+The V19 build hides the V20+ SIMATIC SD document-import and Version Control mapped-object capabilities and exposes 227.
 The V18 build hides 28 capabilities V18 does not have and exposes 204.
 
 | Area | Representative tools | Notes |
@@ -72,6 +74,7 @@ tia_mcp_launcher.bat        locates TIA on every fixed drive (filesystem is the 
    ▼
 tia_router.py               one MCP server
    ├── OpenProject(.ap18) ──► child engine TiaMcpServer.exe (bin-v18)  204 tools
+   ├── OpenProject(.ap19) ──► child engine TiaMcpServer.exe (bin-v19)  227 tools
    └── OpenProject(.ap20) ──► child engine TiaMcpServer.exe (bin-v20)  232 tools
 ```
 
@@ -89,7 +92,7 @@ be served by one engine; two engines competing for the same TIA process are stil
 | Item | Requirement | If missing |
 |---|---|---|
 | Windows | 10 1903+ / 11, x64 | — |
-| TIA Portal | V18 / V20 / V21 with **Openness** selected during setup | Not detected; V16/V17/V19 unsupported |
+| TIA Portal | V18 / V19 / V20 / V21 with **Openness** selected during setup | Not detected; V16/V17 unsupported |
 | .NET Framework | 4.8 | Engine cannot start |
 | User group | current user in `Siemens TIA Openness` | Connect is refused (sign out and back in) |
 | Disk | ~40 MB | — |
@@ -185,7 +188,7 @@ Comparable open-source projects (queried 2026-10-29 via GitHub API):
 | [asckye/TIA_Portal_Openness_MCP](https://github.com/asckye/TIA_Portal_Openness_MCP) | v3.3.0 | V14 SP1–V21 · Workbench + MCP |
 | [renanlido/tia-openness](https://github.com/renanlido/tia-openness) | app-v1.7.0 | V21 · HTTP/JSON engine + bridge |
 | [a4webdev/tiacommander-mcp](https://github.com/a4webdev/tiacommander-mcp) | v3.42.0 | 16 tools / 166 operations · V15.1–V21 |
-| **This project** | **2.6.3** | V18/V20/V21 builds + auto-routing · window gate on writes · offline audit |
+| **This project** | **2.6.3** | V18/V19/V20/V21 builds + auto-routing · window gate on writes · offline audit |
 
 Rule of thumb: single version, few tools, preview tokens → Czarnak. Several TIA versions on one machine,
 fine-grained control, built-in audit → this project.

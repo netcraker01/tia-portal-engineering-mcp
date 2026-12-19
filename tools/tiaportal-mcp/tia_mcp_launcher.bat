@@ -1,7 +1,7 @@
 @echo off
 setlocal EnableExtensions
 :: -----------------------------------------------------------------------------
-:: Single MCP launcher for multi-version TIA Portal (V18 / V20 / ...).
+:: Single MCP launcher for multi-version TIA Portal (V18 / V19 / V20 / ...).
 :: Picks the correct build (bin-vXX) by version, injects the matching TIA Bin
 :: into PATH and passes --tia-major-version + --tia-portal-location so the
 :: server loads the right Openness assemblies. stdio (MCP) is inherited clean.
@@ -83,7 +83,7 @@ echo [launcher] Could not decide which TIA Portal to use. status=%ST%
 if "%ST%"=="ambiguous" (
     echo [launcher] Several usable installs found: %CAND%
     echo [launcher] Pick one ONCE by setting these two environment variables in the MCP host config:
-    echo [launcher]   TIA_MCP_VERSION=18 or 20 or 21
+    echo [launcher]   TIA_MCP_VERSION=18 or 19 or 20 or 21
     echo [launcher]   TIA_MCP_PORTAL_LOCATION=^<the Portal VXX folder shown above^>
     echo [launcher] The launcher will not guess.
     endlocal

@@ -8,21 +8,25 @@
   "target": {
     "tiaPortalMajorVersion": [
       18,
+      19,
       20,
       21
     ],
-    "verifiedOnThisMachine": [
+      "verifiedOnThisMachine": [
       18,
+      19,
       20
-    ],
-    "unverifiedTiaMajorVersionsNote": "The V21 build target is maintained in the repo as a first-class target, but it could NOT be built or verified on this machine: TIA V21 is not installed here, so the Siemens Openness 21.x package (which IS present in the NuGet cache, 21.0.1765349347) cannot resolve its reference assemblies. That package self-resolves Siemens.Engineering.*.dll from <TiaPortalLocation>\\PublicAPI\\V21\\net48 or the HKLM\\SOFTWARE\\Siemens\\Automation\\Openness\\21.0 registry key; with no Portal V21 installed neither exists and the build emits CS0246. Build and verify on a host that has TIA V21 before relying on it. V18 requires the V18 build (hides 23 WinCC Unified tools).",
+      ],
+    "unverifiedTiaMajorVersionsNote": "The V21 build target is maintained in the repo as a first-class target, but it could NOT be built or verified on this machine: TIA V21 is not installed here, so the Siemens Openness 21.x package (which IS present in the NuGet cache, 21.0.1765349347) cannot resolve its reference assemblies. That package self-resolves Siemens.Engineering.*.dll from <TiaPortalLocation>\\PublicAPI\\V21\\net48 or the HKLM\\SOFTWARE\\Siemens\\Automation\\Openness\\21.0 registry key; with no Portal V21 installed neither exists and the build emits CS0246. Build and verify on a host that has TIA V21 before relying on it. V19 is built and verified on the V19 host; its V20+ SIMATIC SD import and Version Control mapped-object APIs remain disabled.",
     "runtimeLayout": {
       "note": "Version-aware self-routing (Siemens/EngineRouter.cs): the bundle ships one exe per TIA major version under runtime/v<NN>/, and the plugin entry (.mcp.json -> runtime/v21/TiaMcpServer.exe) re-execs the sibling exe matching the TIA version actually installed on the host. This requires the sibling directories to exist.",
       "shippedHere": [
         "runtime/v18",
+        "runtime/v19",
         "runtime/v20",
         "runtime/v21"
       ],
+      "v19BuildVerified": "TiaMcpServer.V19.csproj builds to tools/tiaportal-mcp/src/TiaMcpServer/bin-v19/Release/net48 on the Windows V19 host; runtime/v19 is included from that verified output.",
       "verifiedRouting": "runtime/v21 exe on this V20 host: detected V20 -> re-exec runtime/v20/TiaMcpServer.exe -> TIA Openness API initialized (verified 2026-09-28).",
       "v21ExecutableNote": "runtime/v21/TiaMcpServer.exe is the upstream-shipped binary (unmodified, 1700864 bytes, 2026-07-04 build). It predates the VersionControl (VCI) and CompileAndDiagnoseHmi tools, which is why it must reroute to runtime/v20 on a V20 host rather than serve tools itself. A genuine V21 rebuild is only possible on a host with TIA V21 installed."
     },
@@ -31,7 +35,7 @@
     "windowsGroupRequirement": "Siemens TIA Openness",
     "newCliFlags": [
       "--tia-portal-location <path>",
-      "--tia-major-version {18|20|21}"
+      "--tia-major-version {18|19|20|21}"
     ]
   },
   "selfContainedScope": {

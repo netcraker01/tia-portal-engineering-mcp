@@ -1,4 +1,4 @@
-#if !TIA_V18
+#if !TIA_V18 && !TIA_V19
 using ModelContextProtocol;
 using ModelContextProtocol.Server;
 using System;

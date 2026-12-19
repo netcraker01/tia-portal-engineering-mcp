@@ -106,6 +106,14 @@ def main():
         return ("\n".join(b.get("text") or "" for b in r.get("content", []) if b.get("type") == "text"),
                 bool(r.get("isError")))
 
+    def call_failed(res, text, is_error):
+        # Some MCP hosts normalize tool exceptions into a successful JSON-RPC
+        # envelope whose text starts with "An error occurred invoking". Do not
+        # let that shape turn a failed live smoke into a false PASS.
+        return (is_error
+                or bool((res or {}).get("error"))
+                or "An error occurred invoking" in text)
+
     ok = True
     ours = set()
     try:
@@ -115,7 +123,8 @@ def main():
 
         print("\n① 调 ConnectIsolated（可能要等 TIA 冷启动，最多 %ds）…" % WATCHDOG_SEC)
         t0 = time.time()
-        txt, err = text_of(send("tools/call", {"name": "ConnectIsolated", "arguments": {}}))
+        connect_response = send("tools/call", {"name": "ConnectIsolated", "arguments": {}})
+        txt, err = text_of(connect_response)
         print("   耗时 %.1fs  isError=%s" % (time.time() - t0, err))
         print("   返回：%s" % txt[:300].replace("\n", " "))
 
@@ -126,7 +135,7 @@ def main():
         if not before_portal.issubset(after_portal):
             print("   !! 用户进程有变化 —— 立刻停止")
             ok = False
-        if err:
+        if call_failed(connect_response, txt, err):
             print("   !! ConnectIsolated 报错")
             ok = False
         if not ours:
@@ -134,12 +143,20 @@ def main():
             ok = False
 
         if ok:
-            txt2, err2 = text_of(send("tools/call", {"name": "GetState", "arguments": {}}))
+            state_response = send("tools/call", {"name": "GetState", "arguments": {}})
+            txt2, err2 = text_of(state_response)
             print("\n③ GetState：isError=%s  %s" % (err2, txt2[:200].replace("\n", " ")))
+            if call_failed(state_response, txt2, err2):
+                print("   !! GetState 报错")
+                ok = False
 
             print("\n④ 调 Disconnect（应只回收我们自己的实例）…")
-            txt3, err3 = text_of(send("tools/call", {"name": "Disconnect", "arguments": {}}))
+            disconnect_response = send("tools/call", {"name": "Disconnect", "arguments": {}})
+            txt3, err3 = text_of(disconnect_response)
             print("   isError=%s  返回：%s" % (err3, txt3[:160].replace("\n", " ")))
+            if call_failed(disconnect_response, txt3, err3):
+                print("   !! Disconnect 报错")
+                ok = False
 
             gone = False
             for _ in range(30):
