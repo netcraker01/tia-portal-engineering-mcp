@@ -4,7 +4,7 @@
 > 换机器 / 换 agent 时**先读这里**：每份文件是干什么的、什么时候该用、需要什么环境。
 > 新增文件后要重跑生成器，否则索引与实际脱节。
 
-| 共 42 项 | 环境：`none` 纯本机 · `python` 需 Python · `dotnet` 需 .NET SDK · `tia` 需 TIA Portal |
+| 共 45 项 | 环境：`none` 纯本机 · `python` 需 Python · `dotnet` 需 .NET SDK · `tia` 需 TIA Portal |
 
 ## entry（1）
 
@@ -12,7 +12,7 @@
 |---|---|---|---|
 | [`AGENTS.md`](../AGENTS.md) | 任何 agent / 任何人接手本仓库时的唯一入口：这是什么、先读什么、怎么自检、硬规则、加东西时的义务 | 第一次接触本仓库（换电脑、换 agent、换人）时最先读这一份 | `none` |
 
-## doc（16）
+## doc（18）
 
 | 文件 | 说明 | 何时用 | 环境 |
 |---|---|---|---|
@@ -26,6 +26,8 @@
 | [`docs/full-project-generation-runbook.md`](full-project-generation-runbook.md) | 本手册描述从空项目生成 PLC + WinCC Unified 工程的完整流程。所有文件均在交付包内。 | — | `none` |
 | [`docs/hmi-connection-driver-matrix.md`](hmi-connection-driver-matrix.md) | 本文件给出 EnsureUnifiedHmiConnection 与 TIA 内创建 HMI 连接时，通讯驱动（CommunicationDriver） 的取值规则。驱动错配会导致 HMI 变量整列红字、运行时无值或连接处显示「未连接」。 | — | `none` |
 | [`docs/hmi-plc-tag-binding-and-addressing.md`](hmi-plc-tag-binding-and-addressing.md) | 本包统一以 绝对地址 方式建立 WinCC Unified 与 PLC 的变量互连。原因： | — | `none` |
+| [`docs/mcp-ide-and-tool-visibility.md`](mcp-ide-and-tool-visibility.md) | Configure MCP clients and control which TIA Portal tools are exposed to an agent. | Connecting an MCP client or reducing the visible tool surface. | `none` |
+| [`docs/optional-reference-materials.md`](optional-reference-materials.md) | Guidelines for keeping optional TIA Portal reference projects and libraries outside the delivery bundle. | Adding project-specific examples, exported blocks, or reference libraries. | `tia` |
 | [`docs/plc-network-patterns-expanded.md`](plc-network-patterns-expanded.md) | 本页在 docs/basic-plc-template-library.md 与 tools/tiaportal-mcp/skill/SKILL.md（LAD §9–11、SCL §10）基础上，补充 常用网络结构 与 扩展指令方向，便于在… | — | `none` |
 | [`docs/project-roadmap.md`](project-roadmap.md) | Project identity, scope, architecture, and phased plan for TIA Portal V19 support. | Planning implementation, deployment, or verification of this project. | `none` |
 | [`docs/tool-capability-matrix.md`](tool-capability-matrix.md) | 本文件由源码中的 McpServerTool 静态抽取生成，运行时仍以 tools/list 为准。 | — | `none` |
@@ -61,10 +63,11 @@
 | `配置MCP-v20.bat` | 按 TIA 版本一键把本 MCP 注册进已安装客户端（转调 install-mcp.ps1，改前备份） | — | `python` |
 | `配置MCP.bat` | 按 TIA 版本一键把本 MCP 注册进已安装客户端（转调 install-mcp.ps1，改前备份） | — | `python` |
 
-## manifest（2）
+## manifest（3）
 
 | 文件 | 说明 | 何时用 | 环境 |
 |---|---|---|---|
+| `cursor-mcp.example.json` | MCP 客户端配置示例（Cursor/mcp.json 格式，复制粘贴用） | — | `none` |
 | `manifest/package-manifest.json` | 交付包元数据：版本号、能力快照、入口与自检记录 | — | `none` |
 | `manifest/tools-list.json` | 工具权威清单（由真引擎 tools/list 生成；改工具后必须重生成） | — | `none` |
 

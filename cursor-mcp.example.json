@@ -1,0 +1,14 @@
+{
+  "mcpServers": {
+    "tia-portal-engineering": {
+      "command": "cmd",
+      "args": [
+        "/c",
+        "<repository-root>\\tools\\tiaportal-mcp\\tia_mcp_launcher.bat"
+      ],
+      "env": {
+        "TIA_MCP_ATTACH_TIMEOUT_MS": "8000"
+      }
+    }
+  }
+}

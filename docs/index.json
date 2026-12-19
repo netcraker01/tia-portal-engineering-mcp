@@ -1,6 +1,6 @@
 {
  "generatedBy": "scripts/Generate-DocIndex.py",
- "count": 42,
+ "count": 45,
  "items": [
   {
    "path": "AGENTS.md",
@@ -41,6 +41,14 @@
    "summary": "一行式安装入口：可直接从 GitHub 拉取并调用 install-mcp.ps1；不带版本时只探测并给出下一条命令（不猜）",
    "when": "别人要把本 MCP 装到自己机器上时，复制 README 里那条一行命令即可",
    "env": "python"
+  },
+  {
+   "path": "cursor-mcp.example.json",
+   "title": "cursor-mcp.example.json",
+   "kind": "manifest",
+   "summary": "MCP 客户端配置示例（Cursor/mcp.json 格式，复制粘贴用）",
+   "when": "",
+   "env": "none"
   },
   {
    "path": "docs/AI_spec_prompt.md",
@@ -97,6 +105,22 @@
    "summary": "本包统一以 绝对地址 方式建立 WinCC Unified 与 PLC 的变量互连。原因：",
    "when": "",
    "env": "none"
+  },
+  {
+   "path": "docs/mcp-ide-and-tool-visibility.md",
+   "title": "MCP client and tool visibility",
+   "kind": "doc",
+   "summary": "Configure MCP clients and control which TIA Portal tools are exposed to an agent.",
+   "when": "Connecting an MCP client or reducing the visible tool surface.",
+   "env": "none"
+  },
+  {
+   "path": "docs/optional-reference-materials.md",
+   "title": "Optional reference materials",
+   "kind": "doc",
+   "summary": "Guidelines for keeping optional TIA Portal reference projects and libraries outside the delivery bundle.",
+   "when": "Adding project-specific examples, exported blocks, or reference libraries.",
+   "env": "tia"
   },
   {
    "path": "docs/plc-network-patterns-expanded.md",

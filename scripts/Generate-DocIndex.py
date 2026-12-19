@@ -34,6 +34,15 @@ import os
 import re
 import sys
 
+# Windows PowerShell commonly launches Python with the active cp1252 code page.
+# The index contains Chinese filenames and descriptions, so keep diagnostics
+# printable instead of failing after the actual check has already passed.
+for _stream in (sys.stdout, sys.stderr):
+    try:
+        _stream.reconfigure(encoding="utf-8", errors="replace")
+    except Exception:
+        pass
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT_MD = os.path.join(ROOT, "docs", "INDEX.md")
 OUT_JSON = os.path.join(ROOT, "docs", "index.json")
