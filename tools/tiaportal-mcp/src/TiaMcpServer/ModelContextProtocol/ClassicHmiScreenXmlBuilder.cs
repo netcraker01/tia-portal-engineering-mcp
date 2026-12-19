@@ -11,15 +11,15 @@ using System.Xml.Linq;
 namespace TiaMcpServer.ModelContextProtocol
 {
     /// <summary>
-    /// Classic/Basic HMI 画面 XML 离线构建器。
-    /// 这里只生成可审查、可解析的基础画面 XML；导入真实 TIA 项目前仍必须在临时项目里读回验证。
+    /// Constructor sin conexión del XML de pantallas de HMI Classic/Basic.
+    /// Aquí solo se genera un XML básico de pantalla revisable y analizable; antes de importarlo en un proyecto TIA real sigue siendo obligatorio verificarlo leyéndolo de vuelta en un proyecto temporal.
     /// </summary>
     public static class ClassicHmiScreenXmlBuilder
     {
         public static JsonObject BuildFromJson(string designJson)
         {
             var design = JsonNode.Parse(designJson) as JsonObject
-                ?? throw new ArgumentException("Classic HMI design JSON root must be an object.", nameof(designJson));
+                ?? throw new ArgumentException("La raíz del JSON de diseño de HMI Classic debe ser un objeto.", nameof(designJson));
             var document = BuildDocument(design);
             var xml = ToXml(document);
             var analysis = AnalyzeXml(xml);
@@ -30,9 +30,9 @@ namespace TiaMcpServer.ModelContextProtocol
                 ["offlineOnly"] = true,
                 ["safetyPolicy"] = new JsonObject
                 {
-                    ["tia"] = "Offline XML generation only; TIA Portal is not connected.",
-                    ["write"] = "No project, reference project, or delivery package content is modified.",
-                    ["apply"] = "Import this XML only in a temporary Classic/Basic HMI project first, then read back the screen and compile/diagnose before using a real project."
+                    ["tia"] = "Solo se genera XML sin conexión; no hay conexión con TIA Portal.",
+                    ["write"] = "No se modifica ningún proyecto, proyecto de referencia ni contenido del paquete de entrega.",
+                    ["apply"] = "Importa este XML primero solo en un proyecto HMI Classic/Basic temporal y después lee de vuelta la pantalla y compila/diagnostica antes de usar un proyecto real."
                 },
                 ["ok"] = analysis["ok"]?.GetValue<bool>() == true,
                 ["analysis"] = analysis,
@@ -47,7 +47,7 @@ namespace TiaMcpServer.ModelContextProtocol
             var width = GetInt(screen, "Width", "width", 640);
             var height = GetInt(screen, "Height", "height", 480);
             if (width < 320 || height < 240)
-                throw new ArgumentException("Classic HMI screen size must be at least 320x240.");
+                throw new ArgumentException("El tamaño de la pantalla de HMI Classic debe ser al menos de 320x240.");
 
             var items = (design["Items"] as JsonArray ?? design["items"] as JsonArray ?? new JsonArray())
                 .OfType<JsonObject>()
@@ -113,7 +113,7 @@ namespace TiaMcpServer.ModelContextProtocol
                 var screen = doc.Descendants("Hmi.Screen.Screen").FirstOrDefault();
                 if (screen == null)
                 {
-                    errors.Add("missing-screen: Hmi.Screen.Screen element is required.");
+                    errors.Add("missing-screen: se requiere el elemento Hmi.Screen.Screen.");
                     return root;
                 }
 
@@ -127,7 +127,7 @@ namespace TiaMcpServer.ModelContextProtocol
                 root["itemCount"] = items.Length;
                 root["dynamicBindingCount"] = doc.Descendants("Hmi.Dynamic.TagConnectionDynamic").Count();
                 root["eventActionCount"] = doc.Descendants("Hmi.Event.FunctionListEntry").Count();
-                if (items.Length == 0) warnings.Add("empty-screen: no Classic HMI screen items found.");
+                if (items.Length == 0) warnings.Add("empty-screen: no se han encontrado elementos de pantalla de HMI Classic.");
 
                 var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
                 foreach (var item in items)
@@ -178,12 +178,12 @@ namespace TiaMcpServer.ModelContextProtocol
 
             var name = GetString(item, "Name", "name", elementName.Split('.').Last() + "_" + id.Peek());
             var text = ExtractText(item["Text"] ?? item["text"]);
-            // V21 Classic HMI 各控件接受的属性子集严格不同。这里采用最小公共子集 + 类型扩展原则：
-            //   通用：BackColor / BorderColor / BorderWidth / Width / Height / Left / Top / ObjectName
-            //   Button / IOField：再加 Enabled / ForeColor / TabIndex / Visible
-            //   TextField：仅加 ForeColor（不带 Enabled / TabIndex / Visible — 标签是被动控件）
-            //   Rectangle：纯几何，啥都不加
-            //   IOField：再加 Mode
+            // Cada control de HMI Classic en V21 acepta un subconjunto de atributos estrictamente distinto. Aquí se aplica el principio de subconjunto común mínimo + extensión por tipo:
+            //   Común: BackColor / BorderColor / BorderWidth / Width / Height / Left / Top / ObjectName
+            //   Button / IOField: además Enabled / ForeColor / TabIndex / Visible
+            //   TextField: solo ForeColor (sin Enabled / TabIndex / Visible; la etiqueta es un control pasivo)
+            //   Rectangle: geometría pura, no se añade nada
+            //   IOField: además Mode
             var attributes = new List<XElement>
             {
                 new XElement("BackColor", NormalizeColor(GetString(item, "BackColor", "backColor", GetPropertyString(item, "BackColor", "255, 255, 255")))),
@@ -207,19 +207,19 @@ namespace TiaMcpServer.ModelContextProtocol
             {
                 attributes.Add(new XElement("ForeColor", NormalizeColor(GetPropertyString(item, "ForeColor", "30, 41, 59"))));
             }
-            // Rectangle: 不加任何额外属性
+            // Rectangle: no se añade ningún atributo adicional
 
             if (elementName == "Hmi.Screen.IOField")
             {
                 attributes.Add(new XElement("Mode", GetPropertyString(item, "Mode", "InOutput")));
             }
 
-            // V21 Classic HMI 各控件接受的 MultilingualText composition 不同：
-            //   TextField → "Text"（单个）
-            //   Button    → "TextOff" + "TextOn"（两态文字，瞬时按钮两边一致即可）
-            //   IOField / Rectangle / Lamp → 无 Text composition（IOField 走 Tag binding，Rectangle 是图形）
+            // Cada control de HMI Classic en V21 acepta una composition MultilingualText distinta:
+            //   TextField → "Text" (uno solo)
+            //   Button    → "TextOff" + "TextOn" (texto de dos estados; en un botón momentáneo basta con que ambos coincidan)
+            //   IOField / Rectangle / Lamp → sin composition Text (IOField usa Tag binding y Rectangle es un gráfico)
             var objList = new XElement("ObjectList");
-            // Font composition 只对 Button / TextField / IOField 有效；Rectangle 是几何图形不带字体。
+            // La composition Font solo es válida para Button / TextField / IOField; Rectangle es una figura geométrica sin fuente.
             if (elementName != "Hmi.Screen.Rectangle")
             {
                 objList.Add(BuildFont(id, GetPropertyInt(item, "FontSize", 14)));
@@ -233,7 +233,7 @@ namespace TiaMcpServer.ModelContextProtocol
             {
                 objList.Add(BuildMultilingualText(id, "Text", text));
             }
-            // IOField / Rectangle 不加 Text composition；交给 ProcessValue 动态绑定 / 静态颜色
+            // IOField / Rectangle no añaden composition Text; se delega en el enlace dinámico de ProcessValue / color estático
             var pv = BuildProcessValueDynamic(id, item);
             if (pv != null) objList.Add(pv);
             var ea = BuildEventActions(id, item);
@@ -331,13 +331,13 @@ namespace TiaMcpServer.ModelContextProtocol
                 new XAttribute("CompositionName", compositionName),
                 BuildMultilingualTextItems(id, text));
         }
-        // 兼容老调用签名（默认 Text composition）
+        // Compatibilidad con la firma de llamada antigua (composition Text por defecto)
         private static XElement BuildMultilingualText(ClassicIdAllocator id, string text)
             => BuildMultilingualText(id, "Text", text);
 
         private static XElement BuildMultilingualTextItems(ClassicIdAllocator id, string text)
         {
-            // V21 Classic HMI 期望非空文字内容用 <body><p>...</p></body> HTML 包装；空字符串则保持空 Text。
+            // HMI Classic en V21 espera que el texto no vacío vaya envuelto en HTML <body><p>...</p></body>; una cadena vacía mantiene Text vacío.
             var safe = text ?? "";
             XElement textElement;
             if (string.IsNullOrEmpty(safe))
@@ -366,18 +366,18 @@ namespace TiaMcpServer.ModelContextProtocol
             {
                 var name = GetString(item, "Name", "name", "");
                 if (string.IsNullOrWhiteSpace(name))
-                    throw new ArgumentException("Classic HMI item Name is required.");
+                    throw new ArgumentException("Se requiere Name en el elemento de HMI Classic.");
                 if (!names.Add(name))
-                    throw new ArgumentException("Duplicate Classic HMI item name: " + name);
+                    throw new ArgumentException("Nombre de elemento de HMI Classic duplicado: " + name);
 
                 var width = GetInt(item, "Width", "width", 120);
                 var height = GetInt(item, "Height", "height", 40);
                 var left = GetInt(item, "Left", "left", 0);
                 var top = GetInt(item, "Top", "top", 0);
                 if (width <= 0 || height <= 0)
-                    throw new ArgumentException("Classic HMI item size must be positive: " + name);
+                    throw new ArgumentException("El tamaño del elemento de HMI Classic debe ser positivo: " + name);
                 if (left < 0 || top < 0 || left + width > screenWidth || top + height > screenHeight)
-                    throw new ArgumentException("Classic HMI item is outside the screen: " + name);
+                    throw new ArgumentException("El elemento de HMI Classic queda fuera de la pantalla: " + name);
             }
         }
 

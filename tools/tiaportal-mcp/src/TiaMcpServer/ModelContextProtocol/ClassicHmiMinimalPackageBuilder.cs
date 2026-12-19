@@ -11,19 +11,19 @@ using System.Xml.Linq;
 namespace TiaMcpServer.ModelContextProtocol
 {
     /// <summary>
-    /// Classic/Basic HMI 最小离线包构建器。
-    /// 组合画面 XML 与变量表 XML，并在离线阶段检查控件引用的 HMI tag 是否已声明。
+    /// Constructor del paquete mínimo sin conexión de HMI Classic/Basic.
+    /// Combina el XML de pantalla y el XML de la tabla de variables, y comprueba sin conexión si las variables HMI referenciadas por los controles están declaradas.
     /// </summary>
     public static class ClassicHmiMinimalPackageBuilder
     {
         public static JsonObject BuildFromJson(string packageJson)
         {
             var root = JsonNode.Parse(packageJson) as JsonObject
-                ?? throw new ArgumentException("Classic HMI package JSON root must be an object.", nameof(packageJson));
+                ?? throw new ArgumentException("La raíz del JSON del paquete de HMI Classic debe ser un objeto.", nameof(packageJson));
             var screenDesign = root["ScreenDesign"] as JsonObject ?? root["screenDesign"] as JsonObject ?? root["Screen"] as JsonObject ?? root["screen"] as JsonObject
-                ?? throw new ArgumentException("Classic HMI package requires ScreenDesign.");
+                ?? throw new ArgumentException("El paquete de HMI Classic requiere ScreenDesign.");
             var tagTable = root["TagTable"] as JsonObject ?? root["tagTable"] as JsonObject
-                ?? throw new ArgumentException("Classic HMI package requires TagTable.");
+                ?? throw new ArgumentException("El paquete de HMI Classic requiere TagTable.");
 
             var screenResult = ClassicHmiScreenXmlBuilder.BuildFromJson(screenDesign.ToJsonString());
             var tagResult = ClassicHmiTagTableXmlBuilder.BuildFromJson(tagTable.ToJsonString());
@@ -41,12 +41,12 @@ namespace TiaMcpServer.ModelContextProtocol
                 ["ok"] = ok,
                 ["safetyPolicy"] = new JsonObject
                 {
-                    ["tia"] = "Offline package generation only; TIA Portal is not connected.",
-                    ["write"] = "No project, reference project, or delivery package content is modified.",
-                    ["binding"] = "PLC-side symbols and Classic HMI imports are not verified until a temporary TIA project import/readback succeeds.",
-                    ["apply"] = "Import tag table first, then screen XML in a temporary Classic/Basic HMI project. Read back HMI tags, screen items, connections, controller tags, and compile/diagnose before using a real project."
+                    ["tia"] = "Solo se genera el paquete sin conexión; no hay conexión con TIA Portal.",
+                    ["write"] = "No se modifica ningún proyecto, proyecto de referencia ni contenido del paquete de entrega.",
+                    ["binding"] = "Los símbolos del lado del PLC y las importaciones de HMI Classic no se verifican hasta que una importación/lectura posterior en un proyecto TIA temporal sea correcta.",
+                    ["apply"] = "Importa primero la tabla de variables y después el XML de pantalla en un proyecto HMI Classic/Basic temporal. Lee de vuelta las variables HMI, los elementos de pantalla, las conexiones y las variables del controlador, y compila/diagnostica antes de usar un proyecto real."
                 },
-                ["importOrder"] = new JsonArray("Build/import HMI tag table XML", "Build/import HMI screen XML", "Read back HMI tags and screen items", "Compile/diagnose Classic HMI", "Save only after successful readback and diagnostics"),
+                ["importOrder"] = new JsonArray("Generar/importar el XML de la tabla de variables HMI", "Generar/importar el XML de la pantalla HMI", "Leer de vuelta las variables HMI y los elementos de pantalla", "Compilar/diagnosticar el HMI Classic", "Guardar solo después de una lectura posterior y un diagnóstico correctos"),
                 ["readiness"] = readiness,
                 ["tagTable"] = tagResult,
                 ["screen"] = screenResult
@@ -56,7 +56,7 @@ namespace TiaMcpServer.ModelContextProtocol
         public static JsonObject WriteFiles(string packageJson, string outputDirectory)
         {
             if (string.IsNullOrWhiteSpace(outputDirectory))
-                throw new ArgumentException("Output directory is required.", nameof(outputDirectory));
+                throw new ArgumentException("Se requiere el directorio de salida.", nameof(outputDirectory));
 
             Directory.CreateDirectory(outputDirectory);
             var package = BuildFromJson(packageJson);
@@ -68,7 +68,7 @@ namespace TiaMcpServer.ModelContextProtocol
             var tagXml = package["tagTable"]?["xml"]?.ToString() ?? "";
             var screenXml = package["screen"]?["xml"]?.ToString() ?? "";
             if (string.IsNullOrWhiteSpace(tagXml) || string.IsNullOrWhiteSpace(screenXml))
-                throw new InvalidOperationException("Classic HMI package did not produce both screen XML and tag table XML.");
+                throw new InvalidOperationException("El paquete de HMI Classic no ha generado tanto el XML de pantalla como el XML de la tabla de variables.");
 
             File.WriteAllText(tagTablePath, tagXml, Encoding.UTF8);
             File.WriteAllText(screenPath, screenXml, Encoding.UTF8);
@@ -88,10 +88,10 @@ namespace TiaMcpServer.ModelContextProtocol
                 ["screenAnalysis"] = package["screen"]?["analysis"]?.DeepClone(),
                 ["tagTableAnalysis"] = package["tagTable"]?["analysis"]?.DeepClone(),
                 ["nextValidation"] = new JsonArray(
-                    "Import tagTableXmlPath into a temporary Classic/Basic HMI project first.",
-                    "Import screenXmlPath after the tag table import succeeds.",
-                    "Read back HMI tags, controller bindings, screen items, dynamic bindings, and button events.",
-                    "Compile/diagnose the HMI and use the files on a real project only after temporary validation succeeds.")
+                    "Importa primero tagTableXmlPath en un proyecto HMI Classic/Basic temporal.",
+                    "Importa screenXmlPath después de que la importación de la tabla de variables sea correcta.",
+                    "Lee de vuelta las variables HMI, los enlaces con el controlador, los elementos de pantalla, los enlaces dinámicos y los eventos de botones.",
+                    "Compila/diagnostica el HMI y usa los archivos en un proyecto real solo después de que la validación temporal sea correcta.")
             };
 
             File.WriteAllText(manifestPath, manifest.ToJsonString(new JsonSerializerOptions
@@ -110,13 +110,13 @@ namespace TiaMcpServer.ModelContextProtocol
         }
 
         /// <summary>
-        /// 离线校验已写出的 Classic/Basic HMI 最小文件包。
-        /// 这个步骤用于交付前自检：只读取 manifest/XML，不连接 TIA，也不修改工程。
+        /// Valida sin conexión el paquete mínimo de archivos de HMI Classic/Basic ya escrito.
+        /// Este paso sirve como autocomprobación previa a la entrega: solo lee manifest/XML, no se conecta a TIA ni modifica el proyecto.
         /// </summary>
         public static JsonObject ValidateFiles(string path)
         {
             if (string.IsNullOrWhiteSpace(path))
-                throw new ArgumentException("Classic HMI package path is required.", nameof(path));
+                throw new ArgumentException("Se requiere la ruta del paquete de HMI Classic.", nameof(path));
 
             var resolved = Path.GetFullPath(path);
             var manifestPath = Directory.Exists(resolved)
@@ -143,7 +143,7 @@ namespace TiaMcpServer.ModelContextProtocol
             try
             {
                 manifest = JsonNode.Parse(File.ReadAllText(manifestPath, Encoding.UTF8)) as JsonObject
-                    ?? throw new InvalidOperationException("manifest root is not a JSON object.");
+                    ?? throw new InvalidOperationException("la raíz del manifest no es un objeto JSON.");
             }
             catch (Exception ex)
             {
@@ -195,8 +195,8 @@ namespace TiaMcpServer.ModelContextProtocol
         }
 
         /// <summary>
-        /// 离线校验 Classic/Basic HMI 文件包与 PLC 符号清单是否同步。
-        /// PLC 符号清单可来自临时工程读回、导出报告或调用方整理的白名单；这里不猜 PLC 变量。
+        /// Valida sin conexión si el paquete de archivos de HMI Classic/Basic está sincronizado con la lista de símbolos del PLC.
+        /// La lista de símbolos del PLC puede proceder de la lectura posterior de un proyecto temporal, de un informe de exportación o de una lista blanca preparada por el llamador; aquí no se suponen variables PLC.
         /// </summary>
         public static JsonObject ValidateFilesWithPlcSymbols(string path, string plcSymbolsJson)
         {
@@ -206,7 +206,7 @@ namespace TiaMcpServer.ModelContextProtocol
             var tagPath = fileValidation["tagTableXmlPath"]?.ToString() ?? "";
             var plcSymbols = ParsePlcSymbols(plcSymbolsJson);
             if (plcSymbols.Count == 0)
-                errors.Add("plc-symbol-list-empty: provide exact PLC symbols exported or read back from the target PLC.");
+                errors.Add("plc-symbol-list-empty: proporciona los símbolos PLC exactos exportados o leídos de vuelta del PLC de destino.");
 
             var controllerTags = File.Exists(tagPath)
                 ? ExtractControllerTagsFromTagTableXml(File.ReadAllText(tagPath, Encoding.UTF8))
@@ -231,9 +231,9 @@ namespace TiaMcpServer.ModelContextProtocol
                 ["baseFileValidationOk"] = fileValidation["ok"]?.GetValue<bool>() == true,
                 ["safetyPolicy"] = new JsonObject
                 {
-                    ["tia"] = "离线 PLC-HMI 同步校验：不连接 TIA Portal，不打开工程，不导入 HMI 文件。",
-                    ["write"] = "只读取 HMI 文件包和调用方提供的 PLC 符号清单，不修改工程、reference 或交付包。",
-                    ["binding"] = "要求 HMI tag table 中的 ControllerTag/PlcTag 精确存在于 PLC 符号清单；缺失即阻止继续导入真实工程。"
+                    ["tia"] = "Validación sin conexión de sincronización PLC-HMI: no se conecta a TIA Portal, no abre el proyecto ni importa archivos HMI.",
+                    ["write"] = "Solo lee el paquete de archivos HMI y la lista de símbolos PLC proporcionada por el llamador; no modifica el proyecto, la referencia ni el paquete de entrega.",
+                    ["binding"] = "Exige que los ControllerTag/PlcTag de la tag table HMI existan exactamente en la lista de símbolos PLC; si falta alguno, se bloquea la importación en el proyecto real."
                 },
                 ["declaredHmiTagCount"] = fileValidation["declaredTagCount"]?.GetValue<int>() ?? 0,
                 ["referencedHmiTagCount"] = fileValidation["referencedTagCount"]?.GetValue<int>() ?? 0,
@@ -250,8 +250,8 @@ namespace TiaMcpServer.ModelContextProtocol
                 ["errors"] = errors,
                 ["warnings"] = warnings,
                 ["nextValidation"] = errors.Count == 0
-                    ? "PLC-HMI 离线同步自检通过。下一步仍需导入临时工程，读回 HMI tags 的 ControllerTag，并编译诊断。"
-                    : "先补齐 PLC 符号或修正 HMI 变量表绑定，不要导入真实工程。"
+                    ? "La autocomprobación sin conexión de sincronización PLC-HMI se ha superado. El siguiente paso sigue siendo importar en un proyecto temporal, leer de vuelta los ControllerTag de las variables HMI y compilar/diagnosticar."
+                    : "Primero completa los símbolos PLC o corrige los enlaces de la tabla de variables HMI; no importes en el proyecto real."
             };
         }
 
@@ -277,8 +277,8 @@ namespace TiaMcpServer.ModelContextProtocol
                 ["missingTags"] = new JsonArray(missing.Select(x => JsonValue.Create(x)).ToArray()),
                 ["unusedTags"] = new JsonArray(unused.Select(x => JsonValue.Create(x)).ToArray()),
                 ["recommendedNextAction"] = ok
-                    ? "Import tag table and screen XML into a temporary Classic/Basic HMI project, then read back tags/items and compile/diagnose."
-                    : "Fix screen XML, tag table XML, or missing HMI tag declarations before attempting a temporary-project import."
+                    ? "Importa la tabla de variables y el XML de pantalla en un proyecto HMI Classic/Basic temporal y después lee de vuelta variables/elementos y compila/diagnostica."
+                    : "Corrige el XML de pantalla, el XML de la tabla de variables o las declaraciones de variables HMI que faltan antes de intentar una importación en un proyecto temporal."
             };
         }
 
@@ -358,9 +358,9 @@ namespace TiaMcpServer.ModelContextProtocol
                 ["ok"] = errors.Count == 0,
                 ["safetyPolicy"] = new JsonObject
                 {
-                    ["tia"] = "离线文件包校验：不连接 TIA Portal，不打开工程，不执行导入。",
-                    ["write"] = "只读取 manifest/XML 文件，不修改工程、reference 或交付包。",
-                    ["binding"] = "校验 HMI 控件/事件引用的 HMI tag 是否在变量表 XML 中声明；PLC 侧真实符号仍需临时工程导入读回确认。"
+                    ["tia"] = "Validación sin conexión del paquete de archivos: no se conecta a TIA Portal, no abre el proyecto ni ejecuta importaciones.",
+                    ["write"] = "Solo lee archivos manifest/XML; no modifica el proyecto, la referencia ni el paquete de entrega.",
+                    ["binding"] = "Comprueba si las variables HMI referenciadas por controles/eventos HMI están declaradas en el XML de la tabla de variables; los símbolos reales del lado del PLC siguen necesitando confirmación mediante importación y lectura posterior en un proyecto temporal."
                 },
                 ["fileChecks"] = new JsonObject
                 {
@@ -381,8 +381,8 @@ namespace TiaMcpServer.ModelContextProtocol
                 ["errors"] = errors,
                 ["warnings"] = warnings,
                 ["nextValidation"] = errors.Count == 0
-                    ? "文件包离线自检通过。下一步仍需导入临时 Classic/Basic HMI 工程，读回 tags/items/bindings/events 并编译诊断。"
-                    : "先修复 manifest、XML 或 HMI tag 引用问题，不要导入真实工程。"
+                    ? "La autocomprobación sin conexión del paquete de archivos se ha superado. El siguiente paso sigue siendo importar en un proyecto HMI Classic/Basic temporal, leer de vuelta tags/items/bindings/events y compilar/diagnosticar."
+                    : "Primero corrige los problemas del manifest, del XML o de las referencias a variables HMI; no importes en el proyecto real."
             };
         }
 

@@ -19,7 +19,7 @@ using TiaMcpServer.Siemens;
 
 namespace TiaMcpServer
 {
-    // Partial: report/analysis builders. Extracted from Program.cs (god-file split); behavior unchanged.
+    // Partial: constructores de informes y análisis. Extraído de Program.cs (división del archivo monolítico); el comportamiento no cambia.
     public partial class Program
     {
         private static void TryWriteText(string path, string content)
@@ -37,7 +37,7 @@ namespace TiaMcpServer
             }
             catch (Exception ex)
             {
-                LogDiag("TryWriteText failed for " + path + ": " + ex.Message);
+                LogDiag("TryWriteText falló para " + path + ": " + ex.Message);
             }
         }
 
@@ -107,9 +107,9 @@ namespace TiaMcpServer
                 ["timestamp"] = DateTime.Now.ToString("O"),
                 ["safetyPolicy"] = new JsonObject
                 {
-                    ["onlineMonitor"] = "Only read current variable status. Do not modify watch-table objects while online.",
-                    ["force"] = "Force-table and force-related operations are not exposed.",
-                    ["deliveryPackage"] = "This analysis does not write to TIA_MCP_DELIVERY_FOR_OTHER_AI."
+                    ["onlineMonitor"] = "Solo leer el estado actual de las variables. No modificar objetos de tablas de observación en línea.",
+                    ["force"] = "Las tablas de forzado y las operaciones relacionadas con el forzado no se exponen.",
+                    ["deliveryPackage"] = "Este análisis no escribe en TIA_MCP_DELIVERY_FOR_OTHER_AI."
                 },
                 ["referenceProject"] = projectInfo,
                 ["referenceGlobalLibrary"] = libraryInfo,
@@ -119,7 +119,7 @@ namespace TiaMcpServer
             File.WriteAllText(jsonPath, root.ToJsonString(new System.Text.Json.JsonSerializerOptions { WriteIndented = true }), Encoding.UTF8);
             File.WriteAllText(mdPath, BuildReferenceAnalysisMarkdown(root, jsonPath), Encoding.UTF8);
 
-            LogDiag("Reference analysis report written:");
+            LogDiag("Informe de análisis de referencias escrito:");
             LogDiag(mdPath);
             LogDiag(jsonPath);
         }
@@ -147,9 +147,9 @@ namespace TiaMcpServer
             root["timestamp"] = DateTime.Now.ToString("O");
             root["safetyPolicy"] = new JsonObject
             {
-                ["mode"] = "Offline file-system analysis only.",
-                ["tia"] = "TIA Portal is not connected or opened by this analysis.",
-                ["write"] = "No global library content is imported, modified, or written."
+                ["mode"] = "Solo análisis del sistema de archivos sin conexión.",
+                ["tia"] = "Este análisis no conecta ni abre TIA Portal.",
+                ["write"] = "No se importa, modifica ni escribe ningún contenido de la biblioteca global."
             };
 
             File.WriteAllText(jsonPath, root.ToJsonString(new System.Text.Json.JsonSerializerOptions
@@ -159,7 +159,7 @@ namespace TiaMcpServer
             }), Encoding.UTF8);
             File.WriteAllText(mdPath, GlobalLibraryPackageAnalyzer.BuildMarkdown(root, jsonPath), Encoding.UTF8);
 
-            LogDiag("Global library package analysis report written:");
+            LogDiag("Informe de análisis del paquete de biblioteca global escrito:");
             LogDiag(mdPath);
             LogDiag(jsonPath);
         }
@@ -193,7 +193,7 @@ namespace TiaMcpServer
             }), Encoding.UTF8);
             File.WriteAllText(mdPath, HmiTemplateReferenceAnalyzer.BuildMarkdown(root, jsonPath), Encoding.UTF8);
 
-            LogDiag("HMI template reference analysis report written:");
+            LogDiag("Informe de análisis de referencia de plantillas HMI escrito:");
             LogDiag(mdPath);
             LogDiag(jsonPath);
         }
@@ -214,7 +214,7 @@ namespace TiaMcpServer
             var root = HmiComponentCatalogAnalyzer.Analyze(probeJson, templateDir);
             HmiComponentCatalogAnalyzer.WriteReports(root, reportDir);
 
-            LogDiag("HMI component catalog report written to:");
+            LogDiag("Informe del catálogo de componentes HMI escrito en:");
             LogDiag(reportDir);
         }
 
@@ -229,18 +229,18 @@ namespace TiaMcpServer
                 : options.HmiTemplateReferenceReportDirectory!;
 
             var root = HmiActionScriptRecipeBuilder.RunProbe(templateDir, reportDir);
-            LogDiag("HMI action script recipe probe report written:");
+            LogDiag("Informe de la sonda de recetas de scripts de acción HMI escrito:");
             LogDiag(root["markdownPath"]?.ToString() ?? reportDir);
             LogDiag(root["jsonPath"]?.ToString() ?? reportDir);
-            LogDiag("OK: " + root["ok"]);
+            LogDiag("Correcto: " + root["ok"]);
         }
 
         private static void RunHmiActionScriptRecipeSafetySelfTest()
         {
             var root = HmiActionScriptRecipeBuilder.RunSafetySelfTest();
-            LogDiag("HMI action script recipe safety self-test:");
-            LogDiag("OK: " + root["ok"]);
-            LogDiag("Cases: " + root["caseCount"]);
+            LogDiag("Autoprueba de seguridad de las recetas de scripts de acción HMI:");
+            LogDiag("Correcto: " + root["ok"]);
+            LogDiag("Casos: " + root["caseCount"]);
             foreach (var node in root["cases"] as JsonArray ?? new JsonArray())
             {
                 if (node is not JsonObject item) continue;
@@ -278,14 +278,14 @@ namespace TiaMcpServer
             }), Encoding.UTF8);
 
             var md = new StringBuilder();
-            md.AppendLine("# HMI Template Layout Probe");
+            md.AppendLine("# Sonda de disposición de plantillas HMI");
             md.AppendLine();
-            md.AppendLine("- TemplateDirectory: `" + templateDir + "`");
-            md.AppendLine("- Result: `" + (failed == 0 ? "PASS" : "FAIL") + "`");
-            md.AppendLine("- Templates: `" + templateCount + "`");
-            md.AppendLine("- Warnings: `" + warningCount + "`");
+            md.AppendLine("- Directorio de plantillas: `" + templateDir + "`");
+            md.AppendLine("- Resultado: `" + (failed == 0 ? "PASS" : "FAIL") + "`");
+            md.AppendLine("- Plantillas: `" + templateCount + "`");
+            md.AppendLine("- Advertencias: `" + warningCount + "`");
             md.AppendLine();
-            md.AppendLine("| Template | Status | Size | Items | Theme | Palette | Errors | Warnings |");
+            md.AppendLine("| Plantilla | Estado | Tamaño | Elementos | Tema | Paleta | Errores | Advertencias |");
             md.AppendLine("|---|---|---:|---:|---|---:|---:|---:|");
             foreach (var row in results.OfType<JsonObject>())
             {
@@ -300,19 +300,19 @@ namespace TiaMcpServer
                     + ((row["warnings"] as JsonArray)?.Count ?? 0) + " |");
             }
             md.AppendLine();
-            md.AppendLine("## Notes");
+            md.AppendLine("## Notas");
             md.AppendLine();
-            md.AppendLine("- 该探针只做离线 JSON/布局质量检查，不连接 TIA，不写项目。");
-            md.AppendLine("- 重叠、密度和文字溢出属于启发式警告；越界、重复名称、无效尺寸和执行 JSON 生成失败属于阻断错误。");
+            md.AppendLine("- Esta sonda solo realiza comprobaciones sin conexión de la calidad del JSON y de la disposición; no se conecta a TIA ni escribe en el proyecto.");
+            md.AppendLine("- Los solapamientos, la densidad y el desbordamiento de texto son advertencias heurísticas; salirse de los límites, los nombres duplicados, los tamaños no válidos y los fallos al generar el JSON de ejecución son errores bloqueantes.");
             File.WriteAllText(mdPath, md.ToString(), Encoding.UTF8);
 
-            LogDiag("HMI template layout probe report written:");
+            LogDiag("Informe de la sonda de disposición de plantillas HMI escrito:");
             LogDiag(mdPath);
             LogDiag(jsonPath);
-            LogDiag("OK: " + root["ok"]);
+            LogDiag("Correcto: " + root["ok"]);
             if (failed > 0)
             {
-                throw new InvalidOperationException("HMI template layout probe failed. Report: " + jsonPath);
+                throw new InvalidOperationException("Falló la sonda de disposición de plantillas HMI. Informe: " + jsonPath);
             }
 
             bool TemplateExecutionJsonBuilds(string templateFile)
@@ -342,10 +342,10 @@ namespace TiaMcpServer
             var root = PlcBuilderFixtureReadinessAnalyzer.Analyze(fixtureDir);
             PlcBuilderFixtureReadinessAnalyzer.WriteReports(root, reportDir);
 
-            LogDiag("PLC builder fixture readiness report written:");
+            LogDiag("Informe de preparación de los fixtures del builder PLC escrito:");
             LogDiag(root["markdownPath"]?.ToString() ?? reportDir);
             LogDiag(root["jsonPath"]?.ToString() ?? reportDir);
-            LogDiag("OK: " + root["ok"]);
+            LogDiag("Correcto: " + root["ok"]);
         }
 
         private static void RunClassicHmiMinimalPackageProbe(CliOptions options)
@@ -404,9 +404,9 @@ namespace TiaMcpServer
                 ["packageDirectory"] = packageDir,
                 ["safetyPolicy"] = new JsonObject
                 {
-                    ["tia"] = "离线探针：不连接 TIA Portal，不打开工程，不导入 HMI 文件。",
-                    ["write"] = "只写 reports 目录下的临时探针文件，不修改工程、reference 或交付包。",
-                    ["binding"] = "验证 HMI 控件动态绑定和按钮事件引用的 HMI tag 是否在变量表 XML 中声明。"
+                    ["tia"] = "Sonda sin conexión: no se conecta a TIA Portal, no abre proyectos ni importa archivos HMI.",
+                    ["write"] = "Solo escribe archivos temporales de la sonda en el directorio reports; no modifica el proyecto, reference ni el paquete de entrega.",
+                    ["binding"] = "Verifica que los tags HMI referenciados por las vinculaciones dinámicas de los controles HMI y por los eventos de los botones estén declarados en el XML de la tabla de variables."
                 },
                 ["checks"] = new JsonArray(
                     new JsonObject
@@ -463,10 +463,10 @@ namespace TiaMcpServer
             }), Encoding.UTF8);
             File.WriteAllText(mdPath, BuildClassicHmiMinimalPackageProbeMarkdown(root, jsonPath), Encoding.UTF8);
 
-            LogDiag("Classic HMI minimal package probe report written:");
+            LogDiag("Informe de la sonda del paquete mínimo de HMI clásico escrito:");
             LogDiag(mdPath);
             LogDiag(jsonPath);
-            LogDiag("OK: " + root["ok"]);
+            LogDiag("Correcto: " + root["ok"]);
         }
 
         private static void RunPlcSymbolManifestProbe(CliOptions options)
@@ -476,10 +476,10 @@ namespace TiaMcpServer
                 ? Path.Combine(workspaceRoot, "reports", "plc_symbol_manifest")
                 : options.PlcSymbolManifestReportDirectory!;
             var root = PlcSymbolManifestBuilder.RunProbe(reportDir);
-            LogDiag("PLC symbol manifest probe report written:");
+            LogDiag("Informe de la sonda del manifiesto de símbolos PLC escrito:");
             LogDiag(root["markdownPath"]?.ToString() ?? reportDir);
             LogDiag(root["jsonPath"]?.ToString() ?? reportDir);
-            LogDiag("OK: " + root["ok"]);
+            LogDiag("Correcto: " + root["ok"]);
         }
 
         private static void RunClassicHmiOfflineSuite(CliOptions options)
@@ -489,10 +489,10 @@ namespace TiaMcpServer
                 ? Path.Combine(workspaceRoot, "reports", "classic_hmi_offline_suite")
                 : options.ClassicHmiOfflineSuiteReportDirectory!;
             var root = ClassicHmiOfflineValidationSuite.Run(reportDir);
-            LogDiag("Classic HMI offline validation suite report written:");
+            LogDiag("Informe del conjunto de validación sin conexión de HMI clásico escrito:");
             LogDiag(root["markdownPath"]?.ToString() ?? reportDir);
             LogDiag(root["jsonPath"]?.ToString() ?? reportDir);
-            LogDiag("OK: " + root["ok"]);
+            LogDiag("Correcto: " + root["ok"]);
         }
 
         private static void RunOfflineReleaseSuite(CliOptions options)
@@ -502,14 +502,14 @@ namespace TiaMcpServer
                 ? Path.Combine(workspaceRoot, "reports", "offline_release_suite")
                 : options.OfflineReleaseSuiteReportDirectory!;
             var root = OfflineReleaseValidationSuite.Run(workspaceRoot, reportDir);
-            LogDiag("Offline release validation suite report written:");
+            LogDiag("Informe del conjunto de validación de la versión sin conexión escrito:");
             LogDiag(root["markdownPath"]?.ToString() ?? reportDir);
             LogDiag(root["jsonPath"]?.ToString() ?? reportDir);
             LogDiag(root["diagnosticMarkdownPath"]?.ToString() ?? reportDir);
             LogDiag(root["runbookMarkdownPath"]?.ToString() ?? reportDir);
             LogDiag(root["manifestMarkdownPath"]?.ToString() ?? reportDir);
             LogDiag(root["releaseReadinessGateMarkdownPath"]?.ToString() ?? reportDir);
-            LogDiag("OK: " + root["ok"]);
+            LogDiag("Correcto: " + root["ok"]);
         }
 
         private static void RunV2PlanCompletionAudit(CliOptions options)
@@ -519,7 +519,7 @@ namespace TiaMcpServer
                 ? Path.Combine(workspaceRoot, "reports", "v2_plan_completion_audit")
                 : options.OfflineReleaseSuiteReportDirectory!;
             var root = V2PlanCompletionAuditor.Run(workspaceRoot, reportDir);
-            LogDiag("V2 plan completion audit written:");
+            LogDiag("Auditoría de finalización del plan V2 escrita:");
             LogDiag(root["markdownPath"]?.ToString() ?? reportDir);
             LogDiag(root["jsonPath"]?.ToString() ?? reportDir);
             LogDiag("StrictCompletionPercent: " + root["strictCompletionPercent"]);
@@ -530,7 +530,7 @@ namespace TiaMcpServer
         {
             if (string.IsNullOrWhiteSpace(options.OfflineReleaseSuiteJsonPath))
             {
-                throw new InvalidOperationException("--offline-release-suite-json-path is required for --rebuild-release-handoff.");
+                throw new InvalidOperationException("--offline-release-suite-json-path es obligatorio para --rebuild-release-handoff.");
             }
 
             var workspaceRoot = GetWorkspaceRoot();
@@ -538,12 +538,12 @@ namespace TiaMcpServer
                 ? Path.Combine(workspaceRoot, "reports", "offline_release_handoff_rebuilt")
                 : options.OfflineReleaseSuiteReportDirectory!;
             var root = ReleaseHandoffArtifactBuilder.RebuildFromSuiteJson(options.OfflineReleaseSuiteJsonPath!, reportDir);
-            LogDiag("Release handoff artifacts rebuilt:");
+            LogDiag("Artefactos de traspaso de la versión reconstruidos:");
             LogDiag(root["diagnosticMarkdownPath"]?.ToString() ?? reportDir);
             LogDiag(root["runbookMarkdownPath"]?.ToString() ?? reportDir);
             LogDiag(root["manifestMarkdownPath"]?.ToString() ?? reportDir);
             LogDiag(root["releaseReadinessGateMarkdownPath"]?.ToString() ?? reportDir);
-            LogDiag("OK: " + root["ok"]);
+            LogDiag("Correcto: " + root["ok"]);
             LogDiag("ReleaseReady: " + root["releaseReady"]);
         }
 
@@ -560,10 +560,10 @@ namespace TiaMcpServer
                 ? Path.Combine(workspaceRoot, "reports", "hmi_template_plc_sync_precheck")
                 : options.HmiTemplatePlcSyncPrecheckReportDirectory!;
             var root = HmiTemplatePlcSyncPrecheckSuite.Run(templateDir, plcXmlPath, reportDir, options.HmiTemplateMappingPath ?? "");
-            LogDiag("HMI template PLC sync precheck suite report written:");
+            LogDiag("Informe del conjunto de comprobación previa de sincronización PLC de plantillas HMI escrito:");
             LogDiag(root["markdownPath"]?.ToString() ?? reportDir);
             LogDiag(root["jsonPath"]?.ToString() ?? reportDir);
-            LogDiag("OK: " + root["ok"]);
+            LogDiag("Correcto: " + root["ok"]);
         }
 
         private static void RunClassicHmiTemporaryImportPreflight(CliOptions options)
@@ -573,10 +573,10 @@ namespace TiaMcpServer
                 ? Path.Combine(workspaceRoot, "reports", "classic_hmi_temporary_import_preflight")
                 : options.ClassicHmiTemporaryImportPreflightReportDirectory!;
             var root = ClassicHmiTemporaryImportPreflightSuite.Run(workspaceRoot, reportDir);
-            LogDiag("Classic HMI temporary import preflight report written:");
+            LogDiag("Informe de la comprobación previa de importación temporal de HMI clásico escrito:");
             LogDiag(root["markdownPath"]?.ToString() ?? reportDir);
             LogDiag(root["jsonPath"]?.ToString() ?? reportDir);
-            LogDiag("OK: " + root["ok"]);
+            LogDiag("Correcto: " + root["ok"]);
         }
 
         private static string BuildClassicHmiMinimalPackageProbeJson()
@@ -594,8 +594,8 @@ namespace TiaMcpServer
   ""ScreenDesign"": {
     ""Screen"": {""Name"":""Motor_Main"",""Width"":640,""Height"":480},
     ""Items"": [
-      {""Type"":""Text"",""Name"":""Title"",""Left"":20,""Top"":20,""Width"":260,""Height"":36,""Text"":{""zh-CN"":""电机控制""}},
-      {""Type"":""Button"",""Name"":""Btn_Start"",""Left"":20,""Top"":82,""Width"":130,""Height"":46,""Text"":{""zh-CN"":""启动""},""Actions"":[
+      {""Type"":""Text"",""Name"":""Title"",""Left"":20,""Top"":20,""Width"":260,""Height"":36,""Text"":{""zh-CN"":""Control del motor""}},
+      {""Type"":""Button"",""Name"":""Btn_Start"",""Left"":20,""Top"":82,""Width"":130,""Height"":46,""Text"":{""zh-CN"":""Arrancar""},""Actions"":[
         {""Event"":""Press"",""ActionKind"":""SetBit"",""TargetTag"":""Motor_Start""},
         {""Event"":""Release"",""ActionKind"":""ResetBit"",""TargetTag"":""Motor_Start""}
       ]},
@@ -669,27 +669,27 @@ namespace TiaMcpServer
             var syncBad = root["validatePlcSyncBad"] as JsonObject ?? new JsonObject();
             var bad = root["validateBad"] as JsonObject ?? new JsonObject();
             var md = new StringBuilder();
-            md.AppendLine("# Classic HMI Minimal Package Probe");
+            md.AppendLine("# Sonda del paquete mínimo de HMI clásico");
             md.AppendLine();
-            md.AppendLine("Generated: " + root["timestamp"]);
+            md.AppendLine("Generado: " + root["timestamp"]);
             md.AppendLine("JSON: " + jsonPath);
             md.AppendLine();
-            md.AppendLine("## Safety");
-            md.AppendLine("- 离线探针，不连接 TIA Portal，不打开工程，不导入 HMI 文件。");
-            md.AppendLine("- 只写 reports 目录下的临时探针文件，不修改工程、reference 或交付包。");
+            md.AppendLine("## Seguridad");
+            md.AppendLine("- Sonda sin conexión: no se conecta a TIA Portal, no abre proyectos ni importa archivos HMI.");
+            md.AppendLine("- Solo escribe archivos temporales de la sonda en el directorio reports; no modifica el proyecto, reference ni el paquete de entrega.");
             md.AppendLine();
-            md.AppendLine("## Summary");
-            md.AppendLine("- OK: " + root["ok"]);
-            md.AppendLine("- Package directory: " + root["packageDirectory"]);
-            md.AppendLine("- Good package missing tags: " + (good["missingTagCount"]?.ToString() ?? "0"));
-            md.AppendLine("- Good package dynamic bindings: " + (good["screenAnalysis"]?["dynamicBindingCount"]?.ToString() ?? "0"));
-            md.AppendLine("- Good package event actions: " + (good["screenAnalysis"]?["eventActionCount"]?.ToString() ?? "0"));
-            md.AppendLine("- Good PLC sync missing symbols: " + (syncGood["missingPlcSymbolCount"]?.ToString() ?? "0"));
-            md.AppendLine("- Bad PLC sync missing symbols: " + (syncBad["missingPlcSymbols"]?.ToJsonString() ?? "[]"));
-            md.AppendLine("- Bad package missing tags: " + (bad["missingTags"]?.ToJsonString() ?? "[]"));
+            md.AppendLine("## Resumen");
+            md.AppendLine("- Correcto: " + root["ok"]);
+            md.AppendLine("- Directorio del paquete: " + root["packageDirectory"]);
+            md.AppendLine("- Tags ausentes en el paquete correcto: " + (good["missingTagCount"]?.ToString() ?? "0"));
+            md.AppendLine("- Vinculaciones dinámicas del paquete correcto: " + (good["screenAnalysis"]?["dynamicBindingCount"]?.ToString() ?? "0"));
+            md.AppendLine("- Acciones de evento del paquete correcto: " + (good["screenAnalysis"]?["eventActionCount"]?.ToString() ?? "0"));
+            md.AppendLine("- Símbolos ausentes en la sincronización PLC correcta: " + (syncGood["missingPlcSymbolCount"]?.ToString() ?? "0"));
+            md.AppendLine("- Símbolos ausentes en la sincronización PLC incorrecta: " + (syncBad["missingPlcSymbols"]?.ToJsonString() ?? "[]"));
+            md.AppendLine("- Tags ausentes en el paquete incorrecto: " + (bad["missingTags"]?.ToJsonString() ?? "[]"));
             md.AppendLine();
-            md.AppendLine("## Next Validation");
-            md.AppendLine("- 离线自检通过后，仍需导入临时 Classic/Basic HMI 工程，读回 tags/items/bindings/events 并编译诊断。");
+            md.AppendLine("## Siguiente validación");
+            md.AppendLine("- Tras superar la autocomprobación sin conexión, aún hay que importar un proyecto HMI Classic/Basic temporal, releer tags/items/bindings/events y compilar para diagnosticar.");
             return md.ToString();
         }
 
@@ -704,10 +704,10 @@ namespace TiaMcpServer
                 : options.PlcBuilderSuiteReportDirectory!;
 
             var root = PlcBuilderOfflineValidationSuite.Run(fixtureDir, reportDir);
-            LogDiag("PLC builder offline validation suite report written:");
+            LogDiag("Informe del conjunto de validación sin conexión del builder PLC escrito:");
             LogDiag(root["markdownPath"]?.ToString() ?? reportDir);
             LogDiag(root["jsonPath"]?.ToString() ?? reportDir);
-            LogDiag("OK: " + root["ok"]);
+            LogDiag("Correcto: " + root["ok"]);
         }
 
         private static void RunPlcTagTableBuilderProbe(CliOptions options)
@@ -721,10 +721,10 @@ namespace TiaMcpServer
                 : options.PlcBuilderProbeReportDirectory!;
 
             var root = PlcTagTableXmlBuilder.RunProbe(fixtureDir, reportDir);
-            LogDiag("PLC tag table builder probe report written:");
+            LogDiag("Informe de la sonda del builder de tablas de variables PLC escrito:");
             LogDiag(root["markdownPath"]?.ToString() ?? reportDir);
             LogDiag(root["jsonPath"]?.ToString() ?? reportDir);
-            LogDiag("OK: " + root["ok"]);
+            LogDiag("Correcto: " + root["ok"]);
         }
 
         private static void RunPlcUdtBuilderProbe(CliOptions options)
@@ -738,10 +738,10 @@ namespace TiaMcpServer
                 : options.PlcBuilderProbeReportDirectory!;
 
             var root = PlcUdtXmlBuilder.RunProbe(fixtureDir, reportDir);
-            LogDiag("PLC UDT builder probe report written:");
+            LogDiag("Informe de la sonda del builder de UDT PLC escrito:");
             LogDiag(root["markdownPath"]?.ToString() ?? reportDir);
             LogDiag(root["jsonPath"]?.ToString() ?? reportDir);
-            LogDiag("OK: " + root["ok"]);
+            LogDiag("Correcto: " + root["ok"]);
         }
 
         private static void RunStructuredTextBuilderProbe(CliOptions options)
@@ -755,10 +755,10 @@ namespace TiaMcpServer
                 : options.PlcBuilderProbeReportDirectory!;
 
             var root = StructuredTextXmlBuilder.RunProbe(fixtureDir, reportDir);
-            LogDiag("StructuredText builder probe report written:");
+            LogDiag("Informe de la sonda del builder de StructuredText escrito:");
             LogDiag(root["markdownPath"]?.ToString() ?? reportDir);
             LogDiag(root["jsonPath"]?.ToString() ?? reportDir);
-            LogDiag("OK: " + root["ok"]);
+            LogDiag("Correcto: " + root["ok"]);
         }
 
         private static void RunPlcFcBlockComposerProbe(CliOptions options)
@@ -772,10 +772,10 @@ namespace TiaMcpServer
                 : options.PlcBuilderProbeReportDirectory!;
 
             var root = PlcFcBlockXmlComposer.RunProbe(fixtureDir, reportDir);
-            LogDiag("PLC FC block composer probe report written:");
+            LogDiag("Informe de la sonda del compositor de bloques FC PLC escrito:");
             LogDiag(root["markdownPath"]?.ToString() ?? reportDir);
             LogDiag(root["jsonPath"]?.ToString() ?? reportDir);
-            LogDiag("OK: " + root["ok"]);
+            LogDiag("Correcto: " + root["ok"]);
         }
 
         private static void RunPlcGlobalDbBuilderProbe(CliOptions options)
@@ -789,10 +789,10 @@ namespace TiaMcpServer
                 : options.PlcBuilderProbeReportDirectory!;
 
             var root = PlcGlobalDbXmlBuilder.RunProbe(fixtureDir, reportDir);
-            LogDiag("PLC Global DB builder probe report written:");
+            LogDiag("Informe de la sonda del builder de DB global PLC escrito:");
             LogDiag(root["markdownPath"]?.ToString() ?? reportDir);
             LogDiag(root["jsonPath"]?.ToString() ?? reportDir);
-            LogDiag("OK: " + root["ok"]);
+            LogDiag("Correcto: " + root["ok"]);
         }
 
         private static void RunFlgNetCallBuilderProbe(CliOptions options)
@@ -803,10 +803,10 @@ namespace TiaMcpServer
                 : options.PlcBuilderProbeReportDirectory!;
 
             var root = FlgNetCallXmlBuilder.RunProbe(workspaceRoot, reportDir);
-            LogDiag("LAD FlgNet call builder probe report written:");
+            LogDiag("Informe de la sonda del builder de llamadas FlgNet LAD escrito:");
             LogDiag(root["markdownPath"]?.ToString() ?? reportDir);
             LogDiag(root["jsonPath"]?.ToString() ?? reportDir);
-            LogDiag("OK: " + root["ok"]);
+            LogDiag("Correcto: " + root["ok"]);
         }
 
         private static void RunGenerateMonitoringReadOnlyReport(CliOptions options)
@@ -838,10 +838,10 @@ namespace TiaMcpServer
                 ["exportDirectory"] = exportDir,
                 ["safetyPolicy"] = new JsonObject
                 {
-                    ["onlineMonitor"] = "Only current-value read is allowed after separate online proof. This report does not read or write PLC values.",
-                    ["watchTables"] = "This report may list/export existing watch tables only; it never creates, imports, deletes, or modifies watch-table objects.",
-                    ["force"] = "Force-table and force-related operations remain forbidden.",
-                    ["deliveryPackage"] = "This report does not write to TIA_MCP_DELIVERY_FOR_OTHER_AI."
+                    ["onlineMonitor"] = "Solo se permite leer el valor actual tras una prueba en línea independiente. Este informe no lee ni escribe valores del PLC.",
+                    ["watchTables"] = "Este informe solo puede listar/exportar tablas de observación existentes; nunca crea, importa, elimina ni modifica objetos de tablas de observación.",
+                    ["force"] = "Las tablas de forzado y las operaciones relacionadas con el forzado siguen prohibidas.",
+                    ["deliveryPackage"] = "Este informe no escribe en TIA_MCP_DELIVERY_FOR_OTHER_AI."
                 },
                 ["safetySelfTest"] = SafetySelfTestToJson(safety)
             };
@@ -919,7 +919,7 @@ namespace TiaMcpServer
                 if (!string.IsNullOrWhiteSpace(detectedPath))
                 {
                     root["detectedPlcSoftwarePath"] = detectedPath;
-                    root["detectedPlcSoftwarePathNote"] = "First PlcSoftware discovered by ValidateAutomationContext; used only when requested path is the placeholder PLC_1.";
+                    root["detectedPlcSoftwarePathNote"] = "Primer PlcSoftware descubierto por ValidateAutomationContext; solo se usa cuando la ruta solicitada es el marcador PLC_1.";
                     if (string.Equals(softwarePath, "PLC_1", StringComparison.OrdinalIgnoreCase))
                     {
                         softwarePath = detectedPath!;
@@ -998,7 +998,7 @@ namespace TiaMcpServer
                 }
                 else
                 {
-                    root["onlineCurrentValueRead"] = new JsonObject { ["message"] = "No watch table available for current-value read." };
+                    root["onlineCurrentValueRead"] = new JsonObject { ["message"] = "No hay ninguna tabla de observación disponible para la lectura del valor actual." };
                     root["onlineCurrentValueReadOk"] = false;
                 }
             }
@@ -1014,8 +1014,8 @@ namespace TiaMcpServer
             root["ok"] = safetyOk && (exportFailures == null || exportFailures.Count == 0);
             root["liveCurrentValueReadVerified"] = root["onlineCurrentValueReadOk"]?.GetValue<bool>() == true;
             root["liveCurrentValueReadNote"] = root["liveCurrentValueReadVerified"]?.GetValue<bool>() == true
-                ? "online-current-value-read: existing watch table current/monitor values were read without writes."
-                : "Not verified. Current values require an attached online PLC and a readable existing watch table.";
+                ? "online-current-value-read: se leyeron los valores actuales/de monitorización de una tabla de observación existente sin realizar escrituras."
+                : "No verificado. Los valores actuales requieren un PLC en línea conectado y una tabla de observación existente legible.";
 
             File.WriteAllText(jsonPath, root.ToJsonString(new System.Text.Json.JsonSerializerOptions
             {
@@ -1024,7 +1024,7 @@ namespace TiaMcpServer
             }), Encoding.UTF8);
             File.WriteAllText(mdPath, BuildMonitoringReadOnlyMarkdown(root, jsonPath), Encoding.UTF8);
 
-            LogDiag("Monitoring read-only report written:");
+            LogDiag("Informe de monitorización de solo lectura escrito:");
             LogDiag(mdPath);
             LogDiag(jsonPath);
         }
@@ -1052,10 +1052,10 @@ namespace TiaMcpServer
                 ["libraryPath"] = libraryPath,
                 ["safetyPolicy"] = new JsonObject
                 {
-                    ["mode"] = "TIA-connected read-only global-library probe.",
-                    ["import"] = "No master copy, type, or library object is imported into a project.",
-                    ["write"] = "No library or project content is modified.",
-                    ["deliveryPackage"] = "This report does not write to TIA_MCP_DELIVERY_FOR_OTHER_AI."
+                    ["mode"] = "Sonda de solo lectura de la biblioteca global conectada a TIA.",
+                    ["import"] = "No se importa ninguna master copy, tipo ni objeto de biblioteca en un proyecto.",
+                    ["write"] = "No se modifica ningún contenido de la biblioteca ni del proyecto.",
+                    ["deliveryPackage"] = "Este informe no escribe en TIA_MCP_DELIVERY_FOR_OTHER_AI."
                 }
             };
 
@@ -1100,7 +1100,7 @@ namespace TiaMcpServer
             }), Encoding.UTF8);
             File.WriteAllText(mdPath, BuildGlobalLibraryProbeMarkdown(root, jsonPath), Encoding.UTF8);
 
-            LogDiag("Global library probe report written:");
+            LogDiag("Informe de la sonda de biblioteca global escrito:");
             LogDiag(mdPath);
             LogDiag(jsonPath);
         }
@@ -1147,16 +1147,16 @@ namespace TiaMcpServer
                 ["importedItemName"] = importedItemName,
                 ["safetyPolicy"] = new JsonObject
                 {
-                    ["target"] = "New temporary project only.",
-                    ["deliveryPackage"] = "This validation does not write to TIA_MCP_DELIVERY_FOR_OTHER_AI.",
-                    ["save"] = "Project is saved only to keep evidence after readback.",
-                    ["online"] = "No online or force operation is executed."
+                    ["target"] = "Solo en un proyecto temporal nuevo.",
+                    ["deliveryPackage"] = "Esta validación no escribe en TIA_MCP_DELIVERY_FOR_OTHER_AI.",
+                    ["save"] = "El proyecto solo se guarda para conservar la evidencia tras la relectura.",
+                    ["online"] = "No se ejecuta ninguna operación en línea ni de forzado."
                 }
             };
 
             try
             {
-                LogDiag($"Global library MasterCopy import validation: project={projectName}, library={libraryPath}, masterCopy={masterCopyName}");
+                LogDiag($"Validación de importación de MasterCopy de la biblioteca global: proyecto={projectName}, biblioteca={libraryPath}, masterCopy={masterCopyName}");
                 var connect = McpServer.Connect();
                 root["connect"] = ResponseMessageToJson(connect);
 
@@ -1173,14 +1173,14 @@ namespace TiaMcpServer
                     ["attempts"] = new JsonArray((hmi.Attempts ?? Array.Empty<string>()).Select(x => JsonValue.Create(x)).ToArray())
                 };
                 if (hmi.Ok != true)
-                    throw new InvalidOperationException("Failed to add Unified HMI for MasterCopy import validation: " + hmi.Error);
+                    throw new InvalidOperationException("No se pudo añadir el HMI Unified para la validación de importación de MasterCopy: " + hmi.Error);
 
                 root["ensureScreen"] = ResponseMessageToJson(McpServer.EnsureUnifiedHmiScreen("HMI_RT_1", screenName, 800, 480));
 
                 var probe = McpServer.ProbeGlobalLibrary(libraryPath, 1000);
                 root["probe"] = GlobalLibraryProbeToJson(probe);
                 if (probe.Ok != true)
-                    throw new InvalidOperationException("ProbeGlobalLibrary failed before import: " + probe.Error);
+                    throw new InvalidOperationException("ProbeGlobalLibrary falló antes de la importación: " + probe.Error);
 
                 var import = McpServer.ImportMasterCopyFromGlobalLibrary(libraryPath, masterCopyName, "HMI_RT_1", screenName, importedItemName, 40, 40);
                 root["import"] = GlobalLibraryImportToJson(import);
@@ -1208,13 +1208,13 @@ namespace TiaMcpServer
             }), Encoding.UTF8);
             File.WriteAllText(mdPath, BuildGlobalLibraryMasterCopyImportMarkdown(root, jsonPath), Encoding.UTF8);
 
-            LogDiag("Global library MasterCopy import validation report written:");
+            LogDiag("Informe de validación de importación de MasterCopy de la biblioteca global escrito:");
             LogDiag(mdPath);
             LogDiag(jsonPath);
 
             if (root["ok"]?.GetValue<bool>() != true)
             {
-                throw new InvalidOperationException("Global library MasterCopy import validation failed. Report: " + mdPath);
+                throw new InvalidOperationException("Falló la validación de importación de MasterCopy de la biblioteca global. Informe: " + mdPath);
             }
         }
 
@@ -1260,16 +1260,16 @@ namespace TiaMcpServer
                 ["actionKind"] = actionKind,
                 ["safetyPolicy"] = new JsonObject
                 {
-                    ["target"] = "New temporary project only.",
-                    ["script"] = "Only deterministic set-bit recipe is applied.",
-                    ["online"] = "No online, watch-table edit, write-current-value, or force operation is executed.",
-                    ["deliveryPackage"] = "This validation does not write to TIA_MCP_DELIVERY_FOR_OTHER_AI."
+                    ["target"] = "Solo en un proyecto temporal nuevo.",
+                    ["script"] = "Solo se aplica la receta determinista set-bit.",
+                    ["online"] = "No se ejecuta ninguna operación en línea, de edición de tablas de observación, de escritura del valor actual ni de forzado.",
+                    ["deliveryPackage"] = "Esta validación no escribe en TIA_MCP_DELIVERY_FOR_OTHER_AI."
                 }
             };
 
             try
             {
-                LogDiag($"Unified HMI action SyntaxCheck validation: project={projectName}");
+                LogDiag($"Validación de SyntaxCheck de acciones de HMI Unified: proyecto={projectName}");
                 root["connect"] = ResponseMessageToJson(McpServer.Connect());
                 root["createProject"] = ResponseMessageToJson(McpServer.CreateProject(projectDirectory, projectName));
 
@@ -1283,7 +1283,7 @@ namespace TiaMcpServer
                     ["attempts"] = new JsonArray((hmi.Attempts ?? Array.Empty<string>()).Select(x => JsonValue.Create(x)).ToArray())
                 };
                 if (hmi.Ok != true)
-                    throw new InvalidOperationException("Failed to add Unified HMI for action SyntaxCheck validation: " + hmi.Error);
+                    throw new InvalidOperationException("No se pudo añadir el HMI Unified para la validación de SyntaxCheck de acciones: " + hmi.Error);
 
                 root["ensureScreen"] = ResponseMessageToJson(McpServer.EnsureUnifiedHmiScreen(hmiSoftwarePath, screenName, 800, 480));
                 root["ensureTagTable"] = ResponseMessageToJson(McpServer.EnsureUnifiedHmiTagTable(hmiSoftwarePath, tagTableName));
@@ -1294,7 +1294,7 @@ namespace TiaMcpServer
                 root["recipe"] = ResponseMessageToJson(build);
                 var script = build.Meta?["script"]?.ToString() ?? "";
                 if (string.IsNullOrWhiteSpace(script))
-                    throw new InvalidOperationException("Generated action script is empty.");
+                    throw new InvalidOperationException("El script de acción generado está vacío.");
 
                 root["ensureAction"] = ResponseMessageToJson(McpServer.EnsureUnifiedHmiButtonAction(hmiSoftwarePath, screenName, buttonName, eventType, actionKind, tagName));
                 var setMeta = root["ensureAction"]?["meta"]?["setMeta"] as JsonObject;
@@ -1303,7 +1303,7 @@ namespace TiaMcpServer
                 root["syntaxErrorCount"] = syntaxErrorCount;
                 root["syntaxWarningCount"] = syntaxWarningCount;
                 root["syntaxCheckZeroError"] = syntaxErrorCount == 0;
-                root["syntaxCheckEvidence"] = syntaxErrorCount == 0 ? "SyntaxCheck 0 error" : "SyntaxCheck did not report 0 error.";
+                root["syntaxCheckEvidence"] = syntaxErrorCount == 0 ? "SyntaxCheck 0 error" : "SyntaxCheck no informó 0 errores.";
 
                 var readback = McpServer.DescribeUnifiedHmiButtonEventScript(hmiSoftwarePath, screenName, buttonName, eventType, 120);
                 root["scriptReadback"] = new JsonObject
@@ -1330,12 +1330,12 @@ namespace TiaMcpServer
             }), Encoding.UTF8);
             File.WriteAllText(mdPath, BuildUnifiedHmiActionSyntaxCheckMarkdown(root, jsonPath), Encoding.UTF8);
 
-            LogDiag("Unified HMI action SyntaxCheck validation report written:");
+            LogDiag("Informe de validación de SyntaxCheck de acciones de HMI Unified escrito:");
             LogDiag(mdPath);
             LogDiag(jsonPath);
 
             if (root["ok"]?.GetValue<bool>() != true)
-                throw new InvalidOperationException("Unified HMI action SyntaxCheck validation failed. Report: " + mdPath);
+                throw new InvalidOperationException("Falló la validación de SyntaxCheck de acciones de HMI Unified. Informe: " + mdPath);
         }
 
         private static void RunGenerateHmiTemplateSyncPrecheck(CliOptions options)
@@ -1372,15 +1372,15 @@ namespace TiaMcpServer
                 ["plcExportDirectory"] = plcExportDirectory,
                 ["hmiTemplateMappingPath"] = mappingPath,
                 ["plcReadMode"] = shouldReadPlc
-                    ? "bounded TIA read enabled"
-                    : "skipped by default; pass --plc-tag-table-regex and --max-plc-tag-tables-to-export to read a bounded subset",
+                    ? "lectura acotada de TIA habilitada"
+                    : "omitida por defecto; indica --plc-tag-table-regex y --max-plc-tag-tables-to-export para leer un subconjunto acotado",
                 ["tagExportDirectory"] = tagExportDir,
                 ["safetyPolicy"] = new JsonObject
                 {
-                    ["mode"] = "Read-only PLC/HMI template synchronization precheck.",
-                    ["project"] = shouldReadPlc ? "A bounded PLC tag table subset may be listed/exported read-only." : "TIA project access skipped by default for large-project safety.",
-                    ["hmi"] = "No HMI screen, tag, event, or connection is created or modified.",
-                    ["deliveryPackage"] = "This report does not write to TIA_MCP_DELIVERY_FOR_OTHER_AI."
+                    ["mode"] = "Comprobación previa de solo lectura de la sincronización de plantillas PLC/HMI.",
+                    ["project"] = shouldReadPlc ? "Se puede listar/exportar en solo lectura un subconjunto acotado de tablas de variables PLC." : "El acceso al proyecto de TIA se omite por defecto por seguridad en proyectos grandes.",
+                    ["hmi"] = "No se crea ni modifica ninguna pantalla, tag, evento ni conexión HMI.",
+                    ["deliveryPackage"] = "Este informe no escribe en TIA_MCP_DELIVERY_FOR_OTHER_AI."
                 }
             };
 
@@ -1406,7 +1406,7 @@ namespace TiaMcpServer
                     root["plcTagTables"] = new JsonArray(tables.Select(x => JsonValue.Create(x)).ToArray());
                     var selectedTables = SelectPlcTagTablesForPrecheck(tables, tagTableRegex, maxTagTablesToExport);
                     root["selectedPlcTagTablesForExport"] = new JsonArray(selectedTables.Select(x => JsonValue.Create(x)).ToArray());
-                    root["tagExportMode"] = selectedTables.Length == 0 ? "no tag table matched regex" : "bounded subset export";
+                    root["tagExportMode"] = selectedTables.Length == 0 ? "ninguna tabla de variables coincidió con la expresión regular" : "exportación de un subconjunto acotado";
 
                     if (selectedTables.Length > 0)
                     {
@@ -1423,7 +1423,7 @@ namespace TiaMcpServer
                                 }
                                 else
                                 {
-                                    failures.Add(new ImportFailure { Path = table, Error = export.Message ?? "Export failed" });
+                                    failures.Add(new ImportFailure { Path = table, Error = export.Message ?? "Falló la exportación" });
                                 }
                             }
                             catch (Exception ex)
@@ -1443,7 +1443,7 @@ namespace TiaMcpServer
                 root["connect"] = new JsonObject { ["success"] = false, ["skipped"] = true };
                 root["plcTagTables"] = new JsonArray();
                 root["selectedPlcTagTablesForExport"] = new JsonArray();
-                root["tagExportMode"] = "offline template contract check only";
+                root["tagExportMode"] = "solo comprobación sin conexión del contrato de plantillas";
             }
 
             var plcSymbols = ExtractPlcSymbolsFromTagTableExports(exported);
@@ -1478,7 +1478,7 @@ namespace TiaMcpServer
             }), Encoding.UTF8);
             File.WriteAllText(mdPath, BuildHmiTemplateSyncPrecheckMarkdown(root, jsonPath), Encoding.UTF8);
 
-            LogDiag("HMI template sync precheck report written:");
+            LogDiag("Informe de la comprobación previa de sincronización de plantillas HMI escrito:");
             LogDiag(mdPath);
             LogDiag(jsonPath);
         }
@@ -1509,7 +1509,7 @@ namespace TiaMcpServer
                 Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping
             }), Encoding.UTF8);
 
-            LogDiag("HMI template mapping skeleton written:");
+            LogDiag("Esqueleto de mapeo de plantillas HMI escrito:");
             LogDiag(outputPath);
         }
 
@@ -1524,7 +1524,7 @@ namespace TiaMcpServer
 
             if (!Directory.Exists(projectPath))
             {
-                info["error"] = "Reference project directory not found.";
+                info["error"] = "No se encontró el directorio del proyecto de referencia.";
                 return info;
             }
 
@@ -1534,7 +1534,7 @@ namespace TiaMcpServer
             var runtimeRoot = Directory.EnumerateDirectories(projectPath, "currentConfiguration", SearchOption.AllDirectories).FirstOrDefault();
             if (runtimeRoot == null)
             {
-                info["error"] = "currentConfiguration folder not found.";
+                info["error"] = "No se encontró la carpeta currentConfiguration.";
                 return info;
             }
 
@@ -1573,7 +1573,7 @@ namespace TiaMcpServer
 
             if (!Directory.Exists(libraryPath) && !File.Exists(libraryPath))
             {
-                info["error"] = "Reference global library path not found.";
+                info["error"] = "No se encontró la ruta de la biblioteca global de referencia.";
                 return info;
             }
 
@@ -1632,7 +1632,7 @@ namespace TiaMcpServer
                 .ToList();
 
             var byExt = files
-                .GroupBy(f => string.IsNullOrWhiteSpace(f.Extension) ? "<none>" : f.Extension.ToLowerInvariant())
+                .GroupBy(f => string.IsNullOrWhiteSpace(f.Extension) ? "<sin extensión>" : f.Extension.ToLowerInvariant())
                 .OrderByDescending(g => g.Count())
                 .ThenBy(g => g.Key)
                 .Select(g => new JsonObject
@@ -1731,7 +1731,7 @@ namespace TiaMcpServer
                 }
                 catch
                 {
-                    // Binary runtime files are best-effort only.
+                    // Los archivos binarios de runtime se procesan solo en la medida de lo posible.
                 }
             }
 
@@ -1758,23 +1758,23 @@ namespace TiaMcpServer
         {
             var list = new JsonArray
             {
-                "HMI画面优化应优先抽象为JSON设计模板，不直接复制runtime RDF二进制文件；RDF只作为命名、布局复杂度和控件类型参考。",
-                "全局库应通过ProbeGlobalLibrary只读打开并列出MasterCopies/Types后，再决定是否增加导入工具；未完成Openness读回前不要承诺批量导入。",
-                "在线监控只允许读取当前变量状态；监控表对象不得在线新增、删除或修改。",
-                "强制表和强制相关服务保持不可见、不可调用、不可通过反射绕过。",
-                "HMI控件绑定必须同时检查HMI变量和PLC变量/DB成员存在，避免出现只绑定HMI侧、PLC侧无变量的假同步。"
+                "La optimización de pantallas HMI debe abstraerse primero en plantillas de diseño JSON, sin copiar directamente los archivos binarios RDF del runtime; los RDF solo sirven como referencia de nomenclatura, complejidad de disposición y tipos de control.",
+                "La biblioteca global debe abrirse en solo lectura con ProbeGlobalLibrary y listar sus MasterCopies/Types antes de decidir si se añade una herramienta de importación; no se debe prometer la importación masiva antes de completar la relectura con Openness.",
+                "La monitorización en línea solo permite leer el estado actual de las variables; los objetos de las tablas de observación no deben añadirse, eliminarse ni modificarse en línea.",
+                "Las tablas de forzado y los servicios relacionados con el forzado deben permanecer invisibles, no invocables y no eludibles mediante reflexión.",
+                "La vinculación de controles HMI debe comprobar a la vez que existen la variable HMI y la variable PLC/miembro de DB, para evitar falsas sincronizaciones en las que solo se vincula el lado HMI y el lado PLC no tiene la variable."
             };
 
             var hmiRuntimeDetected = projectInfo["hmiRuntimeDetected"]?.GetValue<bool>() == true;
             if (hmiRuntimeDetected)
             {
-                list.Add("参考项目包含完整Unified runtime结构，可用于提取画面分类、faceplate数量、图形资源和字体/样式基线。");
+                list.Add("El proyecto de referencia contiene la estructura completa del runtime Unified y sirve para extraer la clasificación de pantallas, el número de faceplates, los recursos gráficos y la línea base de fuentes/estilos.");
             }
 
             var libraryExists = libraryInfo["exists"]?.GetValue<bool>() == true;
             if (libraryExists)
             {
-                list.Add("HMI Template Suite全局库目录存在，下一步应使用TIA Openness只读ProbeGlobalLibrary验证可见的库对象层级。");
+                list.Add("El directorio de la biblioteca global HMI Template Suite existe; el siguiente paso es usar ProbeGlobalLibrary de solo lectura con TIA Openness para verificar la jerarquía visible de objetos de la biblioteca.");
             }
 
             return list;
@@ -1783,42 +1783,42 @@ namespace TiaMcpServer
         private static string BuildReferenceAnalysisMarkdown(JsonObject root, string jsonPath)
         {
             var md = new StringBuilder();
-            md.AppendLine("# Reference Asset Analysis");
+            md.AppendLine("# Análisis de recursos de referencia");
             md.AppendLine();
-            md.AppendLine("Generated: " + root["timestamp"]?.ToString());
+            md.AppendLine("Generado: " + root["timestamp"]?.ToString());
             md.AppendLine("JSON: " + jsonPath);
             md.AppendLine();
-            md.AppendLine("## Safety Policy");
-            md.AppendLine("- Online monitor: read current variable status only; do not modify watch-table objects while online.");
-            md.AppendLine("- Force-table and force-related operations: not exposed.");
-            md.AppendLine("- Delivery package: not modified by this analysis.");
+            md.AppendLine("## Política de seguridad");
+            md.AppendLine("- Monitorización en línea: solo leer el estado actual de las variables; no modificar objetos de tablas de observación en línea.");
+            md.AppendLine("- Tablas de forzado y operaciones relacionadas con el forzado: no expuestas.");
+            md.AppendLine("- Paquete de entrega: este análisis no lo modifica.");
             md.AppendLine();
 
             var project = root["referenceProject"] as JsonObject;
-            md.AppendLine("## Reference HMI Runtime");
-            md.AppendLine("- Path: " + project?["path"]);
-            md.AppendLine("- Exists: " + project?["exists"]);
-            md.AppendLine("- HMI runtime detected: " + project?["hmiRuntimeDetected"]);
+            md.AppendLine("## Runtime HMI de referencia");
+            md.AppendLine("- Ruta: " + project?["path"]);
+            md.AppendLine("- Existe: " + project?["exists"]);
+            md.AppendLine("- Runtime HMI detectado: " + project?["hmiRuntimeDetected"]);
             var counts = project?["fileCounts"] as JsonObject;
             if (counts != null)
             {
-                md.AppendLine("- Files: total=" + counts["total"] + ", rdf=" + counts["rdf"] + ", screens=" + counts["screenRdf"] + ", faceplates=" + counts["faceplateRdf"]);
+                md.AppendLine("- Archivos: total=" + counts["total"] + ", rdf=" + counts["rdf"] + ", screens=" + counts["screenRdf"] + ", faceplates=" + counts["faceplateRdf"]);
             }
-            AppendSectionSummary(md, project, "screens", "Screens");
+            AppendSectionSummary(md, project, "screens", "Pantallas");
             AppendSectionSummary(md, project, "faceplates", "Faceplates");
-            AppendSectionSummary(md, project, "graphics", "Graphics");
+            AppendSectionSummary(md, project, "graphics", "Gráficos");
             md.AppendLine();
 
             var library = root["referenceGlobalLibrary"] as JsonObject;
-            md.AppendLine("## Reference Global Library");
-            md.AppendLine("- Path: " + library?["path"]);
-            md.AppendLine("- Exists: " + library?["exists"]);
-            AppendSectionSummary(md, library, "System", "System");
+            md.AppendLine("## Biblioteca global de referencia");
+            md.AppendLine("- Ruta: " + library?["path"]);
+            md.AppendLine("- Existe: " + library?["exists"]);
+            AppendSectionSummary(md, library, "System", "Sistema");
             AppendSectionSummary(md, library, "XRef", "XRef");
             AppendSectionSummary(md, library, "src", "src");
             md.AppendLine();
 
-            md.AppendLine("## Recommendations");
+            md.AppendLine("## Recomendaciones");
             if (root["recommendations"] is JsonArray recs)
             {
                 foreach (var rec in recs)
@@ -1850,34 +1850,34 @@ namespace TiaMcpServer
         private static string BuildMonitoringReadOnlyMarkdown(JsonObject root, string jsonPath)
         {
             var md = new StringBuilder();
-            md.AppendLine("# Monitoring Read-Only Report");
+            md.AppendLine("# Informe de monitorización de solo lectura");
             md.AppendLine();
-            md.AppendLine("Generated: " + root["timestamp"]);
+            md.AppendLine("Generado: " + root["timestamp"]);
             md.AppendLine("JSON: " + jsonPath);
             md.AppendLine();
-            md.AppendLine("## Safety");
-            md.AppendLine("- Online mode may only read current variable status/value after separate sacrificial proof.");
-            md.AppendLine("- This report only lists and exports existing watch tables; it does not create, import, delete, modify, write values, or force values.");
-            md.AppendLine("- Force-table and force-related operations remain forbidden.");
+            md.AppendLine("## Seguridad");
+            md.AppendLine("- El modo en línea solo puede leer el estado/valor actual de las variables tras una prueba sacrificial independiente.");
+            md.AppendLine("- Este informe solo lista y exporta las tablas de observación existentes; no crea, importa, elimina ni modifica nada, ni escribe ni fuerza valores.");
+            md.AppendLine("- Las tablas de forzado y las operaciones relacionadas con el forzado siguen prohibidas.");
             md.AppendLine();
 
-            md.AppendLine("## Summary");
-            md.AppendLine("- Requested PLC software path: " + root["requestedPlcSoftwarePath"]);
-            md.AppendLine("- Actual PLC software path: " + root["actualPlcSoftwarePath"]);
-            md.AppendLine("- PLC software path resolution: " + root["plcSoftwarePathResolution"]);
+            md.AppendLine("## Resumen");
+            md.AppendLine("- Ruta del software PLC solicitada: " + root["requestedPlcSoftwarePath"]);
+            md.AppendLine("- Ruta real del software PLC: " + root["actualPlcSoftwarePath"]);
+            md.AppendLine("- Resolución de la ruta del software PLC: " + root["plcSoftwarePathResolution"]);
             if (root["detectedPlcSoftwarePath"] != null)
             {
-                md.AppendLine("- First detected PLC software path: " + root["detectedPlcSoftwarePath"]);
+                md.AppendLine("- Primera ruta de software PLC detectada: " + root["detectedPlcSoftwarePath"]);
             }
-            md.AppendLine("- Watch table regex: " + (string.IsNullOrWhiteSpace(root["watchTableRegex"]?.ToString()) ? "<none>" : root["watchTableRegex"]));
-            md.AppendLine("- Export directory: " + root["exportDirectory"]);
-            md.AppendLine("- OK: " + root["ok"]);
-            md.AppendLine("- Live current-value read verified: " + root["liveCurrentValueReadVerified"]);
+            md.AppendLine("- Expresión regular de tablas de observación: " + (string.IsNullOrWhiteSpace(root["watchTableRegex"]?.ToString()) ? "<ninguna>" : root["watchTableRegex"]));
+            md.AppendLine("- Directorio de exportación: " + root["exportDirectory"]);
+            md.AppendLine("- Correcto: " + root["ok"]);
+            md.AppendLine("- Lectura en vivo del valor actual verificada: " + root["liveCurrentValueReadVerified"]);
             md.AppendLine();
 
             var safety = root["safetySelfTest"] as JsonObject;
-            md.AppendLine("## Safety Self-Test");
-            md.AppendLine("- OK: " + safety?["ok"]);
+            md.AppendLine("## Autoprueba de seguridad");
+            md.AppendLine("- Correcto: " + safety?["ok"]);
             if (safety?["items"] is JsonArray safetyItems)
             {
                 foreach (var node in safetyItems)
@@ -1888,7 +1888,7 @@ namespace TiaMcpServer
             }
             md.AppendLine();
 
-            md.AppendLine("## Watch Tables");
+            md.AppendLine("## Tablas de observación");
             if (root["watchTables"] is JsonArray watchTables && watchTables.Count > 0)
             {
                 foreach (var table in watchTables)
@@ -1902,15 +1902,15 @@ namespace TiaMcpServer
             }
             else
             {
-                md.AppendLine("- No watch tables were listed.");
+                md.AppendLine("- No se listó ninguna tabla de observación.");
             }
             md.AppendLine();
 
-            md.AppendLine("## Export");
+            md.AppendLine("## Exportación");
             var export = root["watchTableExport"] as JsonObject;
             if (export?["exported"] is JsonArray exported && exported.Count > 0)
             {
-                md.AppendLine("- Exported files:");
+                md.AppendLine("- Archivos exportados:");
                 foreach (var path in exported)
                 {
                     md.AppendLine("  - " + path);
@@ -1918,7 +1918,7 @@ namespace TiaMcpServer
             }
             if (export?["exportedSummary"] is JsonArray summaries && summaries.Count > 0)
             {
-                md.AppendLine("- Table summaries:");
+                md.AppendLine("- Resúmenes de tablas:");
                 foreach (var summaryNode in summaries)
                 {
                     var summary = summaryNode as JsonObject;
@@ -1927,7 +1927,7 @@ namespace TiaMcpServer
             }
             if (export?["failed"] is JsonArray failed && failed.Count > 0)
             {
-                md.AppendLine("- Failures:");
+                md.AppendLine("- Fallos:");
                 foreach (var failure in failed)
                 {
                     var obj = failure as JsonObject;
@@ -1940,20 +1940,20 @@ namespace TiaMcpServer
             }
             md.AppendLine();
 
-            md.AppendLine("## Online Capability Probe");
-            md.AppendLine("- Probe OK: " + root["onlineCapabilityProbeOk"]);
-            md.AppendLine("- Note: " + root["liveCurrentValueReadNote"]);
+            md.AppendLine("## Sonda de capacidades en línea");
+            md.AppendLine("- Sonda correcta: " + root["onlineCapabilityProbeOk"]);
+            md.AppendLine("- Nota: " + root["liveCurrentValueReadNote"]);
             md.AppendLine();
-            md.AppendLine("## Online Current Value Read");
-            md.AppendLine("- OK: " + root["onlineCurrentValueReadOk"]);
-            md.AppendLine("- Message: " + root["onlineCurrentValueReadMessage"]);
+            md.AppendLine("## Lectura del valor actual en línea");
+            md.AppendLine("- Correcto: " + root["onlineCurrentValueReadOk"]);
+            md.AppendLine("- Mensaje: " + root["onlineCurrentValueReadMessage"]);
             var currentRead = root["onlineCurrentValueRead"] as JsonObject;
             if (currentRead?["entries"] is JsonArray currentEntries && currentEntries.Count > 0)
             {
                 foreach (var entryNode in currentEntries.Take(20))
                 {
                     var entry = entryNode as JsonObject;
-                    md.AppendLine("- " + (entry?["name"] ?? entry?["address"] ?? entry?["type"]) + ": current=" + (entry?["currentValue"] ?? entry?["monitorValue"] ?? entry?["value"] ?? "<not exposed>"));
+                    md.AppendLine("- " + (entry?["name"] ?? entry?["address"] ?? entry?["type"]) + ": current=" + (entry?["currentValue"] ?? entry?["monitorValue"] ?? entry?["value"] ?? "<no expuesto>"));
                 }
             }
             if (currentRead?["error"] != null)
@@ -1981,7 +1981,7 @@ namespace TiaMcpServer
             try
             {
                 var doc = new XmlDocument();
-                doc.XmlResolver = null; // 安全：禁用外部实体/DTD 解析，防 XXE
+                doc.XmlResolver = null; // Seguridad: se desactiva la resolución de entidades externas/DTD para evitar XXE
                 doc.Load(path);
                 var tableNameNode = doc.SelectSingleNode("//*[local-name()='SW.WatchAndForceTables.PlcWatchTable']/*[local-name()='AttributeList']/*[local-name()='Name']");
                 if (tableNameNode != null)
@@ -2076,23 +2076,23 @@ namespace TiaMcpServer
         private static string BuildGlobalLibraryMasterCopyImportMarkdown(JsonObject root, string jsonPath)
         {
             var md = new StringBuilder();
-            md.AppendLine("# Global Library MasterCopy Import Validation");
+            md.AppendLine("# Validación de importación de MasterCopy de la biblioteca global");
             md.AppendLine();
-            md.AppendLine("Generated: " + root["timestamp"]);
+            md.AppendLine("Generado: " + root["timestamp"]);
             md.AppendLine("JSON: " + jsonPath);
             md.AppendLine();
-            md.AppendLine("## Safety");
-            md.AppendLine("- New temporary project only.");
-            md.AppendLine("- No online or force operation.");
-            md.AppendLine("- Delivery package is not modified.");
+            md.AppendLine("## Seguridad");
+            md.AppendLine("- Solo en un proyecto temporal nuevo.");
+            md.AppendLine("- Sin operaciones en línea ni de forzado.");
+            md.AppendLine("- El paquete de entrega no se modifica.");
             md.AppendLine();
-            md.AppendLine("## Summary");
-            md.AppendLine("- OK: " + root["ok"]);
-            md.AppendLine("- Project: " + root["projectName"]);
-            md.AppendLine("- Project directory: " + root["projectDirectory"]);
-            md.AppendLine("- Library: " + root["libraryPath"]);
+            md.AppendLine("## Resumen");
+            md.AppendLine("- Correcto: " + root["ok"]);
+            md.AppendLine("- Proyecto: " + root["projectName"]);
+            md.AppendLine("- Directorio del proyecto: " + root["projectDirectory"]);
+            md.AppendLine("- Biblioteca: " + root["libraryPath"]);
             md.AppendLine("- MasterCopy: " + root["masterCopyName"]);
-            md.AppendLine("- Screen: " + root["screenName"]);
+            md.AppendLine("- Pantalla: " + root["screenName"]);
             md.AppendLine("- masterCopyImportReadbackOk: " + root["masterCopyImportReadbackOk"]);
             md.AppendLine("- screenExists: " + root["screenExists"]);
             if (!string.IsNullOrWhiteSpace(root["error"]?.ToString()))
@@ -2102,14 +2102,14 @@ namespace TiaMcpServer
             var import = root["import"] as JsonObject;
             if (import != null)
             {
-                md.AppendLine("## Import Result");
-                md.AppendLine("- OK: " + import["ok"]);
-                md.AppendLine("- Imported item: " + import["importedItemName"]);
+                md.AppendLine("## Resultado de la importación");
+                md.AppendLine("- Correcto: " + import["ok"]);
+                md.AppendLine("- Elemento importado: " + import["importedItemName"]);
                 md.AppendLine("- Error: " + import["error"]);
                 md.AppendLine();
-                AppendJsonArrayPreview(md, import["attempts"] as JsonArray, "Import Attempts", 80);
-                AppendJsonArrayPreview(md, import["readbackItems"] as JsonArray, "ScreenItems Readback", 80);
-                AppendJsonArrayPreview(md, import["warnings"] as JsonArray, "Warnings", 20);
+                AppendJsonArrayPreview(md, import["attempts"] as JsonArray, "Intentos de importación", 80);
+                AppendJsonArrayPreview(md, import["readbackItems"] as JsonArray, "Relectura de ScreenItems", 80);
+                AppendJsonArrayPreview(md, import["warnings"] as JsonArray, "Advertencias", 20);
             }
 
             return md.ToString();
@@ -2118,31 +2118,31 @@ namespace TiaMcpServer
         private static string BuildUnifiedHmiActionSyntaxCheckMarkdown(JsonObject root, string jsonPath)
         {
             var md = new StringBuilder();
-            md.AppendLine("# Unified HMI Action SyntaxCheck Validation");
+            md.AppendLine("# Validación de SyntaxCheck de acciones de HMI Unified");
             md.AppendLine();
-            md.AppendLine("Generated: " + root["timestamp"]);
+            md.AppendLine("Generado: " + root["timestamp"]);
             md.AppendLine("JSON: " + jsonPath);
             md.AppendLine();
-            md.AppendLine("## Safety");
-            md.AppendLine("- New temporary project only.");
-            md.AppendLine("- Deterministic set-bit recipe only.");
-            md.AppendLine("- No online, watch-table edit, current-value write, or force operation.");
-            md.AppendLine("- Delivery package is not modified.");
+            md.AppendLine("## Seguridad");
+            md.AppendLine("- Solo en un proyecto temporal nuevo.");
+            md.AppendLine("- Solo la receta determinista set-bit.");
+            md.AppendLine("- Sin operaciones en línea, de edición de tablas de observación, de escritura del valor actual ni de forzado.");
+            md.AppendLine("- El paquete de entrega no se modifica.");
             md.AppendLine();
-            md.AppendLine("## Summary");
-            md.AppendLine("- OK: " + root["ok"]);
-            md.AppendLine("- Project: " + root["projectName"]);
-            md.AppendLine("- Project directory: " + root["projectDirectory"]);
-            md.AppendLine("- Screen: " + root["screenName"]);
-            md.AppendLine("- Button: " + root["buttonName"]);
-            md.AppendLine("- Event: " + root["eventType"]);
+            md.AppendLine("## Resumen");
+            md.AppendLine("- Correcto: " + root["ok"]);
+            md.AppendLine("- Proyecto: " + root["projectName"]);
+            md.AppendLine("- Directorio del proyecto: " + root["projectDirectory"]);
+            md.AppendLine("- Pantalla: " + root["screenName"]);
+            md.AppendLine("- Botón: " + root["buttonName"]);
+            md.AppendLine("- Evento: " + root["eventType"]);
             md.AppendLine("- syntaxErrorCount: " + root["syntaxErrorCount"]);
             md.AppendLine("- syntaxWarningCount: " + root["syntaxWarningCount"]);
-            md.AppendLine("- Evidence: " + root["syntaxCheckEvidence"]);
+            md.AppendLine("- Evidencia: " + root["syntaxCheckEvidence"]);
             if (!string.IsNullOrWhiteSpace(root["error"]?.ToString()))
                 md.AppendLine("- Error: " + root["error"]);
             md.AppendLine();
-            md.AppendLine("## Apply Meta");
+            md.AppendLine("## Metadatos de la aplicación");
             md.AppendLine("```json");
             md.AppendLine((root["ensureAction"] as JsonObject)?.ToJsonString(new System.Text.Json.JsonSerializerOptions
             {
@@ -2156,36 +2156,36 @@ namespace TiaMcpServer
         private static string BuildGlobalLibraryProbeMarkdown(JsonObject root, string jsonPath)
         {
             var md = new StringBuilder();
-            md.AppendLine("# Global Library Probe Report");
+            md.AppendLine("# Informe de la sonda de biblioteca global");
             md.AppendLine();
-            md.AppendLine("Generated: " + root["timestamp"]);
+            md.AppendLine("Generado: " + root["timestamp"]);
             md.AppendLine("JSON: " + jsonPath);
             md.AppendLine();
-            md.AppendLine("## Safety");
-            md.AppendLine("- TIA-connected read-only probe.");
-            md.AppendLine("- No master copy/type import and no project/library write.");
-            md.AppendLine("- Delivery package is not modified.");
+            md.AppendLine("## Seguridad");
+            md.AppendLine("- Sonda de solo lectura conectada a TIA.");
+            md.AppendLine("- Sin importación de master copies/tipos ni escritura en el proyecto o la biblioteca.");
+            md.AppendLine("- El paquete de entrega no se modifica.");
             md.AppendLine();
 
             var probe = root["probe"] as JsonObject;
-            md.AppendLine("## Summary");
-            md.AppendLine("- OK: " + root["ok"]);
-            md.AppendLine("- Library path: " + root["libraryPath"]);
-            md.AppendLine("- Resolved file: " + probe?["resolvedLibraryFile"]);
-            md.AppendLine("- Library type: " + probe?["libraryType"]);
+            md.AppendLine("## Resumen");
+            md.AppendLine("- Correcto: " + root["ok"]);
+            md.AppendLine("- Ruta de la biblioteca: " + root["libraryPath"]);
+            md.AppendLine("- Archivo resuelto: " + probe?["resolvedLibraryFile"]);
+            md.AppendLine("- Tipo de biblioteca: " + probe?["libraryType"]);
             md.AppendLine("- Master copies: " + ((probe?["masterCopies"] as JsonArray)?.Count ?? 0));
-            md.AppendLine("- Types: " + ((probe?["types"] as JsonArray)?.Count ?? 0));
-            md.AppendLine("- Folders: " + ((probe?["folders"] as JsonArray)?.Count ?? 0));
+            md.AppendLine("- Tipos: " + ((probe?["types"] as JsonArray)?.Count ?? 0));
+            md.AppendLine("- Carpetas: " + ((probe?["folders"] as JsonArray)?.Count ?? 0));
             if (!string.IsNullOrWhiteSpace(probe?["error"]?.ToString()))
             {
                 md.AppendLine("- Error: " + probe?["error"]);
             }
             md.AppendLine();
 
-            AppendJsonArrayPreview(md, probe?["masterCopies"] as JsonArray, "Master Copies", 40);
-            AppendJsonArrayPreview(md, probe?["types"] as JsonArray, "Types", 40);
-            AppendJsonArrayPreview(md, probe?["folders"] as JsonArray, "Folders", 40);
-            AppendJsonArrayPreview(md, probe?["warnings"] as JsonArray, "Warnings", 20);
+            AppendJsonArrayPreview(md, probe?["masterCopies"] as JsonArray, "Master copies", 40);
+            AppendJsonArrayPreview(md, probe?["types"] as JsonArray, "Tipos", 40);
+            AppendJsonArrayPreview(md, probe?["folders"] as JsonArray, "Carpetas", 40);
+            AppendJsonArrayPreview(md, probe?["warnings"] as JsonArray, "Advertencias", 20);
             return md.ToString();
         }
 
@@ -2197,7 +2197,7 @@ namespace TiaMcpServer
                 try
                 {
                     var doc = new XmlDocument();
-                    doc.XmlResolver = null; // 安全：禁用外部实体/DTD 解析，防 XXE
+                    doc.XmlResolver = null; // Seguridad: se desactiva la resolución de entidades externas/DTD para evitar XXE
                     doc.Load(file);
                     foreach (XmlElement name in doc.GetElementsByTagName("Name").OfType<XmlElement>())
                     {
@@ -2213,7 +2213,7 @@ namespace TiaMcpServer
                 }
                 catch
                 {
-                    // Exported XML analysis is best-effort; export failures are reported separately.
+                    // El análisis del XML exportado se hace en la medida de lo posible; los fallos de exportación se informan por separado.
                 }
             }
             return symbols;
@@ -2270,10 +2270,10 @@ namespace TiaMcpServer
                 ["plcExportDirectory"] = plcExportDirectory,
                 ["safetyPolicy"] = new JsonObject
                 {
-                    ["mode"] = "Offline PLC symbol mapping suggestion only.",
-                    ["tia"] = "TIA Portal is not connected or opened.",
-                    ["write"] = "No PLC block, HMI tag, HMI screen, event, template, or delivery package is modified.",
-                    ["binding"] = "Candidates are suggestions. Only exact full-symbol matches are treated as verified mappings."
+                    ["mode"] = "Solo sugerencia de mapeo de símbolos PLC sin conexión.",
+                    ["tia"] = "TIA Portal no está conectado ni abierto.",
+                    ["write"] = "No se modifica ningún bloque PLC, tag HMI, pantalla HMI, evento, plantilla ni paquete de entrega.",
+                    ["binding"] = "Los candidatos son sugerencias. Solo las coincidencias exactas del símbolo completo se tratan como mapeos verificados."
                 },
                 ["plcExportCatalog"] = plcCatalog,
                 ["plcSymbolCount"] = plcSymbols.Count,
@@ -2288,7 +2288,7 @@ namespace TiaMcpServer
             }), Encoding.UTF8);
             File.WriteAllText(mdPath, BuildHmiTemplatePlcMappingMarkdown(root, jsonPath), Encoding.UTF8);
 
-            LogDiag("HMI template PLC mapping report written:");
+            LogDiag("Informe de mapeo PLC de plantillas HMI escrito:");
             LogDiag(mdPath);
             LogDiag(jsonPath);
         }
@@ -2299,7 +2299,7 @@ namespace TiaMcpServer
             {
                 ["directory"] = directory,
                 ["exists"] = !string.IsNullOrWhiteSpace(directory) && Directory.Exists(directory),
-                ["mode"] = "Read-only offline PLC export XML/SCL symbol scan.",
+                ["mode"] = "Análisis de símbolos de solo lectura, sin conexión, de la exportación PLC en XML/SCL.",
                 ["filesScanned"] = 0,
                 ["blocks"] = new JsonArray(),
                 ["symbols"] = new JsonArray(),
@@ -2308,13 +2308,13 @@ namespace TiaMcpServer
 
             if (string.IsNullOrWhiteSpace(directory))
             {
-                root["mode"] = "skipped; pass --plc-export-directory to include offline DB/block member symbols";
+                root["mode"] = "omitido; indica --plc-export-directory para incluir símbolos de miembros de DB/bloques sin conexión";
                 return root;
             }
 
             if (!Directory.Exists(directory))
             {
-                (root["warnings"] as JsonArray)?.Add("PLC export directory does not exist.");
+                (root["warnings"] as JsonArray)?.Add("El directorio de exportación PLC no existe.");
                 return root;
             }
 
@@ -2343,7 +2343,7 @@ namespace TiaMcpServer
                 try
                 {
                     var doc = new XmlDocument();
-                    doc.XmlResolver = null; // 安全：禁用外部实体/DTD 解析，防 XXE
+                    doc.XmlResolver = null; // Seguridad: se desactiva la resolución de entidades externas/DTD para evitar XXE
                     doc.Load(file);
                     var blockElement = doc.GetElementsByTagName("SW.Blocks.GlobalDB").OfType<XmlElement>().FirstOrDefault()
                         ?? doc.GetElementsByTagName("SW.Blocks.FB").OfType<XmlElement>().FirstOrDefault()
@@ -2407,7 +2407,7 @@ namespace TiaMcpServer
                 try
                 {
                     var doc = new XmlDocument();
-                    doc.XmlResolver = null; // 安全：禁用外部实体/DTD 解析，防 XXE
+                    doc.XmlResolver = null; // Seguridad: se desactiva la resolución de entidades externas/DTD para evitar XXE
                     doc.Load(file);
                     var udtElement = doc.GetElementsByTagName("SW.Types.PlcStruct").OfType<XmlElement>().FirstOrDefault();
                     if (udtElement == null) continue;
@@ -2439,7 +2439,7 @@ namespace TiaMcpServer
                 {
                     if (warnings.Count < 100)
                     {
-                        warnings.Add(Path.GetFileName(file) + " UDT scan: " + ex.Message);
+                        warnings.Add(Path.GetFileName(file) + " análisis de UDT: " + ex.Message);
                     }
                 }
             }
@@ -2558,19 +2558,19 @@ namespace TiaMcpServer
                             ? "blocked-needs-explicit-mapping"
                             : "blocked-needs-manual-review";
                     var gateReason = status == "verified-exact"
-                        ? "Full PLC symbol already exists exactly as requested."
+                        ? "El símbolo PLC completo ya existe exactamente como se solicitó."
                         : status == "high-confidence-review"
-                            ? "A strong candidate exists, but candidate scoring is not allowed to auto-bind."
+                            ? "Existe un candidato sólido, pero la puntuación de candidatos no puede vincular automáticamente."
                             : best == null
-                                ? "No usable PLC symbol candidate was found in the export catalog."
-                                : "Candidate is weak, ambiguous, or requires human/project-rule confirmation.";
+                                ? "No se encontró ningún candidato de símbolo PLC utilizable en el catálogo de exportación."
+                                : "El candidato es débil, ambiguo o requiere confirmación humana o de una regla del proyecto.";
                     var recommendedNextAction = status == "verified-exact"
-                        ? "Keep this exact mapping and run HMI template sync precheck."
+                        ? "Mantener este mapeo exacto y ejecutar la comprobación previa de sincronización de plantillas HMI."
                         : status == "high-confidence-review"
-                            ? "Review the best candidate, then write it into an explicit mapping file if correct."
+                            ? "Revisar el mejor candidato y, si es correcto, escribirlo en un archivo de mapeo explícito."
                             : best == null
-                                ? "Create/export the matching PLC tag or DB member, or add a project-specific mapping rule."
-                                : "Inspect candidates and fill MappedPlcTag only after verification.";
+                                ? "Crear/exportar la variable PLC o el miembro de DB correspondiente, o añadir una regla de mapeo específica del proyecto."
+                                : "Inspeccionar los candidatos y rellenar MappedPlcTag solo tras la verificación.";
 
                     if (status == "verified-exact") verified++;
                     else if (status == "high-confidence-review") highConfidence++;
@@ -2603,8 +2603,8 @@ namespace TiaMcpServer
                     ["status"] = ready ? "mapping-ready" : "mapping-needs-review",
                     ["gateStatus"] = ready ? "ready-for-sync-precheck" : "blocked-needs-explicit-mapping",
                     ["gateReason"] = ready
-                        ? "Every RequiredTag maps to an exact PLC export symbol."
-                        : "One or more RequiredTags are missing exact PLC symbols; candidates cannot be applied automatically.",
+                        ? "Cada RequiredTag se corresponde con un símbolo exacto de la exportación PLC."
+                        : "A uno o más RequiredTags les faltan símbolos PLC exactos; los candidatos no pueden aplicarse automáticamente.",
                     ["mappings"] = rows
                 });
             }
@@ -2634,57 +2634,57 @@ namespace TiaMcpServer
                 if (verifiedExact)
                 {
                     score += 120;
-                    reasons.Add("完整PLC符号精确匹配");
+                    reasons.Add("Coincidencia exacta del símbolo PLC completo");
                 }
 
                 if (!string.IsNullOrWhiteSpace(desiredLeaf) && string.Equals(leaf, desiredLeaf, StringComparison.OrdinalIgnoreCase))
                 {
                     score += 45;
-                    reasons.Add("叶子名称匹配");
+                    reasons.Add("Coincidencia del nombre de la hoja");
                 }
                 else if (!string.IsNullOrWhiteSpace(hmiLeaf) && string.Equals(leaf, hmiLeaf, StringComparison.OrdinalIgnoreCase))
                 {
                     score += 35;
-                    reasons.Add("HMI名称叶子匹配");
+                    reasons.Add("Coincidencia de la hoja con el nombre HMI");
                 }
 
                 var overlap = expectedTokens.Intersect(symbolTokens, StringComparer.OrdinalIgnoreCase).Count();
                 if (overlap > 0)
                 {
                     score += Math.Min(35, overlap * 9);
-                    reasons.Add("名称关键词重合:" + overlap);
+                    reasons.Add("Coincidencia de palabras clave del nombre:" + overlap);
                 }
 
                 if (dataTypeMatch)
                 {
                     score += 20;
-                    reasons.Add("数据类型兼容");
+                    reasons.Add("Tipo de dato compatible");
                 }
                 else
                 {
                     score -= 25;
-                    reasons.Add("数据类型不匹配");
+                    reasons.Add("Tipo de dato no coincidente");
                 }
 
                 if (normalizedSymbol.IndexOf("HMI", StringComparison.OrdinalIgnoreCase) >= 0)
                 {
                     score += 10;
-                    reasons.Add("HMI相关DB/变量");
+                    reasons.Add("DB/variable relacionado con HMI");
                 }
 
-                // 词表已外置到 SemanticLexicon（中性默认 + 环境变量可扩展行业术语）。
-                // 不再把某个特定行业的词表写死在打分里 —— 那种语境属于使用者，
-                // 由用户分析阶段按需通过 TIA_MCP_SEMANTIC_MOTION_EXTRA / _PID_EXTRA 注入。
+                // El vocabulario se ha externalizado a SemanticLexicon (valores neutros por defecto + términos sectoriales ampliables mediante variables de entorno).
+                // Ya no se fija en la puntuación el vocabulario de un sector concreto: ese contexto pertenece a quien usa la herramienta,
+                // que lo inyecta cuando lo necesita en la fase de análisis mediante TIA_MCP_SEMANTIC_MOTION_EXTRA / _PID_EXTRA.
                 if (SemanticLexicon.MatchesMotion(desired) && SemanticLexicon.MatchesMotion(normalizedSymbol))
                 {
                     score += 8;
-                    reasons.Add("轴/运动语义相关");
+                    reasons.Add("Semántica relacionada con ejes/movimiento");
                 }
 
                 if (SemanticLexicon.MatchesPid(desired) && SemanticLexicon.MatchesPid(normalizedSymbol))
                 {
                     score += 8;
-                    reasons.Add("PID语义相关");
+                    reasons.Add("Semántica relacionada con PID");
                 }
 
                 if (score <= 0) continue;
@@ -2725,23 +2725,23 @@ namespace TiaMcpServer
         private static string BuildHmiTemplatePlcMappingMarkdown(JsonObject root, string jsonPath)
         {
             var md = new StringBuilder();
-            md.AppendLine("# HMI Template PLC Mapping Analysis");
+            md.AppendLine("# Análisis de mapeo PLC de plantillas HMI");
             md.AppendLine();
-            md.AppendLine("Generated: " + root["timestamp"]);
+            md.AppendLine("Generado: " + root["timestamp"]);
             md.AppendLine("JSON: " + jsonPath);
             md.AppendLine();
-            md.AppendLine("## Safety");
-            md.AppendLine("- Offline mapping suggestion only; no TIA connection and no project write.");
-            md.AppendLine("- No HMI tag, screen, event, PLC block, template, or delivery package is modified.");
-            md.AppendLine("- Only `verified-exact` means the requested PLC symbol already exists. Candidates require review before binding.");
+            md.AppendLine("## Seguridad");
+            md.AppendLine("- Solo sugerencia de mapeo sin conexión; sin conexión a TIA y sin escritura en el proyecto.");
+            md.AppendLine("- No se modifica ningún tag HMI, pantalla, evento, bloque PLC, plantilla ni paquete de entrega.");
+            md.AppendLine("- Solo `verified-exact` significa que el símbolo PLC solicitado ya existe. Los candidatos requieren revisión antes de vincularse.");
             md.AppendLine();
-            md.AppendLine("## Inputs");
-            md.AppendLine("- Template directory: " + root["templateDirectory"]);
-            md.AppendLine("- PLC export directory: " + root["plcExportDirectory"]);
-            md.AppendLine("- PLC symbols analyzed: " + root["plcSymbolCount"]);
+            md.AppendLine("## Entradas");
+            md.AppendLine("- Directorio de plantillas: " + root["templateDirectory"]);
+            md.AppendLine("- Directorio de exportación PLC: " + root["plcExportDirectory"]);
+            md.AppendLine("- Símbolos PLC analizados: " + root["plcSymbolCount"]);
             md.AppendLine();
 
-            md.AppendLine("## Template Summary");
+            md.AppendLine("## Resumen de plantillas");
             foreach (var templateNode in root["templates"] as JsonArray ?? new JsonArray())
             {
                 if (templateNode is not JsonObject template) continue;
@@ -2759,7 +2759,7 @@ namespace TiaMcpServer
             {
                 if (templateNode is not JsonObject template) continue;
                 md.AppendLine("## " + template["templateName"]);
-                md.AppendLine("| HMI tag | Desired PLC tag | Type | Status | Gate | Best candidate | Score | Next action |");
+                md.AppendLine("| Tag HMI | Tag PLC deseado | Tipo | Estado | Puerta | Mejor candidato | Puntuación | Siguiente acción |");
                 md.AppendLine("|---|---|---|---|---|---|---:|---|");
                 foreach (var mappingNode in template["mappings"] as JsonArray ?? new JsonArray())
                 {
@@ -2777,10 +2777,10 @@ namespace TiaMcpServer
                 md.AppendLine();
             }
 
-            md.AppendLine("## Release Readiness Gate");
-            md.AppendLine("- `mapping-ready` only means every required tag has an exact or high-confidence candidate; it is still not applied automatically.");
-            md.AppendLine("- Before real application, generate an explicit mapping file, run sync precheck with full-symbol matches, then run temporary-project binding validation.");
-            md.AppendLine("- Low-confidence or type-mismatch candidates must be corrected by a human or deterministic project rule.");
+            md.AppendLine("## Puerta de preparación para la versión");
+            md.AppendLine("- `mapping-ready` solo significa que cada tag requerido tiene un candidato exacto o de alta confianza; aun así no se aplica automáticamente.");
+            md.AppendLine("- Antes de la aplicación real, genera un archivo de mapeo explícito, ejecuta la comprobación previa de sincronización con coincidencias de símbolo completo y después la validación de vinculaciones en un proyecto temporal.");
+            md.AppendLine("- Los candidatos de baja confianza o con tipos no coincidentes deben ser corregidos por una persona o por una regla determinista del proyecto.");
             return md.ToString();
         }
 
@@ -2795,9 +2795,9 @@ namespace TiaMcpServer
                 ["PlcExportDirectory"] = plcExportDirectory,
                 ["Safety"] = new JsonObject
                 {
-                    ["Comment"] = "本文件是显式映射文件骨架。只有 MappedPlcTag 非空的项才允许进入后续同步预检和绑定验证。",
-                    ["Rule"] = "候选 Candidates 不能自动绑定，必须人工确认或由确定性规则写入 MappedPlcTag。",
-                    ["DeterministicRuleGate"] = "确定性规则必须命中完整 PLC 符号、数据类型兼容，并记录 MappingSource/DeterministicRule。"
+                    ["Comment"] = "Este archivo es el esqueleto de un archivo de mapeo explícito. Solo los elementos con MappedPlcTag no vacío pueden pasar a la comprobación previa de sincronización y a la validación de vinculaciones.",
+                    ["Rule"] = "Los Candidates candidatos no pueden vincularse automáticamente; deben confirmarse manualmente o escribirse en MappedPlcTag mediante una regla determinista.",
+                    ["DeterministicRuleGate"] = "La regla determinista debe coincidir con un símbolo PLC completo, con tipo de dato compatible, y registrar MappingSource/DeterministicRule."
                 },
                 ["Templates"] = new JsonArray()
             };
@@ -2843,19 +2843,19 @@ namespace TiaMcpServer
                         ["AutoBindAllowed"] = autoBindAllowed,
                         ["MappingSource"] = mappingSource,
                         ["DeterministicRule"] = deterministicRule,
-                        ["RejectReason"] = autoBindAllowed ? "" : "没有完整PLC符号精确匹配；候选项只能用于人工/确定性规则确认，不能自动绑定。",
+                        ["RejectReason"] = autoBindAllowed ? "" : "No hay coincidencia exacta de un símbolo PLC completo; los candidatos solo sirven para la confirmación manual o mediante reglas deterministas y no pueden vincularse automáticamente.",
                         ["Comment"] = autoBindAllowed
                             ? (mappingSource == "deterministic-project-rule"
-                                ? "中文说明：该映射由确定性项目规则写入，已确认完整 PLC 符号存在且数据类型兼容。"
-                                : "完整 PLC 符号已精确存在，可进入同步预检和临时项目绑定验证。")
-                            : "请确认候选后填写 MappedPlcTag；未填写时不会用于绑定。",
+                                ? "Explicación: este mapeo lo ha escrito una regla determinista del proyecto, que ha confirmado que el símbolo PLC completo existe y que el tipo de dato es compatible."
+                                : "El símbolo PLC completo existe exactamente y puede pasar a la comprobación previa de sincronización y a la validación de vinculaciones en un proyecto temporal.")
+                            : "Confirma el candidato y rellena MappedPlcTag; si no se rellena, no se usará para la vinculación.",
                         ["RuleEvidence"] = deterministicReason,
                         ["ReviewChecklist"] = new JsonArray
                         {
-                            "确认 PLC 符号完整路径存在，不能只确认根 DB 或块名。",
-                            "确认数据类型与 HMI 控件用途兼容。",
-                            "确认该变量允许 HMI 读写；命令类变量还需要事件安全策略。",
-                            "确认映射来源是人工确认或确定性项目规则，不是候选分数自动选择。"
+                            "Confirmar que existe la ruta completa del símbolo PLC; no basta con confirmar el DB raíz o el nombre del bloque.",
+                            "Confirmar que el tipo de dato es compatible con el uso del control HMI.",
+                            "Confirmar que la variable permite lectura/escritura desde HMI; las variables de tipo comando requieren además una política de seguridad de eventos.",
+                            "Confirmar que el origen del mapeo es una confirmación manual o una regla determinista del proyecto, y no una selección automática por la puntuación del candidato."
                         },
                         ["Candidates"] = (mapping["candidates"] as JsonArray)?.DeepClone() ?? new JsonArray()
                     });
@@ -2876,9 +2876,9 @@ namespace TiaMcpServer
         private static Dictionary<string, string>? _hmiTemplateAliases;
 
         /// <summary>
-        /// 确定性别名表（"模板名|HMI标签" → PLC 符号）从**配置**加载，代码里不放任何工程专有映射。
-        /// 环境变量 <c>TIA_MCP_HMI_TEMPLATE_ALIASES</c> 指向一个 JSON 文件；缺省即空表。
-        /// 配置读坏时也返回空表 —— 宁可回落到打分，也不要因为一个坏配置把整个报告打断。
+        /// La tabla determinista de alias ("nombre de plantilla|etiqueta HMI" → símbolo PLC) se carga desde la **configuración**; el código no contiene ningún mapeo específico de un proyecto.
+        /// La variable de entorno <c>TIA_MCP_HMI_TEMPLATE_ALIASES</c> apunta a un archivo JSON; por defecto la tabla está vacía.
+        /// Si la configuración está dañada también se devuelve una tabla vacía: es preferible recurrir a la puntuación que interrumpir todo el informe por una configuración defectuosa.
         /// </summary>
         private static Dictionary<string, string> LoadHmiTemplateAliases()
         {
@@ -2918,11 +2918,11 @@ namespace TiaMcpServer
             ruleName = "";
             evidence = "";
 
-            // 🔑 别名表**不写死在代码里**：它天然属于具体工程（DB 名、符号命名、界面语言各不相同），
-            // 写进通用工具等于把某一个工程固化成默认行为。改由使用者在配置里提供 ——
-            // 环境变量 TIA_MCP_HMI_TEMPLATE_ALIASES 指向一个 JSON 文件：
-            //     { "模板名|HMI标签": "PLC符号", ... }
-            // 未配置 ⇒ 空表 ⇒ 本规则不生效、回落到正常打分（不报错、不阻断）。
+            // 🔑 La tabla de alias **no se fija en el código**: pertenece por naturaleza a un proyecto concreto (los nombres de DB, la nomenclatura de símbolos y el idioma de la interfaz varían),
+            // y incluirla en una herramienta genérica equivale a convertir un único proyecto en el comportamiento por defecto. Debe proporcionarla quien usa la herramienta en la configuración:
+            // la variable de entorno TIA_MCP_HMI_TEMPLATE_ALIASES apunta a un archivo JSON:
+            //     { "nombre de plantilla|etiqueta HMI": "símbolo PLC", ... }
+            // Sin configurar ⇒ tabla vacía ⇒ esta regla no se aplica y se recurre a la puntuación normal (sin error ni bloqueo).
             var aliases = LoadHmiTemplateAliases();
 
             var key = (templateName ?? "") + "|" + (hmiTag ?? "");
@@ -2933,19 +2933,19 @@ namespace TiaMcpServer
                 string.Equals(NormalizePlcSymbol(x.Symbol), NormalizePlcSymbol(targetSymbol), StringComparison.OrdinalIgnoreCase));
             if (candidate == null)
             {
-                evidence = "Deterministic alias target not found in PLC export catalog: " + targetSymbol;
+                evidence = "El destino del alias determinista no se encontró en el catálogo de exportación PLC: " + targetSymbol;
                 return false;
             }
 
             if (!string.Equals(candidate.BlockKind, "GlobalDB", StringComparison.OrdinalIgnoreCase))
             {
-                evidence = "Deterministic alias target is not a GlobalDB member: " + targetSymbol;
+                evidence = "El destino del alias determinista no es un miembro de un GlobalDB: " + targetSymbol;
                 return false;
             }
 
             if (!ArePlcDataTypesCompatible(hmiDataType, candidate.DataType))
             {
-                evidence = "Deterministic alias target data type is incompatible. HMI=" + hmiDataType + ", PLC=" + candidate.DataType;
+                evidence = "El tipo de dato del destino del alias determinista es incompatible. HMI=" + hmiDataType + ", PLC=" + candidate.DataType;
                 return false;
             }
 
@@ -2953,7 +2953,7 @@ namespace TiaMcpServer
             ruleName = "builtin-5t-hmi-template-alias-v1";
             evidence = "Template=" + templateName + ", HmiTag=" + hmiTag + ", OriginalPlcTag=" + originalPlcTag +
                        ", MappedPlcTag=" + mappedPlcTag + ", DataType=" + candidate.DataType +
-                       ", Source=offline PLC export catalog.";
+                       ", Source=catálogo de exportación PLC sin conexión.";
             return true;
         }
 
@@ -2971,14 +2971,14 @@ namespace TiaMcpServer
             if (string.IsNullOrWhiteSpace(mappingPath)) return root;
             if (!File.Exists(mappingPath))
             {
-                (root["warnings"] as JsonArray)?.Add("Mapping file not found.");
+                (root["warnings"] as JsonArray)?.Add("No se encontró el archivo de mapeo.");
                 return root;
             }
 
             try
             {
                 var json = JsonNode.Parse(File.ReadAllText(mappingPath, Encoding.UTF8)) as JsonObject
-                    ?? throw new InvalidOperationException("Mapping root must be a JSON object.");
+                    ?? throw new InvalidOperationException("La raíz del archivo de mapeo debe ser un objeto JSON.");
                 root["format"] = json["Format"]?.ToString() ?? "";
                 var entries = root["entries"] as JsonArray ?? new JsonArray();
                 foreach (var templateNode in json["Templates"] as JsonArray ?? new JsonArray())
@@ -3009,7 +3009,7 @@ namespace TiaMcpServer
             catch (Exception ex)
             {
                 root["error"] = ex.Message;
-                (root["warnings"] as JsonArray)?.Add("Mapping file parse failed: " + ex.Message);
+                (root["warnings"] as JsonArray)?.Add("Error al analizar el archivo de mapeo: " + ex.Message);
             }
 
             return root;
@@ -3237,8 +3237,8 @@ namespace TiaMcpServer
                     ["dbMemberReferences"] = dbMemberRefs,
                     ["status"] = missing.Count == 0 && missingHmiTagDefinitions.Count == 0 && dataTypeMismatches.Count == 0 ? "plc-symbols-present" : "missing-plc-or-hmi-symbols",
                     ["note"] = dbMemberRefs.Count == 0
-                        ? "PLC symbol precheck completed against tag-table exports and/or offline PLC export catalog. Final application still requires TIA readback."
-                        : "DB/member references require additional block/DB member export readback before treating the binding as verified."
+                        ? "La comprobación previa de símbolos PLC se completó contra las exportaciones de tablas de variables y/o el catálogo de exportación PLC sin conexión. La aplicación final sigue requiriendo relectura en TIA."
+                        : "Las referencias a DB/miembros requieren una relectura adicional de la exportación de bloques/miembros de DB antes de considerar verificada la vinculación."
                 });
             }
             return result;
@@ -3311,34 +3311,34 @@ namespace TiaMcpServer
         private static string BuildHmiTemplateSyncPrecheckMarkdown(JsonObject root, string jsonPath)
         {
             var md = new StringBuilder();
-            md.AppendLine("# HMI Template Sync Precheck");
+            md.AppendLine("# Comprobación previa de sincronización de plantillas HMI");
             md.AppendLine();
-            md.AppendLine("Generated: " + root["timestamp"]);
+            md.AppendLine("Generado: " + root["timestamp"]);
             md.AppendLine("JSON: " + jsonPath);
             md.AppendLine();
-            md.AppendLine("## Safety");
-            md.AppendLine("- Read-only PLC tag table export and offline template analysis.");
-            md.AppendLine("- No HMI screen, tag, event, or connection is created or modified.");
-            md.AppendLine("- Delivery package is not modified.");
+            md.AppendLine("## Seguridad");
+            md.AppendLine("- Exportación de solo lectura de tablas de variables PLC y análisis de plantillas sin conexión.");
+            md.AppendLine("- No se crea ni modifica ninguna pantalla, tag, evento ni conexión HMI.");
+            md.AppendLine("- El paquete de entrega no se modifica.");
             md.AppendLine();
 
             var tagExport = root["plcTagExport"] as JsonObject;
-            md.AppendLine("## PLC Tags");
-            md.AppendLine("- PLC software path: " + root["plcSoftwarePath"]);
-            md.AppendLine("- PLC tag table regex: " + (string.IsNullOrWhiteSpace(root["plcTagTableRegex"]?.ToString()) ? "<none>" : root["plcTagTableRegex"]));
-            md.AppendLine("- Max tag tables to export: " + root["maxPlcTagTablesToExport"]);
-            md.AppendLine("- Export mode: " + root["tagExportMode"]);
-            md.AppendLine("- Exported tag tables: " + ((tagExport?["exported"] as JsonArray)?.Count ?? 0));
-            md.AppendLine("- Export failures: " + ((tagExport?["failed"] as JsonArray)?.Count ?? 0));
-            md.AppendLine("- Symbol count: " + tagExport?["symbolCount"]);
+            md.AppendLine("## Tags PLC");
+            md.AppendLine("- Ruta del software PLC: " + root["plcSoftwarePath"]);
+            md.AppendLine("- Expresión regular de tablas de variables PLC: " + (string.IsNullOrWhiteSpace(root["plcTagTableRegex"]?.ToString()) ? "<ninguna>" : root["plcTagTableRegex"]));
+            md.AppendLine("- Máximo de tablas de variables a exportar: " + root["maxPlcTagTablesToExport"]);
+            md.AppendLine("- Modo de exportación: " + root["tagExportMode"]);
+            md.AppendLine("- Tablas de variables exportadas: " + ((tagExport?["exported"] as JsonArray)?.Count ?? 0));
+            md.AppendLine("- Fallos de exportación: " + ((tagExport?["failed"] as JsonArray)?.Count ?? 0));
+            md.AppendLine("- Número de símbolos: " + tagExport?["symbolCount"]);
             md.AppendLine();
 
             var mappingFile = root["mappingFile"] as JsonObject;
-            md.AppendLine("## Mapping File");
-            md.AppendLine("- Path: " + (string.IsNullOrWhiteSpace(root["hmiTemplateMappingPath"]?.ToString()) ? "<none>" : root["hmiTemplateMappingPath"]));
-            md.AppendLine("- Exists: " + mappingFile?["exists"]);
-            md.AppendLine("- Loaded: " + mappingFile?["loaded"]);
-            md.AppendLine("- Effective mappings: " + ((mappingFile?["entries"] as JsonArray)?.Count ?? 0));
+            md.AppendLine("## Archivo de mapeo");
+            md.AppendLine("- Ruta: " + (string.IsNullOrWhiteSpace(root["hmiTemplateMappingPath"]?.ToString()) ? "<ninguna>" : root["hmiTemplateMappingPath"]));
+            md.AppendLine("- Existe: " + mappingFile?["exists"]);
+            md.AppendLine("- Cargado: " + mappingFile?["loaded"]);
+            md.AppendLine("- Mapeos efectivos: " + ((mappingFile?["entries"] as JsonArray)?.Count ?? 0));
             if (!string.IsNullOrWhiteSpace(mappingFile?["error"]?.ToString()))
             {
                 md.AppendLine("- Error: " + mappingFile?["error"]);
@@ -3346,16 +3346,16 @@ namespace TiaMcpServer
             md.AppendLine();
 
             var exportCatalog = root["plcExportCatalog"] as JsonObject;
-            md.AppendLine("## PLC Export Catalog");
-            md.AppendLine("- Directory: " + (string.IsNullOrWhiteSpace(root["plcExportDirectory"]?.ToString()) ? "<none>" : root["plcExportDirectory"]));
-            md.AppendLine("- Mode: " + exportCatalog?["mode"]);
-            md.AppendLine("- Exists: " + exportCatalog?["exists"]);
-            md.AppendLine("- Files scanned: " + exportCatalog?["filesScanned"]);
-            md.AppendLine("- Blocks found: " + ((exportCatalog?["blocks"] as JsonArray)?.Count ?? 0));
-            md.AppendLine("- Export symbols: " + exportCatalog?["symbolCount"]);
+            md.AppendLine("## Catálogo de exportación PLC");
+            md.AppendLine("- Directorio: " + (string.IsNullOrWhiteSpace(root["plcExportDirectory"]?.ToString()) ? "<ninguna>" : root["plcExportDirectory"]));
+            md.AppendLine("- Modo: " + exportCatalog?["mode"]);
+            md.AppendLine("- Existe: " + exportCatalog?["exists"]);
+            md.AppendLine("- Archivos analizados: " + exportCatalog?["filesScanned"]);
+            md.AppendLine("- Bloques encontrados: " + ((exportCatalog?["blocks"] as JsonArray)?.Count ?? 0));
+            md.AppendLine("- Símbolos exportados: " + exportCatalog?["symbolCount"]);
             md.AppendLine();
 
-            md.AppendLine("## Template Results");
+            md.AppendLine("## Resultados de las plantillas");
             if (root["syncPrecheck"] is JsonArray prechecks)
             {
                 foreach (var node in prechecks)
@@ -3366,12 +3366,12 @@ namespace TiaMcpServer
             }
             md.AppendLine();
 
-            md.AppendLine("## Next Verification");
-            md.AppendLine("- Missing PLC symbols must be created or mapped before applying templates.");
-            md.AppendLine("- Every dynamization/action HMI tag must be declared in RequiredTags and mapped to a verified PLC tag or DB member.");
-            md.AppendLine("- HMI tag data types must be compatible with the verified PLC symbol data types.");
-            md.AppendLine("- DB/member references must be verified by exporting/readback of the related DB or block interface.");
-            md.AppendLine("- Event scripts must be read back after actual HMI application in a temporary project.");
+            md.AppendLine("## Siguiente verificación");
+            md.AppendLine("- Los símbolos PLC ausentes deben crearse o mapearse antes de aplicar las plantillas.");
+            md.AppendLine("- Todo tag HMI de dinamización/acción debe declararse en RequiredTags y mapearse a un tag PLC o miembro de DB verificado.");
+            md.AppendLine("- Los tipos de dato de los tags HMI deben ser compatibles con los de los símbolos PLC verificados.");
+            md.AppendLine("- Las referencias a DB/miembros deben verificarse exportando y releyendo la interfaz del DB o bloque correspondiente.");
+            md.AppendLine("- Los scripts de eventos deben releerse tras la aplicación real en HMI en un proyecto temporal.");
             return md.ToString();
         }
 

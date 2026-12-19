@@ -7,12 +7,12 @@ using System.Xml.Linq;
 namespace TiaMcpServer.ModelContextProtocol
 {
     /// <summary>
-    /// Decodes a SimaticML block export (FlgNet ladder + StructuredText SCL) into readable text so a
-    /// model/human can analyze ladder logic WITHOUT hand-parsing wires. Siemens-free: works purely on
-    /// the exported XML string. For each LAD network it reconstructs the power-flow as a boolean-ish
-    /// expression (series = ' · ', parallel = ' + '), shows coils/boxes with their operands, and — the
-    /// hard-to-spot thing — flags contacts whose operand is a LITERAL CONSTANT (e.g. a normally-open
-    /// contact wired to FALSE permanently disables its rung).
+    /// Decodifica una exportación de bloque SimaticML (escalera FlgNet + SCL StructuredText) a texto legible para que un
+    /// modelo o una persona pueda analizar la lógica de escalera SIN analizar los cables a mano. Sin dependencias de Siemens: trabaja solo sobre
+    /// la cadena XML exportada. Para cada segmento LAD reconstruye el flujo de corriente como una expresión casi booleana
+    /// (serie = ' · ', paralelo = ' + '), muestra bobinas/cuadros con sus operandos y, lo más difícil de detectar,
+    /// marca los contactos cuyo operando es una CONSTANTE LITERAL (p. ej. un contacto normalmente abierto
+    /// cableado a FALSE desactiva permanentemente su línea).
     /// </summary>
     public static class LadTextRenderer
     {
@@ -20,7 +20,7 @@ namespace TiaMcpServer.ModelContextProtocol
         {
             XDocument doc;
             try { doc = XDocument.Parse(xml); }
-            catch (Exception ex) { return "Could not parse block XML: " + ex.Message; }
+            catch (Exception ex) { return "No se pudo analizar el XML del bloque: " + ex.Message; }
 
             StripNamespaces(doc);
 
@@ -28,7 +28,7 @@ namespace TiaMcpServer.ModelContextProtocol
             var units = doc.Descendants("SW.Blocks.CompileUnit").ToList();
             if (units.Count == 0)
             {
-                return "No LAD/SCL networks found (block may be a DB/UDT, or an empty program).";
+                return "No se encontraron segmentos LAD/SCL (el bloque puede ser un DB/UDT o un programa vacío).";
             }
 
             int netNo = 0;
@@ -38,10 +38,10 @@ namespace TiaMcpServer.ModelContextProtocol
                 var lang = unit.Descendants("ProgrammingLanguage").FirstOrDefault()?.Value?.Trim() ?? "?";
                 var title = FirstMultilingual(unit, "Title");
                 var comment = FirstMultilingual(unit, "Comment");
-                sb.Append($"── 程序段 {netNo}");
+                sb.Append($"── Segmento {netNo}");
                 if (!string.IsNullOrWhiteSpace(title)) sb.Append($" · {title}");
                 sb.Append($"  [{lang}]\n");
-                if (!string.IsNullOrWhiteSpace(comment)) sb.Append($"   注释: {comment}\n");
+                if (!string.IsNullOrWhiteSpace(comment)) sb.Append($"   Comentario: {comment}\n");
 
                 var flg = unit.Descendants("FlgNet").FirstOrDefault();
                 if (flg != null && (lang.Equals("LAD", StringComparison.OrdinalIgnoreCase) || lang.Equals("FBD", StringComparison.OrdinalIgnoreCase)))
@@ -52,27 +52,27 @@ namespace TiaMcpServer.ModelContextProtocol
                 {
                     var text = SimaticMlText.RenderStructuredText(unit);
                     sb.Append(string.IsNullOrWhiteSpace(text)
-                        ? "   (无代码或纯声明)\n"
+                        ? "   (sin código o solo declaraciones)\n"
                         : IndentBlock(text, "   "));
                 }
                 else
                 {
-                    sb.Append("   (无 FlgNet / 不支持的语言)\n");
+                    sb.Append("   (sin FlgNet / lenguaje no compatible)\n");
                 }
                 sb.Append('\n');
             }
             return sb.ToString().TrimEnd() + "\n";
         }
 
-        // ---- LAD network ----
+        // ---- Segmento LAD ----
 
         private sealed class Part
         {
             public string UId = "";
             public string Name = "";
-            public bool Negated;                 // contact/coil operand negated
-            public string? Instance;             // timer/counter/FB instance name
-            public Dictionary<string, string> Operands = new();  // pin name -> operand text
+            public bool Negated;                 // operando del contacto/bobina negado
+            public string? Instance;             // nombre de la instancia de temporizador/contador/FB
+            public Dictionary<string, string> Operands = new();  // nombre del pin -> texto del operando
         }
 
         private static string RenderLadNetwork(XElement flg)
@@ -96,8 +96,8 @@ namespace TiaMcpServer.ModelContextProtocol
                 parts[uid] = part;
             }
 
-            // Wires: bind operands (Access -> part.pin) and build flow edges (srcPart.out -> dstPart.in).
-            // dstKey "(uid,pin)" -> source描述 (RAIL or "uid:pin")
+            // Cables: enlaza operandos (Access -> part.pin) y construye las aristas de flujo (srcPart.out -> dstPart.in).
+            // dstKey "(uid,pin)" -> descripción del origen (RAIL o "uid:pin")
             var flowSource = new Dictionary<string, string>();
             foreach (var wire in flg.Descendants("Wires").Elements("Wire"))
             {
@@ -107,10 +107,10 @@ namespace TiaMcpServer.ModelContextProtocol
                                 .Select(e => (uid: e.Attribute("UId")?.Value, pin: e.Attribute("Name")?.Value)).Where(t => t.uid != null).ToList();
                 bool hasRail = ends.Any(e => e.Name.LocalName == "Powerrail");
 
-                // operand binding: an Access (IdentCon) tied to a part pin (NameCon).
-                // A LITERAL bound to a CONTACT operand is the important tell: a normally-open contact
-                // wired to 0/FALSE permanently OPENS (disables) its rung; NC or 1/TRUE permanently CLOSES.
-                // Literals on compare/move pins are normal, so only annotate contacts.
+                // Enlace de operandos: un Access (IdentCon) unido a un pin de un elemento (NameCon).
+                // Un LITERAL enlazado al operando de un CONTACTO es la señal importante: un contacto normalmente abierto
+                // cableado a 0/FALSE ABRE (desactiva) permanentemente su línea; NC o 1/TRUE la CIERRA permanentemente.
+                // Los literales en pines de comparación/movimiento son normales, así que solo se anotan los contactos.
                 if (idents.Count > 0)
                 {
                     foreach (var nc in names)
@@ -123,17 +123,17 @@ namespace TiaMcpServer.ModelContextProtocol
                             {
                                 bool truthy = at.text is "1" or "TRUE" or "True";
                                 bool falsy = at.text is "0" or "FALSE" or "False";
-                                // NO contact: passes when operand true; NC (Negated): passes when operand false.
+                                // Contacto NA: deja pasar cuando el operando es verdadero; NC (Negated): deja pasar cuando el operando es falso.
                                 bool alwaysOpen = (!pt.Negated && falsy) || (pt.Negated && truthy);
                                 bool alwaysClosed = (!pt.Negated && truthy) || (pt.Negated && falsy);
-                                text += alwaysOpen ? " ⟨恒断·禁用本行⟩" : alwaysClosed ? " ⟨恒通⟩" : " ⟨常量触点⟩";
+                                text += alwaysOpen ? " ⟨siempre abierto·desactiva esta línea⟩" : alwaysClosed ? " ⟨siempre cerrado⟩" : " ⟨contacto constante⟩";
                             }
                             pt.Operands[pin] = text;
                         }
                     }
                 }
 
-                // flow: split named endpoints into sources (out-like) and destinations (in-like)
+                // Flujo: separa los extremos con nombre en orígenes (tipo salida) y destinos (tipo entrada)
                 bool IsOut(string? pin) => pin != null && (pin.Equals("out", StringComparison.OrdinalIgnoreCase)
                     || pin.Equals("eno", StringComparison.OrdinalIgnoreCase) || pin == "Q" || pin.StartsWith("out"));
                 bool IsIn(string? pin) => pin != null && (pin.Equals("in", StringComparison.OrdinalIgnoreCase)
@@ -150,15 +150,15 @@ namespace TiaMcpServer.ModelContextProtocol
                 }
             }
 
-            // Render every output element: coils and boxes that write (Move/Call/Set...). Trace their EN/in.
+                // Representa cada elemento de salida: bobinas y cuadros que escriben (Move/Call/Set...). Rastrea su EN/in.
             var sb = new StringBuilder();
             var outputs = parts.Values.Where(p => IsCoil(p.Name) || IsWritingBox(p.Name)).ToList();
             if (outputs.Count == 0)
             {
-                // Fallback: just list the parts + operands so nothing is opaque.
+                // Alternativa: solo lista los elementos + operandos para que nada quede opaco.
                 foreach (var p in parts.Values)
                     sb.Append($"   · {p.Name}{FormatOperands(p)}\n");
-                return sb.Length == 0 ? "   (空网络)\n" : sb.ToString();
+                return sb.Length == 0 ? "   (segmento vacío)\n" : sb.ToString();
             }
 
             var guard = new HashSet<string>();
@@ -170,23 +170,23 @@ namespace TiaMcpServer.ModelContextProtocol
                     string expr = flowSource.TryGetValue(inKey, out var src) ? TraceChain(src, parts, flowSource, guard) : "?";
                     string coil = CoilGlyph(outp.Name);
                     string operand = outp.Operands.TryGetValue("operand", out var o) ? o : "?";
-                    sb.Append($"   {operand} {coil}  ⇐  {(string.IsNullOrEmpty(expr) ? "RAIL(恒通)" : expr)}\n");
+                    sb.Append($"   {operand} {coil}  ⇐  {(string.IsNullOrEmpty(expr) ? "RAIL(siempre activo)" : expr)}\n");
                 }
-                else // writing box (MOVE etc.) driven by EN
+                else // cuadro de escritura (MOVE, etc.) controlado por EN
                 {
                     string enKey = outp.UId + ":en";
                     string en = flowSource.TryGetValue(enKey, out var src) ? TraceChain(src, parts, flowSource, guard) : "";
-                    sb.Append($"   当 [{(string.IsNullOrEmpty(en) ? "RAIL(恒通)" : en)}] 时: {DescribeBox(outp)}\n");
+                    sb.Append($"   Cuando [{(string.IsNullOrEmpty(en) ? "RAIL(siempre activo)" : en)}]: {DescribeBox(outp)}\n");
                 }
             }
             return sb.ToString();
         }
 
-        // Trace power flow backward from a source node "uid:pin" (or RAIL) into a series/parallel expression.
+        // Rastrea hacia atrás el flujo de corriente desde un nodo de origen "uid:pin" (o RAIL) hasta una expresión serie/paralelo.
         private static string TraceChain(string node, Dictionary<string, Part> parts, Dictionary<string, string> flowSource, HashSet<string> guard)
         {
             if (node == "RAIL" || string.IsNullOrEmpty(node)) return "";
-            if (!guard.Add(node)) return "…";  // cycle guard
+            if (!guard.Add(node)) return "…";  // protección contra ciclos
             try
             {
                 var uid = node.Split(':')[0];
@@ -206,7 +206,7 @@ namespace TiaMcpServer.ModelContextProtocol
                     string cmp = $"({a} {CompareGlyph(p.Name)} {b})";
                     return Series(upstream, cmp);
                 }
-                if (p.Name == "O")  // OR box: inputs in1,in2,... are parallel branches
+                if (p.Name == "O")  // cuadro OR: las entradas in1,in2,... son ramas en paralelo
                 {
                     var branches = new List<string>();
                     foreach (var pin in p.Operands.Keys.Concat(new[] { "in1", "in2", "in3", "in4" }).Distinct())
@@ -218,7 +218,7 @@ namespace TiaMcpServer.ModelContextProtocol
                     branches = branches.Where(b => !string.IsNullOrEmpty(b)).Distinct().ToList();
                     return branches.Count == 0 ? "" : "(" + string.Join(" + ", branches) + ")";
                 }
-                // timers / edges / other boxes producing power at Q/out
+                // temporizadores / flancos / otros cuadros que producen corriente en Q/out
                 string en = flowSource.TryGetValue(uid + ":in", out var s2) ? TraceChain(s2, parts, flowSource, guard) : "";
                 string box = DescribeBoxInline(p);
                 return Series(en, box);
@@ -229,7 +229,7 @@ namespace TiaMcpServer.ModelContextProtocol
         private static string Series(string upstream, string term)
             => string.IsNullOrEmpty(upstream) ? term : upstream + " · " + term;
 
-        // ---- helpers ----
+        // ---- auxiliares ----
 
         private static bool IsContact(string n) => n == "Contact";
         private static bool IsCoil(string n) => n == "Coil" || n == "SCoil" || n == "RCoil" || n == "SetCoil" || n == "ResetCoil";
@@ -262,9 +262,9 @@ namespace TiaMcpServer.ModelContextProtocol
             var name = p.Name;
             if (p.Instance != null) name += $"[{p.Instance}]";
             var ops = FormatOperands(p);
-            // timers commonly produce power at Q; note it
+            // los temporizadores suelen producir corriente en Q; se indica
             if (p.Name is "TP" or "TON" or "TOF" or "TONR") return $"{name}{ops}.Q";
-            if (p.Name is "PBox" or "NBox" or "P_TRIG" or "N_TRIG" or "Coil_P" or "Coil_N") return $"{name}{ops}(边沿)";
+            if (p.Name is "PBox" or "NBox" or "P_TRIG" or "N_TRIG" or "Coil_P" or "Coil_N") return $"{name}{ops}(flanco)";
             return $"{name}{ops}";
         }
 
@@ -277,8 +277,8 @@ namespace TiaMcpServer.ModelContextProtocol
             return string.IsNullOrEmpty(s) ? "" : $"({s})";
         }
 
-        // Access 文本回读与 SCL/STL 正文重放已抽出到零依赖文件 SimaticMlText（可被离线套件喂真输入）。
-        // 这里不再自带一份 —— 两份副本正是「函数调用被读成 #A.B」那类静默缺陷的温床。
+        // La lectura del texto de Access y la reproducción del cuerpo SCL/STL se han extraído al archivo sin dependencias SimaticMlText (la suite sin conexión puede alimentarlo con entradas reales).
+        // Aquí ya no hay una copia propia: tener dos copias es justo el caldo de cultivo de defectos silenciosos como el de «una llamada a función leída como #A.B».
 
         private static string FirstMultilingual(XElement unit, string composition)
         {

@@ -18,7 +18,7 @@ namespace TiaMcpServer.ModelContextProtocol
 
     public static partial class McpServer
     {
-        [McpServerTool(Name = "DescribeBlockLogic"), Description("[L1][PLC-Software] Lee la LÓGICA de un bloque como TEXTO LEGIBLE: la forma rápida y precisa de analizar LADDER (LAD) sin interpretar a mano el XML FlgNet. Para cada red LAD reconstruye el flujo de energía como una expresión de tipo booleano (serie = ' · ', paralelo = ' + '), muestra las bobinas ( )/(S)/(R) y los cuadros MOVE/comparación/temporizador con sus operandos y, lo más importante, MARCA con '⟨常量⟩' cualquier contacto cuyo operando sea una CONSTANTE LITERAL (un contacto normalmente abierto conectado a FALSE desactiva en silencio toda su red; casi imposible de detectar a simple vista). Las redes SCL/STL se muestran en línea como código. Úselo para entender o revisar la lógica LAD antes de editar. Requiere: Connect + OpenProject + bloque coherente (compile primero si IsConsistent=false; la exportación no funciona en modo en línea: ejecute GoOffline antes). blockPath debe ser la ruta completa 'Grupo/Subgrupo/Nombre' obtenida con GetSoftwareTree.")]
+        [McpServerTool(Name = "DescribeBlockLogic"), Description("[L1][PLC-Software] Lee la LÓGICA de un bloque como TEXTO LEGIBLE: la forma rápida y precisa de analizar LADDER (LAD) sin interpretar a mano el XML FlgNet. Para cada red LAD reconstruye el flujo de energía como una expresión de tipo booleano (serie = ' · ', paralelo = ' + '), muestra las bobinas ( )/(S)/(R) y los cuadros MOVE/comparación/temporizador con sus operandos y, lo más importante, MARCA con '⟨siempre abierto·desactiva esta línea⟩' / '⟨siempre cerrado⟩' / '⟨contacto constante⟩' cualquier contacto cuyo operando sea una CONSTANTE LITERAL (un contacto normalmente abierto conectado a FALSE desactiva en silencio toda su red; casi imposible de detectar a simple vista). Las redes SCL/STL se muestran en línea como código. Úselo para entender o revisar la lógica LAD antes de editar. Requiere: Connect + OpenProject + bloque coherente (compile primero si IsConsistent=false; la exportación no funciona en modo en línea: ejecute GoOffline antes). blockPath debe ser la ruta completa 'Grupo/Subgrupo/Nombre' obtenida con GetSoftwareTree.")]
         public static ResponseBlockLogic DescribeBlockLogic(
             [Description("softwarePath: ruta del software PLC, p. ej. '5T车' o 'PLC_1' (de GetProjectTree)")] string softwarePath,
             [Description("blockPath: ruta completa 'Grupo/Subgrupo/Nombre' obtenida con GetSoftwareTree")] string blockPath)
@@ -50,7 +50,7 @@ namespace TiaMcpServer.ModelContextProtocol
                     BlockPath = blockPath,
                     Language = lang,
                     Readable = readable,
-                    Message = $"Lógica de '{block.Name}' [{lang}] decodificada. Los contactos en serie se unen con ' · ' y las ramas en paralelo con ' + '; '⟨常量⟩' marca un contacto conectado a una constante literal (red desactivada o forzada).",
+                    Message = $"Lógica de '{block.Name}' [{lang}] decodificada. Los contactos en serie se unen con ' · ' y las ramas en paralelo con ' + '; '⟨siempre abierto·desactiva esta línea⟩' / '⟨siempre cerrado⟩' / '⟨contacto constante⟩' marca un contacto conectado a una constante literal (red desactivada o forzada).",
                     Meta = new JsonObject { ["timestamp"] = DateTime.Now, ["success"] = true, ["language"] = lang }
                 };
             }
