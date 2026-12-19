@@ -1,0 +1,342 @@
+{
+ "generatedBy": "scripts/Generate-DocIndex.py",
+ "count": 42,
+ "items": [
+  {
+   "path": "AGENTS.md",
+   "title": "AGENTS.md — 接手本仓库的入口",
+   "kind": "entry",
+   "summary": "任何 agent / 任何人接手本仓库时的唯一入口：这是什么、先读什么、怎么自检、硬规则、加东西时的义务",
+   "when": "第一次接触本仓库（换电脑、换 agent、换人）时最先读这一份",
+   "env": "none"
+  },
+  {
+   "path": "CHANGELOG.md",
+   "title": "更新记录 / Changelog",
+   "kind": "doc",
+   "summary": "版本变更记录：每版的新增 / 变更（含行为变更）/ 修复 / 移除，以及工具总数",
+   "when": "升级前、排查回归、确认某个行为从哪一版开始变",
+   "env": "none"
+  },
+  {
+   "path": "README.en.md",
+   "title": "TIA Portal Engineering MCP",
+   "kind": "doc",
+   "summary": "An MCP server built on Siemens Openness. It lets MCP clients and AI agents (WorkBuddy, Claude Desktop,",
+   "when": "",
+   "env": "none"
+  },
+  {
+   "path": "README.md",
+   "title": "TIA Portal Engineering MCP",
+   "kind": "doc",
+   "summary": "基于 Siemens Openness 的 MCP 服务端，让 AI 客户端（WorkBuddy / Claude Desktop / Cursor / VS Code 等）",
+   "when": "",
+   "env": "none"
+  },
+  {
+   "path": "bootstrap.ps1",
+   "title": "SUMMARY: 一行式安装入口：可直接从 GitHub 拉取并调用 install-mcp.ps1；不带版本时只探测并给出下一条命令（不猜）",
+   "kind": "script",
+   "summary": "一行式安装入口：可直接从 GitHub 拉取并调用 install-mcp.ps1；不带版本时只探测并给出下一条命令（不猜）",
+   "when": "别人要把本 MCP 装到自己机器上时，复制 README 里那条一行命令即可",
+   "env": "python"
+  },
+  {
+   "path": "docs/AI_spec_prompt.md",
+   "title": "让任意 AI 生成 tia spec 的提示词",
+   "kind": "doc",
+   "summary": "把下面这段（连同 tia schema 的输出）贴给任意 AI（Claude / GPT / Gemini / 国产模型均可），",
+   "when": "",
+   "env": "none"
+  },
+  {
+   "path": "docs/CLI_quickstart.md",
+   "title": "tia 命令行 —— 5 分钟上手",
+   "kind": "doc",
+   "summary": "v2.0 起，交付包里的 同一个 exe 既是 MCP 服务，也是命令行 tia。",
+   "when": "",
+   "env": "none"
+  },
+  {
+   "path": "docs/HMI_Unified_画面生成规范与模板.md",
+   "title": "WinCC Unified 画面生成规范",
+   "kind": "doc",
+   "summary": "本规范用于生成 WinCC Unified 画面、标签、按钮动作和动态化绑定。模板文件位于 templates/hmi/，均为可读、可修改、可直接应用的 designJson。",
+   "when": "",
+   "env": "none"
+  },
+  {
+   "path": "docs/basic-plc-template-library.md",
+   "title": "PLC 指令与模板说明",
+   "kind": "doc",
+   "summary": "本说明用于配合 templates/plc/ 生成通用 PLC 程序结构。模板覆盖 SCL、LAD 调用网络、变量表、UDT、全局 DB、FC、FB 和 HMI 接口 DB。",
+   "when": "",
+   "env": "none"
+  },
+  {
+   "path": "docs/full-project-generation-runbook.md",
+   "title": "完整项目生成运行手册",
+   "kind": "doc",
+   "summary": "本手册描述从空项目生成 PLC + WinCC Unified 工程的完整流程。所有文件均在交付包内。",
+   "when": "",
+   "env": "none"
+  },
+  {
+   "path": "docs/hmi-connection-driver-matrix.md",
+   "title": "HMI 连接驱动选择表",
+   "kind": "doc",
+   "summary": "本文件给出 EnsureUnifiedHmiConnection 与 TIA 内创建 HMI 连接时，通讯驱动（CommunicationDriver） 的取值规则。驱动错配会导致 HMI 变量整列红字、运行时无值或连接处显示「未连接」。",
+   "when": "",
+   "env": "none"
+  },
+  {
+   "path": "docs/hmi-plc-tag-binding-and-addressing.md",
+   "title": "HMI ↔ PLC 变量绑定（默认采用绝对地址）",
+   "kind": "doc",
+   "summary": "本包统一以 绝对地址 方式建立 WinCC Unified 与 PLC 的变量互连。原因：",
+   "when": "",
+   "env": "none"
+  },
+  {
+   "path": "docs/plc-network-patterns-expanded.md",
+   "title": "PLC 程序扩展：网络与指令模式（提炼自工程实践 + SKILL 已验证子集）",
+   "kind": "doc",
+   "summary": "本页在 docs/basic-plc-template-library.md 与 tools/tiaportal-mcp/skill/SKILL.md（LAD §9–11、SCL §10）基础上，补充 常用网络结构 与 扩展指令方向，便于在…",
+   "when": "",
+   "env": "none"
+  },
+  {
+   "path": "docs/project-roadmap.md",
+   "title": "TIA Portal Engineering MCP — Project Roadmap",
+   "kind": "doc",
+   "summary": "Project identity, scope, architecture, and phased plan for TIA Portal V19 support.",
+   "when": "Planning implementation, deployment, or verification of this project.",
+   "env": "none"
+  },
+  {
+   "path": "docs/tool-capability-matrix.md",
+   "title": "MCP 工具能力矩阵",
+   "kind": "doc",
+   "summary": "本文件由源码中的 McpServerTool 静态抽取生成，运行时仍以 tools/list 为准。",
+   "when": "",
+   "env": "none"
+  },
+  {
+   "path": "docs/在线实时读值_使用指南.md",
+   "title": "在线实时读值使用指南",
+   "kind": "doc",
+   "summary": "在线实时读值使用指南：如何在不改程序的前提下读取 PLC 当前变量值",
+   "when": "要在真机上读实时值时",
+   "env": "none"
+  },
+  {
+   "path": "docs/工具使用说明与介绍.md",
+   "title": "TIA Portal Openness 工具 —— 使用说明与介绍（v2.0）",
+   "kind": "doc",
+   "summary": "一个驱动西门子 TIA Portal（博途） 做自动化工程的工具：连接博途、建项目、加硬件（PLC / WinCC Unified HMI）、生成 PLC 程序（UDT / 全局 DB / 标签表 / SCL / 梯形图）、生成 HMI 画…",
+   "when": "",
+   "env": "none"
+  },
+  {
+   "path": "install-mcp.ps1",
+   "title": "SUMMARY: 单文件安装器：探测本机 TIA（≥V18）→ 选构建/启动器 → 写进已装客户端配置 → 体检；幂等、改前备份",
+   "kind": "script",
+   "summary": "单文件安装器：探测本机 TIA（≥V18）→ 选构建/启动器 → 写进已装客户端配置 → 体检；幂等、改前备份",
+   "when": "新机器或同事的机器要装这套 MCP 时（先 -DryRun 看计划）",
+   "env": "python"
+  },
+  {
+   "path": "manifest/package-manifest.json",
+   "title": "package-manifest.json",
+   "kind": "manifest",
+   "summary": "交付包元数据：版本号、能力快照、入口与自检记录",
+   "when": "",
+   "env": "none"
+  },
+  {
+   "path": "manifest/tools-list.json",
+   "title": "tools-list.json",
+   "kind": "manifest",
+   "summary": "工具权威清单（由真引擎 tools/list 生成；改工具后必须重生成）",
+   "when": "",
+   "env": "none"
+  },
+  {
+   "path": "scripts/Check-DeadToolReferences.py",
+   "title": "Windows 上的 Python 默认按 cp1252 输出（GitHub Actions 的 windows runner 就是），",
+   "kind": "script",
+   "summary": "死引用闸：工具描述里点名的工具，必须真的注册过。",
+   "when": "",
+   "env": "python"
+  },
+  {
+   "path": "scripts/Check-LiteProfile.py",
+   "title": "lite 档闸门",
+   "kind": "script",
+   "summary": "lite 档闸门：只拿到精简工具集的模型仍必须能走完黄金路径",
+   "when": "改 lite 名册或核心工具时",
+   "env": "python"
+  },
+  {
+   "path": "scripts/Check-ManifestConsistency.py",
+   "title": "Windows 上的 Python 默认按 cp1252 输出（GitHub Actions 的 windows runner 就是），",
+   "kind": "script",
+   "summary": "Manifest 一致性闸：两份 manifest 必须彼此自洽。",
+   "when": "",
+   "env": "python"
+  },
+  {
+   "path": "scripts/Check-VersionConsistency.py",
+   "title": "版本一致性闸",
+   "kind": "script",
+   "summary": "版本一致性闸：csproj 与 package-manifest 的版本号必须彼此一致",
+   "when": "发版或改版本号时",
+   "env": "python"
+  },
+  {
+   "path": "scripts/Generate-DocIndex.py",
+   "title": "-*- coding: utf-8 -*-",
+   "kind": "script",
+   "summary": "生成并校验 docs/INDEX.md + docs/index.json：把全部文档/脚本/清单编成可检索索引",
+   "when": "新增或改名任何文档、脚本、清单之后；CI 的 content-index 也会跑 --check",
+   "env": "python"
+  },
+  {
+   "path": "scripts/Generate-ToolCapabilityMatrix.ps1",
+   "title": "[McpServerTool] attributes live across the McpServer partial files (McpServer.cs,",
+   "kind": "script",
+   "summary": "Regenerate docs/tool-capability-matrix.md from the [McpServerTool] attributes in McpServer.cs.",
+   "when": "",
+   "env": "none"
+  },
+  {
+   "path": "scripts/Generate-ToolsList.py",
+   "title": "Generate-ToolsList.py",
+   "kind": "script",
+   "summary": "Regenerate manifest/tools-list.json from a built MCP engine's real tools/list response.",
+   "when": "",
+   "env": "python"
+  },
+  {
+   "path": "scripts/Set-TiaVersion.ps1",
+   "title": "Set-TiaVersion.ps1",
+   "kind": "script",
+   "summary": "Set-TiaVersion.ps1",
+   "when": "",
+   "env": "tia"
+  },
+  {
+   "path": "scripts/Smoke-ArgDiagnostics.py",
+   "title": "-*- coding: utf-8 -*-",
+   "kind": "script",
+   "summary": "端到端验「参数诊断」接线真的生效（不需要 TIA）。",
+   "when": "",
+   "env": "python"
+  },
+  {
+   "path": "scripts/Smoke-ConnectIsolated.py",
+   "title": "-*- coding: utf-8 -*-",
+   "kind": "script",
+   "summary": "ConnectIsolated 的真机冒烟 —— **仅本地手动跑，绝不要放进 CI**。",
+   "when": "",
+   "env": "python"
+  },
+  {
+   "path": "scripts/Smoke-ResponseParking.py",
+   "title": "-*- coding: utf-8 -*-",
+   "kind": "script",
+   "summary": "端到端验「大响应寄存」的接线真的生效（不是只编译通过）。",
+   "when": "",
+   "env": "python"
+  },
+  {
+   "path": "scripts/Validate-Bundle.ps1",
+   "title": "Validate-Bundle.ps1",
+   "kind": "script",
+   "summary": "Offline validation: required files, JSON parse, blueprint bundle list, tool roster count.",
+   "when": "",
+   "env": "none"
+  },
+  {
+   "path": "scripts/tia_project_audit.py",
+   "title": "-*- coding: utf-8 -*-",
+   "kind": "script",
+   "summary": "TIA 工程体检（只读）v0.2 —— 采集 + 分析 + 出报告。",
+   "when": "",
+   "env": "python"
+  },
+  {
+   "path": "switch-version.ps1",
+   "title": "SUMMARY: 切换 MCP 使用的 TIA 版本：列出本机已装版本 → 让用户选 → 改写配置里的 TIA_MCP_VERSION（只改这一项）",
+   "kind": "script",
+   "summary": "切换 MCP 使用的 TIA 版本：列出本机已装版本 → 让用户选 → 改写配置里的 TIA_MCP_VERSION（只改这一项）",
+   "when": "想换一个 TIA 版本工作、或安装时选了\"跟随当前 TIA\"现在想固定下来",
+   "env": "python"
+  },
+  {
+   "path": "tia-v20.cmd",
+   "title": "tia-v20.cmd",
+   "kind": "script",
+   "summary": "命令行入口：同一个 exe 的 tia 子命令（如 doctor）",
+   "when": "",
+   "env": "python"
+  },
+  {
+   "path": "tia.cmd",
+   "title": "tia.cmd",
+   "kind": "script",
+   "summary": "命令行入口：同一个 exe 的 tia 子命令（如 doctor）",
+   "when": "",
+   "env": "python"
+  },
+  {
+   "path": "tools/tiaportal-mcp/detect_tia_version.ps1",
+   "title": "TIA Portal installation discovery for tia_mcp_launcher.bat",
+   "kind": "script",
+   "summary": "TIA Portal installation discovery for tia_mcp_launcher.bat",
+   "when": "",
+   "env": "tia"
+  },
+  {
+   "path": "tools/tiaportal-mcp/skill/SKILL.md",
+   "title": "TIA Portal MCP — Single Skill",
+   "kind": "doc",
+   "summary": "This is the operating skill for TIA Portal MCP automation. The",
+   "when": "",
+   "env": "none"
+  },
+  {
+   "path": "tools/tiaportal-mcp/tia_mcp_launcher.bat",
+   "title": "tia_mcp_launcher.bat",
+   "kind": "script",
+   "summary": "命令行入口：同一个 exe 的 tia 子命令（如 doctor）",
+   "when": "",
+   "env": "python"
+  },
+  {
+   "path": "配置MCP-v18.bat",
+   "title": "配置MCP-v18.bat",
+   "kind": "script",
+   "summary": "按 TIA 版本一键把本 MCP 注册进已安装客户端（转调 install-mcp.ps1，改前备份）",
+   "when": "",
+   "env": "python"
+  },
+  {
+   "path": "配置MCP-v20.bat",
+   "title": "配置MCP-v20.bat",
+   "kind": "script",
+   "summary": "按 TIA 版本一键把本 MCP 注册进已安装客户端（转调 install-mcp.ps1，改前备份）",
+   "when": "",
+   "env": "python"
+  },
+  {
+   "path": "配置MCP.bat",
+   "title": "配置MCP.bat",
+   "kind": "script",
+   "summary": "按 TIA 版本一键把本 MCP 注册进已安装客户端（转调 install-mcp.ps1，改前备份）",
+   "when": "",
+   "env": "python"
+  }
+ ]
+}
