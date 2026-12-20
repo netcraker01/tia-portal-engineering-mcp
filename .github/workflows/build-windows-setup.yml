@@ -55,6 +55,7 @@ jobs:
       actions: read
       contents: write
     steps:
+      - uses: actions/checkout@v7
       - uses: actions/download-artifact@v7
         with:
           name: TiaMcp-Setup
