@@ -1,0 +1,53 @@
+name: Build Windows setup
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "installer/**"
+      - "tools/tiaportal-mcp/launcher/**"
+      - "runtime/**"
+      - ".github/workflows/build-windows-setup.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: "8.0.x"
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+
+      - name: Build tray launcher
+        run: dotnet build tools/tiaportal-mcp/launcher/TiaMcpLauncher.csproj --configuration Release
+
+      - name: Run launcher contract tests
+        run: python -m unittest discover -s tools/tiaportal-mcp/launcher -p "test_launcher.py" -v
+
+      - name: Run installer contract tests
+        run: python -m unittest discover -s installer -p "test_*.py" -v
+
+      - name: Install Inno Setup
+        shell: pwsh
+        run: choco install innosetup --yes --no-progress
+
+      - name: Build setup wizard
+        shell: pwsh
+        run: ./installer/build.ps1
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: TiaMcp-Setup
+          path: installer/output/TiaMcp-Setup.exe
+          if-no-files-found: error
+          retention-days: 30
+          compression-level: 0
