@@ -71,47 +71,131 @@ namespace TiaMcpServer.Siemens
 
                 using var passwordScope = AttachPasswordHandler(provider.Configuration, password);
 
+                // First preserve the normal Openness behavior. On multi-NIC hosts the
+                // default PG/PC route can point at the wrong adapter, however, while
+                // the PLC remains reachable through another ConfigurationTargetInterface.
+                // If the default route cannot reach the PLC, retry each configured
+                // target route before reporting NotReachable.
+                string? preselectedRoute = null;
+                try
+                {
+                    var initialConfiguration = provider.Configuration;
+                    var initialCandidates = CollectDownloadTargets(
+                        initialConfiguration,
+                        Environment.GetEnvironmentVariable("TIA_MCP_PGPC_INTERFACE"),
+                        includeAddressCandidates: true);
+                    if (initialCandidates.Count > 0
+                        && TryApplyRoute(initialConfiguration, initialCandidates[0].Value, out _))
+                    {
+                        preselectedRoute = initialCandidates[0].Key;
+                    }
+                }
+                catch { }
+
                 OnlineState resultState;
-                if (!string.IsNullOrWhiteSpace(ipAddress))
+                string? initialError = null;
+                try
                 {
-                    var goOnlineWithAddr = provider.GetType()
-                        .GetMethods(BindingFlags.Public | BindingFlags.Instance)
-                        .FirstOrDefault(m => m.Name == "GoOnline" && m.GetParameters().Length == 1);
-
-                    if (goOnlineWithAddr != null)
-                    {
-                        var addrType = goOnlineWithAddr.GetParameters()[0].ParameterType;
-                        var addrCtor = addrType.GetConstructor(new[] { typeof(string) });
-                        if (addrCtor != null)
-                        {
-                            var addr = addrCtor.Invoke(new object[] { ipAddress! });
-                            var rawState = goOnlineWithAddr.Invoke(provider, new[] { addr });
-                            resultState = rawState is OnlineState os ? os : OnlineState.Offline;
-                        }
-                        else
-                        {
-                            resultState = provider.GoOnline();
-                        }
-                    }
-                    else
-                    {
-                        resultState = provider.GoOnline();
-                    }
+                    resultState = InvokeGoOnline(provider, ipAddress);
                 }
-                else
+                catch (Exception initialException)
                 {
-                    resultState = provider.GoOnline();
+                    var realInitialException = initialException is TargetInvocationException tie
+                        && tie.InnerException != null
+                        ? tie.InnerException
+                        : initialException;
+                    initialError = realInitialException.Message;
+                    resultState = OnlineState.NotReachable;
+                }
+                if (IsSuccessfulOnlineState(resultState))
+                {
+                    var response = BuildOnlineResponse(resultState, softwarePath);
+                    if (!string.IsNullOrWhiteSpace(preselectedRoute))
+                        response.Message = $"{response.Message} Route={preselectedRoute}.";
+                    return response;
                 }
 
-                var stateName = resultState.ToString();
-                bool isOnline = stateName == "Online";
-                return new ResponseOnlineState
+                // Protected/Incompatible prove that a route reached a CPU; trying
+                // another interface would hide the actionable result. Only retry
+                // failed reachability states.
+                if (!IsReachabilityFailure(resultState))
+                    return BuildOnlineResponse(resultState, softwarePath);
+
+                var pgPcInterface = Environment.GetEnvironmentVariable("TIA_MCP_PGPC_INTERFACE");
+                object? configuration;
+                List<KeyValuePair<string, object>> candidates;
+                try
                 {
-                    State = stateName,
-                    IsOnline = isOnline,
-                    IsReachable = isOnline || stateName == "Protected",
-                    Message = BuildOnlineStateMessage(stateName, softwarePath)
-                };
+                    configuration = provider.Configuration;
+                    candidates = CollectDownloadTargets(configuration, pgPcInterface, includeAddressCandidates: true);
+                }
+                catch (Exception routeDiscoveryException)
+                {
+                    var realRouteDiscoveryException = routeDiscoveryException is TargetInvocationException tie
+                        && tie.InnerException != null
+                        ? tie.InnerException
+                        : routeDiscoveryException;
+                    return new ResponseOnlineState
+                    {
+                        State = resultState.ToString(),
+                        IsOnline = false,
+                        IsReachable = false,
+                        Message = $"{BuildOnlineStateMessage(resultState.ToString(), softwarePath)} Route discovery failed: {realRouteDiscoveryException.Message}"
+                    };
+                }
+
+                if (candidates.Count == 0)
+                {
+                    var availableRoutes = ListPgPcInterfaces(configuration);
+                    var noRoutesResponse = BuildOnlineResponse(resultState, softwarePath);
+                    noRoutesResponse.Message =
+                        $"{noRoutesResponse.Message} No PG/PC target routes found. Available interfaces: {availableRoutes}.";
+                    return noRoutesResponse;
+                }
+
+                var attempts = new List<string>();
+                if (!string.IsNullOrWhiteSpace(initialError))
+                    attempts.Add($"default=error:{initialError}");
+                foreach (var candidate in candidates)
+                {
+                    try
+                    {
+                        // A failed GoOnline can leave Openness in a local online
+                        // session even though State is NotReachable. Siemens
+                        // rejects ApplyConfiguration while that session exists,
+                        // so clear it before selecting the next PG/PC route.
+                        try { provider.GoOffline(); } catch { }
+                        if (!TryApplyRoute(configuration, candidate.Value, out var applyError))
+                        {
+                            attempts.Add($"{candidate.Key}=apply-failed:{applyError ?? "unknown"}");
+                            continue;
+                        }
+                        resultState = InvokeGoOnline(provider, ipAddress);
+                        attempts.Add($"{candidate.Key}={resultState}");
+
+                        if (IsSuccessfulOnlineState(resultState) || !IsReachabilityFailure(resultState))
+                        {
+                            var response = BuildOnlineResponse(resultState, softwarePath);
+                            response.Message = $"{response.Message} Route={candidate.Key}.";
+                            return response;
+                        }
+                    }
+                    catch (Exception routeException)
+                    {
+                        var realRouteException = routeException is TargetInvocationException tie
+                            && tie.InnerException != null
+                            ? tie.InnerException
+                            : routeException;
+                        attempts.Add($"{candidate.Key}=error:{realRouteException.Message}");
+                    }
+                }
+
+                var finalResponse = BuildOnlineResponse(resultState, softwarePath);
+                var configurationStatus = configuration?.GetType()
+                    .GetProperty("IsConfigured")?.GetValue(configuration)?.ToString() ?? "?";
+                finalResponse.Message =
+                    $"{finalResponse.Message} Configuration.IsConfigured={configurationStatus}. PG/PC route attempts: {string.Join(" | ", attempts)}.";
+                return finalResponse;
             }
             catch (Exception ex)
             {
@@ -119,6 +203,59 @@ namespace TiaMcpServer.Siemens
                 return new ResponseOnlineState { State = "NotReachable", IsOnline = false, IsReachable = false, Message = $"GoOnline failed: {ex.Message}" };
             }
             });
+        }
+
+        private static OnlineState InvokeGoOnline(OnlineProvider provider, string? ipAddress)
+        {
+            if (string.IsNullOrWhiteSpace(ipAddress))
+                return provider.GoOnline();
+
+            var goOnlineWithAddr = provider.GetType()
+                .GetMethods(BindingFlags.Public | BindingFlags.Instance)
+                .FirstOrDefault(m => m.Name == "GoOnline" && m.GetParameters().Length == 1);
+
+            if (goOnlineWithAddr != null)
+            {
+                var addrType = goOnlineWithAddr.GetParameters()[0].ParameterType;
+                var addrCtor = addrType.GetConstructor(new[] { typeof(string) });
+                if (addrCtor != null)
+                {
+                    var addr = addrCtor.Invoke(new object[] { ipAddress! });
+                    var rawState = goOnlineWithAddr.Invoke(provider, new[] { addr });
+                    if (rawState is OnlineState state)
+                        return state;
+                }
+            }
+
+            return provider.GoOnline();
+        }
+
+        private static bool IsSuccessfulOnlineState(OnlineState state)
+        {
+            var stateName = state.ToString();
+            return stateName == "Online" || stateName == "Protected";
+        }
+
+        private static bool IsReachabilityFailure(OnlineState state)
+        {
+            var stateName = state.ToString();
+            return stateName == "Offline"
+                || stateName == "Connecting"
+                || stateName == "NotReachable"
+                || stateName == "Disconnecting";
+        }
+
+        private static ResponseOnlineState BuildOnlineResponse(OnlineState resultState, string softwarePath)
+        {
+            var stateName = resultState.ToString();
+            bool isOnline = stateName == "Online";
+            return new ResponseOnlineState
+            {
+                State = stateName,
+                IsOnline = isOnline,
+                IsReachable = isOnline || stateName == "Protected",
+                Message = BuildOnlineStateMessage(stateName, softwarePath)
+            };
         }
 
         public ResponseMessage GoOffline(string softwarePath)

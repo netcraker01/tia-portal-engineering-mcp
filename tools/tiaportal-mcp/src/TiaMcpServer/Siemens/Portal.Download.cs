@@ -215,7 +215,8 @@ namespace TiaMcpServer.Siemens
                     foreach (var pcInterface in EnumerateReflectedProperty(mode, "PcInterfaces"))
                     {
                         var ifName = pcInterface?.GetType().GetProperty("Name")?.GetValue(pcInterface)?.ToString() ?? "?";
-                        names.Add($"{modeName}: {ifName}");
+                        var ifNumber = pcInterface?.GetType().GetProperty("Number")?.GetValue(pcInterface)?.ToString() ?? "?";
+                        names.Add($"{modeName}: {ifName}[{ifNumber}]");
                     }
                 }
             }
@@ -227,7 +228,9 @@ namespace TiaMcpServer.Siemens
         // matches the filter (case-insensitive substring; null/empty filter = collect all).
         // Matching targets are ordered: filter-matching ones first (both mode+interface considered).
         private static List<KeyValuePair<string, object>> CollectDownloadTargets(
-            object? connectionConfiguration, string? pgPcInterface)
+            object? connectionConfiguration,
+            string? pgPcInterface,
+            bool includeAddressCandidates = false)
         {
             var list = new List<KeyValuePair<string, object>>();
             if (connectionConfiguration == null) return list;
@@ -239,6 +242,7 @@ namespace TiaMcpServer.Siemens
                     foreach (var pcInterface in EnumerateReflectedProperty(mode, "PcInterfaces"))
                     {
                         var ifName = pcInterface?.GetType().GetProperty("Name")?.GetValue(pcInterface)?.ToString() ?? "";
+                        var ifNumber = pcInterface?.GetType().GetProperty("Number")?.GetValue(pcInterface)?.ToString() ?? "?";
                         if (!string.IsNullOrWhiteSpace(pgPcInterface))
                         {
                             bool hit = modeName.IndexOf(pgPcInterface, StringComparison.OrdinalIgnoreCase) >= 0
@@ -249,7 +253,39 @@ namespace TiaMcpServer.Siemens
                         {
                             if (target == null) continue;
                             var tgtName = target.GetType().GetProperty("Name")?.GetValue(target)?.ToString() ?? "?";
-                            list.Add(new KeyValuePair<string, object>($"{modeName}/{ifName}/{tgtName}", target));
+                            list.Add(new KeyValuePair<string, object>($"{modeName}/{ifName}[{ifNumber}]/{tgtName}", target));
+                        }
+
+                        if (!includeAddressCandidates) continue;
+
+                        foreach (var subnet in EnumerateReflectedProperty(pcInterface, "Subnets"))
+                        {
+                            var subnetName = subnet?.GetType().GetProperty("Name")?.GetValue(subnet)?.ToString() ?? "?";
+                            foreach (var address in EnumerateReflectedProperty(subnet, "Addresses"))
+                            {
+                                if (address == null) continue;
+                                var addressName = address.GetType().GetProperty("Name")?.GetValue(address)?.ToString()
+                                    ?? address.GetType().GetProperty("Address")?.GetValue(address)?.ToString()
+                                    ?? "?";
+                                list.Add(new KeyValuePair<string, object>(
+                                    $"{modeName}/{ifName}[{ifNumber}]/Subnet:{subnetName}/{addressName}",
+                                    address));
+                            }
+
+                            foreach (var gateway in EnumerateReflectedProperty(subnet, "Gateways"))
+                            {
+                                var gatewayName = gateway?.GetType().GetProperty("Name")?.GetValue(gateway)?.ToString() ?? "?";
+                                foreach (var address in EnumerateReflectedProperty(gateway, "Addresses"))
+                                {
+                                    if (address == null) continue;
+                                    var addressName = address.GetType().GetProperty("Name")?.GetValue(address)?.ToString()
+                                        ?? address.GetType().GetProperty("Address")?.GetValue(address)?.ToString()
+                                        ?? "?";
+                                    list.Add(new KeyValuePair<string, object>(
+                                        $"{modeName}/{ifName}[{ifNumber}]/Gateway:{gatewayName}/{addressName}",
+                                        address));
+                                }
+                            }
                         }
                     }
                 }
@@ -259,18 +295,34 @@ namespace TiaMcpServer.Siemens
         }
 
         // Best-effort: apply the online route for the chosen target before Download.
-        private static void TryApplyRoute(object connectionConfiguration, object target)
+        private static bool TryApplyRoute(object connectionConfiguration, object target)
+            => TryApplyRoute(connectionConfiguration, target, out _);
+
+        private static bool TryApplyRoute(
+            object connectionConfiguration,
+            object target,
+            out string? error)
         {
+            error = null;
             try
             {
                 var applyMethod = connectionConfiguration.GetType()
                     .GetMethods(BindingFlags.Public | BindingFlags.Instance)
                     .FirstOrDefault(m => m.Name == "ApplyConfiguration"
                         && m.GetParameters().Length == 1
-                        && m.GetParameters()[0].ParameterType.Name == "ConfigurationTargetInterface");
-                applyMethod?.Invoke(connectionConfiguration, new[] { target });
+                        && m.GetParameters()[0].ParameterType.IsInstanceOfType(target));
+                if (applyMethod == null) return false;
+                var result = applyMethod.Invoke(connectionConfiguration, new[] { target });
+                return result is bool applied ? applied : true;
             }
-            catch { }
+            catch (Exception ex)
+            {
+                var real = ex is TargetInvocationException tie && tie.InnerException != null
+                    ? tie.InnerException
+                    : ex;
+                error = real.Message.Replace("\r", " ").Replace("\n", " ");
+                return false;
+            }
         }
 
         // Read a property by name and materialize it as a sequence (Openness compositions are
