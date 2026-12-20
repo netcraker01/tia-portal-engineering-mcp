@@ -39,8 +39,35 @@ function Ok([string]$msg) {
 
 Write-Host "Raíz del paquete: $root"
 
-$exe = Join-Path $root "tools\tiaportal-mcp\src\TiaMcpServer\bin\Release\net48\TiaMcpServer.exe"
-if (-not (Test-Path -LiteralPath $exe)) { Fail "Falta el ejecutable del servidor: $exe" } else { Ok "TiaMcpServer.exe presente" }
+$runtimeVersions = [ordered]@{
+    18 = "runtime\v18"
+    19 = "runtime\v19"
+    20 = "runtime\v20"
+    21 = "runtime\v21"
+}
+foreach ($version in $runtimeVersions.Keys) {
+    $runtimeDir = Join-Path $root $runtimeVersions[$version]
+    $exe = Join-Path $runtimeDir "TiaMcpServer.exe"
+    $settings = Join-Path $runtimeDir "appsettings.json"
+    if (-not (Test-Path -LiteralPath $exe)) {
+        Fail "Falta el ejecutable compilado para TIA V$version: $exe"
+    }
+    else {
+        Ok "Runtime compilado V$version presente"
+    }
+    if (-not (Test-Path -LiteralPath $settings)) {
+        Ok "Runtime V$version usa valores predeterminados (appsettings.json opcional)"
+    }
+    else {
+        $settingsText = Get-Content -LiteralPath $settings -Raw -Encoding UTF8
+        if ($settingsText -notmatch '"httpApiKey"\s*:\s*""') {
+            Fail "El paquete V$version debe llevar httpApiKey vacío; los tokens se crean solo en la instalación local"
+        }
+        else {
+            Ok "Configuración V$version sin secretos de instalación"
+        }
+    }
+}
 
 $readme = Join-Path $root "README.md"
 if (-not (Test-Path -LiteralPath $readme)) { Fail "Falta README.md" } else { Ok "README.md presente" }

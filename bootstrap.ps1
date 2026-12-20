@@ -243,6 +243,20 @@ if ($Version -gt 0 -and $Version -lt 18) {
     Die "V$Version es inferior a V18 y no es compatible con este MCP."
 }
 
+# Fail before downloading/unpacking anything. Elevate as the same TIA user, not
+# another administrator: both the private runtime and interactive task belong to it.
+if (-not $DryRun) {
+    if ([Environment]::OSVersion.Platform -ne [PlatformID]::Win32NT) { Die 'Installation requires Windows.' }
+    if ($PSVersionTable.PSVersion.Major -ne 5) { Die 'Use Windows PowerShell 5.1 (powershell.exe), not PowerShell Core.' }
+    $identity = [Security.Principal.WindowsIdentity]::GetCurrent()
+    $principal = New-Object Security.Principal.WindowsPrincipal($identity)
+    if (-not $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
+        Die 'Run Windows PowerShell as administrator under the SAME account that runs TIA. HTTP.sys/task/firewall setup requires elevation. No changes were made.'
+    }
+} else {
+    Say '[DryRun] No download, extraction, writes, secrets or task startup. Real installation requires administrator elevation under the TIA user account.'
+}
+
 # ── Obtención del paquete ───────────────────────────────────────────────────────────────────────
 $pkg = $null
 if ($Source) {
@@ -251,6 +265,13 @@ if ($Source) {
 } elseif ((Test-Path (Join-Path $Dest 'install-mcp.ps1'))) {
     $pkg = $Dest
     Ok "Se reutiliza el paquete existente: $pkg (para forzar la actualización, elimine este directorio y vuelva a ejecutar)"
+} elseif (Test-Path (Join-Path $PSScriptRoot 'install-mcp.ps1')) {
+    $pkg = $PSScriptRoot
+} elseif ($DryRun) {
+    Say "[DryRun] Would download/extract the package to $Dest and invoke install-mcp.ps1."
+    Say '[DryRun] Keep local stdio clients; install a private version-matched runtime with a random bearer token, HTTP.sys port 8765, interactive-logon task and Domain/Private LocalSubnet firewall rule.'
+    Say '[DryRun] No firewall profile will be enabled. Real installation refuses disabled firewall profiles and task/port/ownership conflicts, and verifies HTTP process/health/authentication without attaching to TIA.'
+    exit 0
 } else {
     Say ''
     [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
@@ -302,6 +323,7 @@ if (-not (Test-Path $installer)) { Die "El paquete no contiene install-mcp.ps1: 
 # Se usa splatting con tabla hash: un splat de matriz se trata como «parámetros posicionales» y nombres como `-TiaMajorVersion` se pasarían como valor al primer parámetro
 # (ocurrió de verdad: '-TiaMajorVersion' se enlazó a -Client y falló la coincidencia de ValidateSet).
 $installArgs = @{}
+$installArgs['Source'] = $pkg
 if ($Version -gt 0) { $installArgs['TiaMajorVersion'] = $Version } else { $installArgs['FollowOpenTia'] = $true }
 if ($Lite.IsPresent)   { $installArgs['Lite'] = $true }
 if ($DryRun.IsPresent) { $installArgs['DryRun'] = $true }
@@ -312,5 +334,6 @@ Say ("  Invocando el instalador: install-mcp.ps1 " + (($installArgs.GetEnumerato
     if ($_.Value -is [bool]) { "-$($_.Key)" } else { "-$($_.Key) $($_.Value)" }
 }) -join ' '))
 Say ''
+$global:LASTEXITCODE = 0
 & $installer @installArgs
 exit $LASTEXITCODE

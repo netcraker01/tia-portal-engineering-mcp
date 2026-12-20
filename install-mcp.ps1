@@ -10,7 +10,14 @@
     deja el motor en su sitio, escribe el registro del MCP en la configuración de los clientes
     y al final realiza una comprobación. Es idempotente y puede ejecutarse varias veces; antes de modificar la configuración crea una copia *.bak.
 
-    Frente a 配置MCP.bat / 配置MCP-v20.bat, incluidos en el repositorio, hace tres cosas más:
+    Also installs authenticated HTTP on TCP 8765 from a private per-user runtime copy.
+    Local clients continue to use stdio. The remote endpoint is pinned to one TIA
+    version and starts at interactive logon, without connecting to TIA during setup.
+    Existing firewall profiles must be enabled with default inbound Block; this
+    installer never enables a profile. HTTP is plaintext: use a trusted LAN/tunnel.
+    An owned deployment is reused unchanged; upgrades require explicit removal.
+
+    Frente a configure-mcp.bat / configure-mcp-v20.bat, incluidos en el repositorio, hace tres cosas más:
        1. Detecta automáticamente V18 / V19 / V20 / V21;
       2. Admite WorkBuddy (~/.workbuddy/mcp.json): el comando config incluido en el exe aún no lista este host;
       3. Si el equipo no tiene el paquete descomprimido, puede descargarlo directamente de GitHub.
@@ -44,6 +51,12 @@
 
 .PARAMETER Remove
     Elimina la entrada tia-portal de la configuración de destino (el resto del contenido no cambia).
+    Also removes only matching owned HTTP components. Stop the HTTP task manually
+    before removal; the installer never interrupts an existing running task.
+
+.PARAMETER SkipDoctor
+    Retained for compatibility. Installation now uses process/HTTP health/auth checks
+    rather than doctor, avoiding machine repairs or any MCP/TIA operation.
 
 .EXAMPLE
     powershell -ExecutionPolicy Bypass -File install-mcp.ps1
@@ -54,7 +67,8 @@
     powershell -ExecutionPolicy Bypass -File install-mcp.ps1 -DryRun
 
 .NOTES
-    No necesita permisos de administrador. Al terminar, reinicie el cliente de IA.
+    Requires an elevated Windows PowerShell session for HTTP.sys, the logon task and firewall rule.
+    Local clients remain on stdio. The remote bearer token is stored only in a private installed runtime.
 #>
 [CmdletBinding()]
 param(
@@ -84,6 +98,365 @@ function Step { param($m) Write-Host "`n==> $m" -ForegroundColor Cyan }
 function Ok   { param($m) Write-Host "  [ok]   $m" -ForegroundColor Green }
 function Warn { param($m) Write-Host "  [warn] $m" -ForegroundColor Yellow }
 function Die  { param($m) Write-Host "`n[x] $m" -ForegroundColor Red; exit 1 }
+
+# This check precedes downloads, client backups, directory creation and secret generation.
+function Assert-InstallerAdministrator {
+    if ([Environment]::OSVersion.Platform -ne [PlatformID]::Win32NT) {
+        throw 'Installation requires Windows.'
+    }
+    if ($PSVersionTable.PSVersion.Major -ne 5) { throw 'Use Windows PowerShell 5.1 (powershell.exe), not PowerShell Core.' }
+    $identity = [Security.Principal.WindowsIdentity]::GetCurrent()
+    $principal = New-Object Security.Principal.WindowsPrincipal($identity)
+    if (-not $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
+        throw 'Run Windows PowerShell as administrator, using the SAME Windows account that runs TIA. No changes were made.'
+    }
+}
+if ($DryRun) {
+    Say '[DryRun] No writes, downloads, token generation or task startup. Real installation/removal requires administrator elevation under the TIA user account.'
+} else {
+    Assert-InstallerAdministrator
+}
+
+# Remote provisioning is deliberately separate from local stdio registration.
+# Existing deployments are reused only when every owned component matches. Upgrades
+# require explicit removal; never overwrite a task, reservation or runtime of unknown origin.
+function Invoke-HttpNetsh {
+    param([string[]]$Arguments)
+    $text = & "$env:SystemRoot\System32\netsh.exe" http @Arguments 2>&1 | Out-String
+    if ($LASTEXITCODE -ne 0) { throw "HTTP.sys operation failed (exit $LASTEXITCODE). No global HTTP settings were changed." }
+    return $text
+}
+
+function Assert-NoReparsePath {
+    param([string]$Path)
+    $item = [IO.Path]::GetFullPath($Path)
+    while ($item) {
+        if ((Test-Path -LiteralPath $item) -and
+            ((Get-Item -LiteralPath $item -Force).Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+            throw "Refusing reparse point in installation path: $item"
+        }
+        $item = Split-Path -Parent $item
+    }
+}
+
+function Get-HttpInstallSpec {
+    param([int]$Version)
+    $sid = [Security.Principal.WindowsIdentity]::GetCurrent().User.Value
+    $base = Join-Path $env:LOCALAPPDATA 'TiaPortalMcp-Http'
+    $runtime = Join-Path $base 'runtime'
+    @{
+        Base = $base; Runtime = $runtime; Exe = (Join-Path $runtime 'TiaMcpServer.exe')
+        Marker = (Join-Path $base 'installer-owner.json')
+        Settings = (Join-Path $runtime 'appsettings.json')
+        Sid = $sid; Version = $Version; Prefix = 'http://+:8765/'
+        Sddl = "D:(A;;GX;;;$sid)"
+        Task = "TiaPortalMcp-Http-$sid"; Rule = "TiaPortalMcp-Http-$sid"
+        Description = "TiaPortalMcp installer HTTP endpoint v1; owner=$sid"
+        Arguments = "--tia-major-version $Version --transport http --http-prefix http://+:8765/"
+    }
+}
+
+function Assert-PrivateHttpTree {
+    param($Spec)
+    Assert-NoReparsePath $Spec.Base
+    foreach ($path in @($Spec.Base) + @(Get-ChildItem -LiteralPath $Spec.Base -Recurse -Force | ForEach-Object { $_.FullName })) {
+        $acl = Get-Acl -LiteralPath $path
+        $owner = $acl.GetOwner([Security.Principal.SecurityIdentifier]).Value
+        if ($owner -notin @($Spec.Sid, 'S-1-5-32-544')) { throw "Unexpected runtime owner: $path" }
+        foreach ($ace in $acl.GetAccessRules($true, $true, [Security.Principal.SecurityIdentifier])) {
+            if ($ace.AccessControlType -eq 'Allow' -and
+                $ace.IdentityReference.Value -notin @($Spec.Sid, 'S-1-5-18', 'S-1-5-32-544')) {
+                throw "Runtime ACL permits another account: $path"
+            }
+        }
+        if ($path -eq $Spec.Base -and -not $acl.AreAccessRulesProtected) { throw 'Private runtime root must not inherit permissions.' }
+    }
+}
+
+function Assert-HttpTask {
+    param($Spec, $Task)
+    $actions = @($Task.Actions)
+    $triggers = @($Task.Triggers)
+    if ($Task.Description -ne $Spec.Description -or $actions.Count -ne 1 -or
+        $actions[0].Execute -ne $Spec.Exe -or $actions[0].Arguments -ne $Spec.Arguments -or
+        $actions[0].WorkingDirectory -ne $Spec.Runtime -or
+        $Task.Principal.UserId -ne $Spec.Sid -or $Task.Principal.LogonType -ne 'Interactive' -or
+        $Task.Principal.RunLevel -ne 'Limited' -or $triggers.Count -ne 1 -or
+        $triggers[0].CimClass.CimClassName -ne 'MSFT_TaskLogonTrigger' -or $triggers[0].UserId -ne $Spec.Sid -or
+        $Task.Settings.MultipleInstances -ne 'IgnoreNew' -or $Task.Settings.ExecutionTimeLimit -ne 'PT0S') {
+        throw 'Conflicting scheduled task. Refusing to modify or stop it.'
+    }
+}
+
+function Assert-HttpRule {
+    param($Spec, $Rule)
+    $port = $Rule | Get-NetFirewallPortFilter
+    $address = $Rule | Get-NetFirewallAddressFilter
+    if ($Rule.Description -ne $Spec.Description -or $Rule.Direction -ne 'Inbound' -or
+        $Rule.Action -ne 'Allow' -or $Rule.Enabled -ne 'True' -or
+        "$($Rule.Profile)" -ne 'Domain, Private' -or $Rule.EdgeTraversalPolicy -ne 'Block' -or
+        "$($port.Protocol)" -notin @('TCP', '6') -or "$($port.LocalPort)" -ne '8765' -or
+        "$($address.RemoteAddress)" -ne 'LocalSubnet') {
+        throw 'Conflicting firewall rule. Refusing to modify it.'
+    }
+}
+
+function Get-HttpPortReservations {
+    $text = Invoke-HttpNetsh @('show', 'urlacl')
+    # URL tokens are not localized, unlike netsh's surrounding field labels.
+    return @([regex]::Matches($text, '(?i)https?://[^\s]+:8765/[^\s]*') | ForEach-Object { $_.Value })
+}
+
+function Assert-HttpReservation {
+    param($Spec)
+    $urls = @(Get-HttpPortReservations)
+    $text = Invoke-HttpNetsh @('show', 'urlacl', "url=$($Spec.Prefix)")
+    $descriptors = @([regex]::Matches($text, 'D:\([^\r\n]+') | ForEach-Object { $_.Value.Trim() })
+    if ($urls.Count -ne 1 -or $urls[0] -ne $Spec.Prefix -or
+        $descriptors.Count -ne 1 -or $descriptors[0] -ne $Spec.Sddl) {
+        throw 'Conflicting HTTP.sys reservation on port 8765. Refusing to modify it.'
+    }
+}
+
+function Get-HttpStatus {
+    param([string]$Path, [string]$Token)
+    # No proxy, redirects, cookies or default credentials; never send the token off-host.
+    $request = [Net.HttpWebRequest]::Create("http://127.0.0.1:8765$Path")
+    $request.Proxy = $null
+    $request.AllowAutoRedirect = $false
+    $request.Timeout = 2000
+    if ($Token) { $request.Headers['Authorization'] = "Bearer $Token" }
+    try { $response = $request.GetResponse() }
+    catch [Net.WebException] {
+        if (-not $_.Exception.Response) { throw 'Local HTTP endpoint is not responding.' }
+        $response = $_.Exception.Response
+    }
+    try {
+        $reader = New-Object IO.StreamReader($response.GetResponseStream())
+        try { return @{ Status = [int]$response.StatusCode; Body = $reader.ReadToEnd() } }
+        finally { $reader.Dispose() }
+    } finally { $response.Dispose() }
+}
+
+function Assert-HttpHealth {
+    param($Spec, [string]$Token)
+    $listeners = @(Get-NetTCPConnection -State Listen | Where-Object { $_.LocalPort -eq 8765 })
+    if ($listeners.Count -eq 0 -or @($listeners | Where-Object { $_.OwningProcess -ne 4 }).Count -gt 0) {
+        throw 'Port 8765 has an unexpected non-HTTP.sys listener.'
+    }
+    $serviceState = Invoke-HttpNetsh @('show', 'servicestate', 'view=session', 'verbose=yes')
+    $registered = @([regex]::Matches($serviceState, '(?i)https?://[^\s]+:8765/[^\s]*') |
+        ForEach-Object { $_.Value } | Sort-Object -Unique)
+    if ($registered.Count -ne 1 -or $registered[0] -ne $Spec.Prefix) {
+        throw 'Port 8765 has conflicting HTTP.sys registrations.'
+    }
+    $processes = @(Get-CimInstance Win32_Process -Filter "Name='TiaMcpServer.exe'" |
+        Where-Object { $_.ExecutablePath -eq $Spec.Exe -and $_.CommandLine.EndsWith($Spec.Arguments) })
+    if ($processes.Count -ne 1) { throw 'Expected exactly one installed HTTP server process.' }
+    $health = Get-HttpStatus '/mcp/health' ''
+    $body = $health.Body | ConvertFrom-Json
+    if ($health.Status -ne 200 -or $body.server -ne 'TIA Portal MCP' -or
+        $body.transport -ne 'http' -or [string]::IsNullOrWhiteSpace($body.build)) { throw 'Unexpected HTTP health identity.' }
+    # GET /mcp is method-rejected only AFTER authentication, without invoking any MCP/TIA operation.
+    if ((Get-HttpStatus '/mcp' '').Status -ne 401 -or
+        (Get-HttpStatus '/mcp' 'installer-invalid-token').Status -ne 401 -or
+        (Get-HttpStatus '/mcp' $Token).Status -ne 405) { throw 'HTTP bearer authentication verification failed.' }
+}
+
+function Install-HttpEndpoint {
+    param($Engine, [string]$PortalLocation, [bool]$DoRemove, [bool]$PlanOnly)
+    if ($PlanOnly) {
+        Say '[DryRun] HTTP: private copy in %LOCALAPPDATA%\TiaPortalMcp-Http\runtime; cryptographically random bearer key in private appsettings.json only.'
+        Say '[DryRun] Reserve http://+:8765/ for this user; limited interactive-logon task; inbound TCP 8765 Domain/Private + LocalSubnet only, never Public.'
+        Say '[DryRun] Requires elevation and enabled firewall profiles (installer NEVER enables them); refuse port/task/ownership conflicts; verify process, health and authentication. No TIA attach.'
+        if ($DoRemove) { Say '[DryRun] Remove only matching owned HTTP components; a running task must be stopped manually first.' }
+        return
+    }
+    $spec = Get-HttpInstallSpec $Engine.Version
+    if ($root -and ([IO.Path]::GetFullPath($spec.Base) + '\').StartsWith(
+        ([IO.Path]::GetFullPath($root).TrimEnd('\') + '\'), [StringComparison]::OrdinalIgnoreCase)) {
+        throw 'Private HTTP runtime must be outside the package/checkout.'
+    }
+    Assert-NoReparsePath $spec.Base
+    # Serializes this installer's operations across elevated processes and users.
+    $mutex = New-Object Threading.Mutex($false, 'Global\TiaPortalMcp-Http-Installer')
+    if (-not $mutex.WaitOne(0)) { $mutex.Dispose(); throw 'Another HTTP installation is in progress.' }
+    try {
+        foreach ($command in @('Get-ScheduledTask', 'Register-ScheduledTask', 'Get-NetFirewallRule', 'Get-NetFirewallProfile',
+                               'New-NetFirewallRule', 'Get-NetTCPConnection', 'Get-CimInstance')) {
+            Get-Command $command -ErrorAction Stop | Out-Null
+        }
+        $task = Get-ScheduledTask -TaskPath '\' | Where-Object { $_.TaskName -eq $spec.Task }
+        $rule = Get-NetFirewallRule -PolicyStore PersistentStore | Where-Object { $_.Name -eq $spec.Rule }
+        $exists = Test-Path -LiteralPath $spec.Base
+        if ($exists) {
+            Assert-PrivateHttpTree $spec
+            if (-not (Test-Path -LiteralPath $spec.Marker)) { throw 'Runtime directory is not owned by this installer.' }
+            $owner = Get-Content -LiteralPath $spec.Marker -Raw | ConvertFrom-Json
+            if ($owner.schema -ne 1 -or $owner.sid -ne $spec.Sid -or $owner.version -ne $spec.Version) {
+                throw 'Installed HTTP version/owner differs. Remove using its original TIA version before reinstalling.'
+            }
+            if (@($owner.files).Count -lt 2 -or
+                @($owner.files | Where-Object { $_.name -eq 'TiaMcpServer.exe' }).Count -ne 1 -or
+                @($owner.files | Where-Object { $_.name -eq 'appsettings.json' }).Count -ne 1) {
+                throw 'Incomplete runtime ownership manifest.'
+            }
+            foreach ($file in $owner.files) {
+                if ($file.name -ne [IO.Path]::GetFileName($file.name) -or
+                    (Get-FileHash -LiteralPath (Join-Path $spec.Runtime $file.name) -Algorithm SHA256).Hash -ne $file.hash) {
+                    throw 'Owned runtime has changed; refusing automatic replacement/removal.'
+                }
+            }
+            if (-not $task -or -not $rule) { throw 'Incomplete existing installation; refusing automatic repair of unknown components.' }
+            Assert-HttpTask $spec $task
+            Assert-HttpRule $spec $rule
+            Assert-HttpReservation $spec
+            if ($DoRemove) {
+                if ($task.State -eq 'Running') { throw 'Stop the owned HTTP task manually before removal; installer never interrupts an existing TIA session.' }
+                Unregister-ScheduledTask -TaskPath '\' -TaskName $spec.Task -Confirm:$false
+                Remove-NetFirewallRule -PolicyStore PersistentStore -Name $spec.Rule
+                $null = Invoke-HttpNetsh @('delete', 'urlacl', "url=$($spec.Prefix)")
+                Remove-Item -LiteralPath $spec.Base -Recurse -Force
+                Ok 'Removed owned HTTP installation.'
+                return
+            }
+            $payload = @(Get-ChildItem -LiteralPath (Split-Path -Parent $Engine.Path) -File | Where-Object {
+                $_.Extension -in @('.dll', '.exe') -or $_.Name -eq 'TiaMcpServer.exe.config'
+            })
+            if ($payload.Count -ne @($owner.files | Where-Object { $_.name -ne 'appsettings.json' }).Count) {
+                throw 'Package payload differs. Explicit removal is required before upgrading.'
+            }
+            foreach ($file in $payload) {
+                if ((Get-FileHash -LiteralPath $file.FullName -Algorithm SHA256).Hash -ne
+                    (Get-FileHash -LiteralPath (Join-Path $spec.Runtime $file.Name) -Algorithm SHA256).Hash) {
+                    throw 'Package differs from installed HTTP runtime. Explicit removal is required before upgrading.'
+                }
+            }
+        } else {
+            if ($task -or $rule -or @(Get-HttpPortReservations).Count -gt 0) { throw 'Conflicting task, firewall rule or URL reservation; no changes made.' }
+            if ($DoRemove) { Ok 'No owned HTTP installation.'; return }
+            if (@(Get-NetTCPConnection -State Listen | Where-Object { $_.LocalPort -eq 8765 }).Count -gt 0) {
+                throw 'TCP port 8765 is already in use; no changes made.'
+            }
+        }
+        # A disabled profile would make the intended scope ineffective. Fail closed,
+        # rather than changing the user's firewall policy or exposing Public networks.
+        $profiles = @(Get-NetFirewallProfile -PolicyStore ActiveStore)
+        if ($profiles.Count -ne 3 -or @($profiles | Where-Object {
+            $_.Enabled -ne $true -or $_.DefaultInboundAction -ne 'Block'
+        }).Count -gt 0) {
+            throw 'Firewall profiles must already be enabled with default inbound Block. Cannot safely expose HTTP; no firewall profile will be enabled or changed.'
+        }
+        $createdRoot = $false; $createdUrl = $false; $createdRule = $false; $createdTask = $false; $started = $false
+        try {
+            if (-not $exists) {
+                $acl = New-Object Security.AccessControl.DirectorySecurity
+                $acl.SetAccessRuleProtection($true, $false)
+                $acl.SetOwner((New-Object Security.Principal.SecurityIdentifier($spec.Sid)))
+                foreach ($id in @($spec.Sid, 'S-1-5-18', 'S-1-5-32-544')) {
+                    $sid = New-Object Security.Principal.SecurityIdentifier($id)
+                    $ace = New-Object Security.AccessControl.FileSystemAccessRule($sid, 'FullControl', 'ContainerInherit,ObjectInherit', 'None', 'Allow')
+                    $acl.AddAccessRule($ace)
+                }
+                # Atomic private directory creation: never write a secret then tighten ACLs.
+                [IO.Directory]::CreateDirectory($spec.Base, $acl) | Out-Null
+                $createdRoot = $true
+                Assert-PrivateHttpTree $spec
+                New-Item -ItemType Directory -Path $spec.Runtime | Out-Null
+                $sourceDir = Split-Path -Parent $Engine.Path
+                foreach ($file in Get-ChildItem -LiteralPath $sourceDir -File) {
+                    if ($file.Extension -in @('.dll', '.exe') -or $file.Name -eq 'TiaMcpServer.exe.config') {
+                        Copy-Item -LiteralPath $file.FullName -Destination $spec.Runtime
+                    }
+                }
+                $bytes = New-Object byte[] 32
+                $rng = [Security.Cryptography.RandomNumberGenerator]::Create()
+                try { $rng.GetBytes($bytes) } finally { $rng.Dispose() }
+                $token = [Convert]::ToBase64String($bytes)
+                # Do not copy package credentials or environment-specific defaults.
+                $settings = @{
+                    tia = @{ majorVersion = $Engine.Version; portalLocation = $PortalLocation }
+                    mcp = @{ transport = 'http'; httpPrefix = $spec.Prefix; httpApiKey = $token }
+                }
+                Write-JsonNoBom -Path $spec.Settings -Object $settings
+                Assert-PrivateHttpTree $spec
+                $files = @(Get-ChildItem -LiteralPath $spec.Runtime -File | ForEach-Object {
+                    @{ name = $_.Name; hash = (Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash }
+                })
+                Write-JsonNoBom -Path $spec.Marker -Object @{ schema = 1; sid = $spec.Sid; version = $spec.Version; files = $files }
+                $null = Invoke-HttpNetsh @('add', 'urlacl', "url=$($spec.Prefix)", "sddl=$($spec.Sddl)")
+                $createdUrl = $true
+                New-NetFirewallRule -PolicyStore PersistentStore -Name $spec.Rule -DisplayName $spec.Rule -Description $spec.Description `
+                    -Direction Inbound -Action Allow -Enabled True -Protocol TCP -LocalPort 8765 `
+                    -Profile Domain,Private -RemoteAddress LocalSubnet -EdgeTraversalPolicy Block | Out-Null
+                $createdRule = $true
+                # Check effective policy too: a GPO may ignore locally installed rules.
+                $effectiveRule = Get-NetFirewallRule -PolicyStore ActiveStore -Name $spec.Rule
+                Assert-HttpRule $spec $effectiveRule
+                $action = New-ScheduledTaskAction -Execute $spec.Exe -Argument $spec.Arguments -WorkingDirectory $spec.Runtime
+                $trigger = New-ScheduledTaskTrigger -AtLogOn -User $spec.Sid
+                $principal = New-ScheduledTaskPrincipal -UserId $spec.Sid -LogonType Interactive -RunLevel Limited
+                $settings = New-ScheduledTaskSettingsSet -ExecutionTimeLimit ([TimeSpan]::Zero) -MultipleInstances IgnoreNew `
+                    -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries
+                Register-ScheduledTask -TaskPath '\' -TaskName $spec.Task -Action $action -Trigger $trigger `
+                    -Principal $principal -Settings $settings -Description $spec.Description | Out-Null
+                $createdTask = $true
+            } else {
+                $token = (Get-Content -LiteralPath $spec.Settings -Raw | ConvertFrom-Json).mcp.httpApiKey
+                if ([string]::IsNullOrWhiteSpace($token)) { throw 'Installed token is missing.' }
+            }
+            Assert-HttpTask $spec (Get-ScheduledTask -TaskPath '\' -TaskName $spec.Task)
+            Assert-HttpRule $spec (Get-NetFirewallRule -PolicyStore ActiveStore -Name $spec.Rule)
+            Assert-HttpReservation $spec
+            if (-not $exists -or $task.State -ne 'Running') {
+                if ($exists -and @(Get-NetTCPConnection -State Listen | Where-Object { $_.LocalPort -eq 8765 }).Count -gt 0) {
+                    throw 'Port 8765 is occupied while the owned task is stopped.'
+                }
+                $started = $true
+                Start-ScheduledTask -TaskPath '\' -TaskName $spec.Task
+            }
+            $healthy = $false
+            for ($attempt = 0; $attempt -lt 30; $attempt++) {
+                try { Assert-HttpHealth $spec $token; $healthy = $true; break }
+                catch { Start-Sleep -Seconds 1 }
+            }
+            if (-not $healthy) { throw 'HTTP process/health/authentication checks failed. Check the installed runtime startup log; no MCP tools were called.' }
+            Ok 'HTTP process, health, unauthenticated rejection and bearer authentication verified.'
+            Say "  Remote MCP URL: http://$env:COMPUTERNAME`:8765/mcp"
+            Say "  Authorization: Bearer $token"
+            Warn 'Treat this token as a password. HTTP is not encrypted: use only a trusted LAN or an encrypted tunnel; never forward port 8765 to the internet.'
+            Warn 'The endpoint runs only while this Windows user is logged on. Local clients still use stdio; HTTP is pinned to the selected TIA version.'
+        } catch {
+            $failure = $_
+            # Only components created/started in this transaction are rolled back.
+            # Never stop any TIA process or a pre-existing running HTTP task.
+            try {
+                if ($started) {
+                    $ownedTask = Get-ScheduledTask -TaskPath '\' -TaskName $spec.Task
+                    Assert-HttpTask $spec $ownedTask
+                    Stop-ScheduledTask -TaskPath '\' -TaskName $spec.Task
+                }
+                if ($createdTask) {
+                    Assert-HttpTask $spec (Get-ScheduledTask -TaskPath '\' -TaskName $spec.Task)
+                    Unregister-ScheduledTask -TaskPath '\' -TaskName $spec.Task -Confirm:$false
+                }
+                if ($createdRule) {
+                    Assert-HttpRule $spec (Get-NetFirewallRule -PolicyStore PersistentStore -Name $spec.Rule)
+                    Remove-NetFirewallRule -PolicyStore PersistentStore -Name $spec.Rule
+                }
+                if ($createdUrl) {
+                    Assert-HttpReservation $spec
+                    $null = Invoke-HttpNetsh @('delete', 'urlacl', "url=$($spec.Prefix)")
+                }
+                if ($createdRoot) {
+                    Assert-PrivateHttpTree $spec
+                    Remove-Item -LiteralPath $spec.Base -Recurse -Force
+                }
+            } catch { Warn 'Rollback could not safely complete. Owned components were retained for administrator inspection; no foreign components were removed.' }
+            throw $failure
+        }
+    } finally { $mutex.ReleaseMutex(); $mutex.Dispose() }
+}
 
 # ── 1. Detección de los TIA Portal instalados ─────────────────────────────────
 function Find-TiaPortal {
@@ -354,6 +727,9 @@ if ($choice.Mode -eq 'pin') {
     }
 }
 $tiaLocation = if ($tia.ContainsKey($tiaVer)) { $tia[$tiaVer] } else { '' }
+if (-not $Remove -and $choice.Mode -eq 'auto' -and $supported.Count -gt 1) {
+    Die 'The HTTP endpoint must be pinned to one version. With multiple TIA versions installed, specify -TiaMajorVersion explicitly; no TIA process will be inspected or attached.'
+}
 
 Step 'Localizando el exe del motor'
 $root = $null
@@ -411,6 +787,18 @@ if ($ConfigPath) {
 }
 foreach ($t in $targets) { Say ("  {0,-12} {1}" -f $t.name, $t.path) }
 
+# Validate client JSON before creating the endpoint. No local client is converted to HTTP.
+if (-not $DryRun) {
+    foreach ($t in $targets) {
+        if (Test-Path -LiteralPath $t.path) {
+            $raw = Get-Content -LiteralPath $t.path -Raw -Encoding UTF8
+            if ($raw.Trim()) { $null = $raw | ConvertFrom-Json }
+        }
+    }
+}
+Step 'Authenticated HTTP endpoint (local client entries remain stdio)'
+Install-HttpEndpoint -Engine $engine -PortalLocation $tiaLocation -DoRemove $Remove.IsPresent -PlanOnly $DryRun.IsPresent
+
 Step $(if ($Remove) { 'Eliminando la configuración' } else { 'Escribiendo la configuración' })
 if ($DryRun) {
     foreach ($t in $targets) { Warn "[DryRun] Se modificaría: $($t.path)" }
@@ -423,13 +811,9 @@ if ($DryRun) {
     }
 }
 
-if (-not $Remove -and -not $DryRun -and $engine -and -not $SkipDoctor) {
-    Step 'Comprobación (doctor)'
-    try {
-        $out = & $engine.Path doctor 2>&1 | Out-String
-        ($out -split "`r?`n") | Where-Object { $_ -match '\S' } | Select-Object -Last 14 | ForEach-Object { Say "  $_" }
-    } catch { Warn "doctor no se ejecutó correctamente: $($_.Exception.Message) (no afecta a la configuración ya escrita)" }
-
+if (-not $Remove -and -not $DryRun -and $engine) {
+    # Health/authentication above are deliberately used instead of doctor (which can
+    # repair machine configuration) or any MCP call that could attach to TIA.
     Step 'Cierre'
     Say '  1) Reinicie el cliente de IA (la configuración se lee al arrancar)'
     Say '  2) Pídale que llame a Bootstrap de tia-portal para verificar la conectividad'

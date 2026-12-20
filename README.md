@@ -2,14 +2,14 @@
 
 > Este repositorio se mantiene a partir del proyecto original `tia-portal-openness-mcp`.
 > La primera fase tiene como objetivo admitir TIA Portal V19 y permitir su uso desde
-> OpenCode en Linux mediante un servicio MCP por HTTP alojado en Windows.
+> clientes locales en Windows y agentes remotos mediante MCP por HTTP autenticado.
 
 [Documento principal](README.md) · [Documento alternativo](README.en.md) · [Índice de documentación](docs/INDEX.md) · [Registro de cambios](CHANGELOG.md)
 
 [![Licencia: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=flat-square)](LICENSE)
 [![TIA Portal](https://img.shields.io/badge/TIA_Portal-V18%20%7C%20V19%20%7C%20V20%20%7C%20V21-009999.svg?style=flat-square)](https://www.siemens.com)
 [![.NET Framework](https://img.shields.io/badge/.NET_Framework-4.8-512BD4.svg?style=flat-square)](https://dotnet.microsoft.com)
-[![MCP](https://img.shields.io/badge/MCP-stdio-000000.svg?style=flat-square)](https://modelcontextprotocol.io)
+[![MCP](https://img.shields.io/badge/MCP-stdio%20%2B%20HTTP-000000.svg?style=flat-square)](https://modelcontextprotocol.io)
 [![Herramientas](https://img.shields.io/badge/tools-232%20%2F%20227%20%2F%20204-2f8f46.svg?style=flat-square)](#herramientas)
 [![Versión](https://img.shields.io/badge/version-2.6.3-blue.svg?style=flat-square)](CHANGELOG.md)
 
@@ -17,8 +17,7 @@ Servidor MCP basado en Siemens Openness que permite a clientes de IA (WorkBuddy 
 leer y escribir directamente proyectos TIA Portal: consultar estructuras, exportar bloques, generar programas PLC, modificar la configuración de hardware, compilar y diagnosticar, y auditar proyectos.
 
 La compilación específica de V19 está terminada y se ha verificado en un equipo Windows con TIA Portal V19.
-El transporte HTTP remoto en Windows y la documentación de despliegue se están incorporando por etapas.
-Consulta el plan detallado en la [hoja de ruta del proyecto](docs/project-roadmap.md).
+El instalador configura el uso local por `stdio` y el endpoint TCP autenticado para agentes remotos.
 
 ---
 
@@ -82,29 +81,170 @@ Antes se guarda y cierra el proyecto. Cada proceso TIA de la misma versión pued
 
 ---
 
-## Inicio rápido
+## Instalación en Windows
 
-### 1. Requisitos previos
+> **Situación actual:** todavía no hay un `setup.exe`. La instalación se realiza
+> con `install-mcp.ps1`; más abajo se describe el instalador gráfico propuesto
+> para una etapa posterior.
 
-| Elemento | Requisito | Consecuencia si falta |
-|---|---|---|
-| Windows | 10 1903+ / 11, x64 | — |
-| TIA Portal | V18 / V19 / V20 / V21, con **Openness** seleccionado durante la instalación | No se detecta; V16/V17 no son compatibles |
-| .NET Framework | 4.8 | El motor no arranca |
-| Grupo de usuarios | El usuario actual pertenece a `Siemens TIA Openness` | Se rechaza la conexión; tras cambiarlo hay que cerrar sesión y volver a entrar |
-| Disco | Unos 40 MB | — |
+### Antes de empezar
 
-### 2. Instalación
+| Requisito | Cómo comprobarlo |
+|---|---|
+| Windows 10 1903+ / Windows 11, 64 bits | El instalador admite Windows PowerShell 5.1 (`powershell.exe`), no PowerShell 7 (`pwsh`). |
+| TIA Portal V18, V19, V20 o V21 con **Openness** instalado | V16/V17 no son compatibles. Elige la misma versión que usarás con el servidor. |
+| .NET Framework 4.8 | Normalmente viene incluido en las versiones compatibles de Windows. |
+| Cuenta Windows en `Siemens TIA Openness` | Si acabas de añadirla, cierra sesión y vuelve a entrar antes de instalar. |
+| Firewall: los tres perfiles activos y entrada bloqueada por defecto | El instalador no activa perfiles ni cambia la política. |
+| Acceso al paquete | Este repositorio es privado: debes tener acceso a GitHub para descargar el ZIP. |
+
+Comprueba el estado del firewall en PowerShell:
 
 ```powershell
-# Consultar primero lo detectado (solo lectura, sin escribir configuración)
-powershell -File tools\tiaportal-mcp\detect_tia_version.ps1 -List
-
-# Instalación interactiva: listar las versiones locales de TIA → confirmar → escribir la configuración MCP
-powershell -ExecutionPolicy Bypass -File .\install-mcp.ps1
+Get-NetFirewallProfile | Format-Table Name, Enabled, DefaultInboundAction
 ```
 
-Configuración manual (registra **una sola** entrada):
+Los tres perfiles deben mostrar `Enabled=True` y `DefaultInboundAction=Block`.
+Si alguno está desactivado o permite entrada por defecto, el instalador se
+detiene antes de registrar clientes o crear el endpoint. **No cambies la política
+del firewall solo para superar esta comprobación**; solicita la aprobación del
+administrador de la máquina.
+
+Comprueba también .NET Framework 4.8 o posterior:
+
+```powershell
+$release = (Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\NET Framework Setup\NDP\v4\Full' -Name Release -ErrorAction SilentlyContinue).Release
+if ($release -ge 528040) { ".NET Framework 4.8 o posterior detectado (Release=$release)" } else { "Falta .NET Framework 4.8 (Release=$release)" }
+```
+
+Consulta las versiones de TIA detectadas desde la carpeta descomprimida:
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tools\tiaportal-mcp\detect_tia_version.ps1 -List
+```
+
+### Instalación paso a paso
+
+1. En GitHub, descarga el ZIP de la rama `main` (`Code` → `Download ZIP`) y
+   descomprímelo en una carpeta local. No ejecutes el instalador desde dentro
+   del ZIP.
+2. Cierra los clientes de IA que vayas a configurar. Abre **Windows PowerShell
+   5.1 como administrador con la misma cuenta Windows que usa TIA Portal**.
+   No elijas otra cuenta en el diálogo de UAC: el runtime y la tarea pertenecen
+   a la cuenta actual.
+3. Entra en la carpeta descomprimida y ejecuta el instalador, sustituyendo `19`
+   por la versión de TIA elegida:
+
+   ```powershell
+   cd "C:\ruta\carpeta-descomprimida"
+   powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\install-mcp.ps1 -TiaMajorVersion 19
+   ```
+
+   Si prefieres que el instalador muestre las versiones detectadas y pregunte
+   cuál usar, ejecuta `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\install-mcp.ps1`
+   sin el parámetro. Cuando hay varias versiones instaladas, el endpoint HTTP
+   debe quedar fijado a una de ellas.
+4. Lee el resultado. El instalador conserva los clientes locales en `stdio`,
+   crea el endpoint TCP autenticado y muestra su URL y token. Guarda el token
+   inmediatamente en un gestor de contraseñas; no lo pongas en archivos
+   compartidos, incidencias ni capturas.
+5. **No muevas ni borres la carpeta descomprimida.** Los clientes locales usan
+   desde allí `tia_mcp_launcher.bat`; cambiar la ruta deja esas conexiones rotas.
+6. Vuelve a abrir el cliente de IA. Para OpenCode u otro agente remoto, configura
+   la URL y el encabezado Bearer siguiendo
+   [la guía de clientes MCP](docs/mcp-ide-and-tool-visibility.md).
+
+Para revisar el plan sin modificar el equipo, ejecuta:
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\install-mcp.ps1 -DryRun -TiaMajorVersion 19
+```
+
+`-DryRun` no descarga el paquete, no escribe archivos, no genera el token ni
+inicia la tarea. Debe ejecutarse desde el paquete ya descomprimido y no sustituye
+la instalación real.
+
+### Qué instala y cómo comprobarlo
+
+- Registra los clientes locales detectados por `stdio` y crea copias `.bak` de
+  sus configuraciones antes de editarlas.
+- Copia el motor de la versión elegida en un directorio privado de la cuenta
+  Windows, guarda allí el token y registra una reserva HTTP.sys, una tarea al
+  iniciar sesión y una regla del Firewall limitada a Domain/Private y
+  `LocalSubnet`.
+- No se conecta a TIA, no abre proyectos y no invoca herramientas de ingeniería
+  durante la instalación. El endpoint solo se ejecuta mientras la cuenta tenga
+  una sesión iniciada.
+
+Comprueba la salud HTTP local con:
+
+```powershell
+Invoke-WebRequest -UseBasicParsing http://127.0.0.1:8765/mcp/health
+```
+
+La respuesta debe ser HTTP 200 y mostrar el servicio TIA Portal MCP. En
+`http://<IP-de-Windows>:8765/mcp`, la petición sin token debe rechazarse. El
+token se transmite por HTTP sin cifrar: usa solo una LAN de confianza o una VPN;
+no reenvíes el puerto a Internet. Para cambiar el token o reparar una
+instalación incompleta, detén y elimina la instalación existente antes de
+volver a instalar; no sustituyas manualmente su runtime privado.
+
+### Solución de problemas
+
+| Síntoma | Acción |
+|---|---|
+| «Use Windows PowerShell 5.1» | Abre `powershell.exe`; no uses PowerShell 7 (`pwsh`). |
+| No detecta TIA | Confirma que Openness está instalado. Para una ruta no estándar, ejecuta `setx TiaPortalLocation "D:\Siemens\Automation\Portal V19"`, abre una terminal nueva y vuelve a ejecutar. |
+| Firewall desactivado o entrada no bloqueada por defecto | El instalador falla deliberadamente sin cambiar la política. Pide al administrador que revise el firewall. |
+| No se puede descargar el ZIP | Comprueba que tu cuenta tenga acceso al repositorio privado o descarga el ZIP en otro equipo autorizado y cópialo a la VM. |
+| La tarea o el puerto 8765 ya existen | No los borres a ciegas. El instalador se detiene ante componentes que no puede identificar como propios. |
+| El cliente no ve el servidor | Reinicia el cliente después de instalar y revisa que su configuración apunte al launcher extraído. |
+
+Para retirar la configuración, vuelve a ejecutar
+`powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\install-mcp.ps1 -Remove`
+desde la carpeta descomprimida y con elevación. Si la tarea HTTP está ejecutándose,
+detén primero **solo esa tarea** desde el Programador de tareas; el instalador no
+la interrumpe por su cuenta.
+
+### Instalador gráfico `.exe` (siguiente etapa)
+
+El diseño solicitado es viable. El `setup.exe` debe comprobar requisitos antes
+de instalar, colocar los archivos en una ruta estable y crear un acceso directo
+**TIA Portal MCP**. Al abrir ese acceso directo, el lanzador debe detectar las
+versiones de TIA disponibles, pedir que se elija una y arrancar la compilación
+correspondiente. El servidor no se iniciará automáticamente al iniciar sesión.
+
+Mientras esté activo, el programa de bandeja debe mostrar el log en una ventana
+minimizada a la bandeja del sistema. El menú del icono permitirá abrir los logs y
+salir; salir debe detener el proceso MCP que ese lanzador inició, sin cerrar TIA
+ni afectar procesos ajenos.
+
+La comprobación de dependencias de uso normal debe cubrir .NET Framework 4.8
+(aceptando una versión posterior compatible), TIA Portal con Openness y la
+política de Firewall necesaria para el endpoint autenticado. Si falta .NET, el
+instalador podrá ofrecer el instalador oficial; no instalará Python ni el SDK de
+.NET, porque solo se necesitan para desarrollo/comprobaciones del repositorio.
+No instalará TIA Portal ni Openness automáticamente.
+
+Una opción práctica para generar el paquete gráfico es Inno Setup, pero no
+bastaría con envolver el script actual: hay que sustituir la tarea actual de
+inicio de sesión por el lanzador controlado por acceso directo, preservar la
+configuración por usuario y coordinar HTTP.sys/Firewall sin cambiar la cuenta
+que usa TIA. **Ese ejecutable y el comportamiento de bandeja todavía no están
+implementados.** Antes de distribuirlo hay que probar instalación, actualización,
+reparación y desinstalación con snapshots de una VM limpia para cada versión de
+TIA. También hay que decidir cómo entregar el paquete mientras el repositorio
+siga siendo privado.
+
+La primera llamada después de instalar puede ser de solo lectura:
+
+```text
+ConnectIsolated(withUserInterface=false)
+OpenProject("D:\\Work\\Line1\\Line1.ap19")
+GetProjectTree()
+```
+
+### Configuración local manual (registra **una sola** entrada):
 
 ```json
 {
@@ -136,6 +276,7 @@ Para modificar el programa, usa `ConnectIsolated(withUserInterface=true)`; de lo
 | Compilación | Directorio de salida | TIA | Herramientas | Descripción |
 |---|---|---|---|---|
 | V18 | `bin-v18` | V18 | 204 | 23 herramientas Unified HMI y 5 VersionControl ocultas |
+| V19 | `bin-v19` | V19 | 227 | No incluye las funciones SIMATIC SD y Version Control exclusivas de V20+ |
 | V20 | `bin-v20` | V20 | 232 | Conjunto completo de herramientas |
 | V21 | `bin` | V21 | 232 | Compilación del proyecto original |
 
@@ -168,8 +309,8 @@ Las convenciones de nombres no se comprueban por defecto, pues pertenecen al mar
 | Archivo | Contenido |
 |---|---|
 | [docs/INDEX.md](docs/INDEX.md) | Índice generado de documentos, scripts y manifiestos |
-| [docs/user-directives.md](docs/user-directives.md) | Restricciones obligatorias de verificación, seguridad, proceso y estilo |
-| [docs/lessons-and-shortcuts.md](docs/lessons-and-shortcuts.md) | Problemas y atajos (síntoma → causa → solución → evidencia) |
+| [docs/mcp-ide-and-tool-visibility.md](docs/mcp-ide-and-tool-visibility.md) | Configuración local y remota de clientes MCP |
+| [docs/project-roadmap.md](docs/project-roadmap.md) | Estado actual y fases futuras del proyecto |
 | [CHANGELOG.md](CHANGELOG.md) | Cambios de cada versión |
 | [AGENTS.md](AGENTS.md) | Primera lectura al hacerse cargo del repositorio |
 

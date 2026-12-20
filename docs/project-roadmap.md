@@ -56,22 +56,36 @@ vinculados a una versión principal de TIA Portal.
      mapeados de Version Control y `CommunicationConnections` de hardware.
 
 3. **Transporte remoto**
-   - Ejecutar el servidor MCP en el host Windows.
-   - Exponer el endpoint `/mcp` en la dirección LAN de Windows.
-   - Admitir el acceso sin autenticación solo cuando se habilite explícitamente y esté protegido
-     por una red de confianza y reglas del Firewall de Windows.
+   - El instalador configura el endpoint `/mcp` en TCP 8765, protegido con un
+     token aleatorio.
+   - Restringir la regla de firewall a Domain/Private y la subred local; nunca
+     activar el firewall ni abrir el perfil público desde el instalador.
+   - Documentar la configuración manual de agentes remotos con
+     `Authorization: Bearer <token>`.
+   - No admitir acceso HTTP sin autenticación en interfaces de red.
 
-4. **Verificación**
+4. **Instalador gráfico y lanzador de bandeja (pendiente)**
+   - Comprobar requisitos de ejecución; ofrecer instalar .NET Framework si falta.
+     Python y el SDK de .NET son solo dependencias opcionales de desarrollo.
+   - No instalar TIA Portal ni Openness; detectar las versiones disponibles y
+     pedir al usuario que elija una en cada inicio manual.
+   - Crear un acceso directo de escritorio/menú Inicio a una aplicación de
+     bandeja; no arrancar el MCP automáticamente al iniciar sesión.
+   - Mostrar logs en una ventana minimizable a la bandeja; al salir, detener
+     solo el proceso MCP hijo iniciado por el lanzador, nunca TIA.
+   - Instalar en una ruta estable y probar instalación, actualización,
+     reparación y desinstalación con snapshots de VM para V18–V21.
+
+5. **Verificación**
    - Ejecutar las comprobaciones sin conexión en Linux y Windows.
    - Ejecutar la compilación de V19 y su proyecto de pruebas administrado en el host Windows.
    - Validar las operaciones de proyecto de solo lectura antes de habilitar escrituras.
    - Probar el handshake MCP remoto y las llamadas a herramientas desde OpenCode en Linux.
 
-5. **Documentación**
+6. **Documentación**
    - Documentar los requisitos previos de Windows y los pasos de compilación.
-   - Documentar el despliegue asistido por SSH.
-   - Documentar la configuración remota de OpenCode.
-   - Documentar copia de seguridad, seguridad de escritura, exposición de red y reversión.
+   - Documentar la configuración remota de OpenCode y otros agentes MCP.
+   - Documentar copia de seguridad, almacenamiento del token, exposición de red y reversión.
 
 ## Frontera de seguridad
 
