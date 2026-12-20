@@ -1,36 +1,36 @@
-# TIA Portal installation discovery for tia_mcp_launcher.bat
+# Detección de instalaciones de TIA Portal para tia_mcp_launcher.bat
 #
-# WHY THIS EXISTS
-#   The old script only looked at (1) env TIA_MCP_VERSION and (2) a RUNNING TIA process,
-#   then the launcher silently fell back to V18 and a hard-coded install path. On a fresh
-#   machine (no TIA running, V20 installed on another drive) that produced
-#   "install path not found" or a wrong-version engine. This rewrite fixes the discovery.
+# POR QUÉ EXISTE
+#   El script antiguo solo miraba (1) la variable TIA_MCP_VERSION y (2) un proceso de TIA EN
+#   EJECUCIÓN, y luego el lanzador caía en silencio a V18 y a una ruta de instalación fija. En un
+#   equipo nuevo (sin TIA en ejecución, V20 instalada en otra unidad) eso producía
+#   «ruta de instalación no encontrada» o un motor de versión equivocada. Esta reescritura corrige la detección.
 #
-# WHAT COUNTS AS "INSTALLED" (disk is the only authority)
-#   <root>\Portal V<XX>\bin\Siemens.Automation.Portal.exe         <- the portal itself
-#   <root>\Portal V<XX>\PublicAPI\V<XX>\Siemens.Engineering.dll    <- this install serves Openness for its own version
-#   BOTH must exist, and <XX> must equal the folder name.
+# QUÉ CUENTA COMO «INSTALADO» (el disco es la única autoridad)
+#   <root>\Portal V<XX>\bin\Siemens.Automation.Portal.exe         <- el propio Portal
+#   <root>\Portal V<XX>\PublicAPI\V<XX>\Siemens.Engineering.dll    <- esta instalación sirve Openness para su propia versión
+#   AMBOS deben existir, y <XX> debe coincidir con el nombre de la carpeta.
 #
-# WHAT DOES *NOT* COUNT
-#   - PublicAPI\V<YY> folders: a Portal V20 install ships PublicAPI for V17..V20, and a
-#     Portal V18 install ships V15.1..V18. Their presence proves nothing about installed portals.
-#   - HKLM\SOFTWARE\Siemens\Automation\Openness\<ver>: registers those bundled client DLLs,
-#     so it lists versions that were never installed and survives incomplete uninstalls.
-#     Verified on a real machine: registry showed 16/17/18/19/20 while disk had only V18 + V20.
+# QUÉ NO CUENTA
+#   - Carpetas PublicAPI\V<YY>: una instalación de Portal V20 incluye PublicAPI de V17..V20, y una
+#     instalación de Portal V18 incluye V15.1..V18. Su presencia no prueba nada sobre los Portal instalados.
+#   - HKLM\SOFTWARE\Siemens\Automation\Openness\<ver>: registra esas DLL de cliente incluidas,
+#     así que lista versiones que nunca se instalaron y sobrevive a desinstalaciones incompletas.
+#     Verificado en un equipo real: el registro mostraba 16/17/18/19/20 mientras el disco solo tenía V18 + V20.
 #
-# SELECTION RULE (user requirement, 2026-10-28)
-#   - exactly one usable version            -> use it
-#   - a running TIA process                 -> use its version/path (closest to user intent)
-#   - TIA_MCP_VERSION set                   -> honour it, but fail loudly if unusable
-#   - several usable versions, no hint      -> status=ambiguous, DO NOT GUESS
-#     (the user picks once; the installer/launcher writes TIA_MCP_VERSION + TIA_MCP_PORTAL_LOCATION)
+# REGLA DE SELECCIÓN (requisito del usuario, 2026-10-28)
+#   - exactamente una versión utilizable      -> úsala
+#   - un proceso de TIA en ejecución          -> usa su versión/ruta (lo más cercano a la intención del usuario)
+#   - TIA_MCP_VERSION definida                -> respétala, pero falla de forma llamativa si no es utilizable
+#   - varias versiones utilizables, sin pista -> status=ambiguous, NO ADIVINES
+#     (el usuario elige una vez; el instalador/lanzador escribe TIA_MCP_VERSION + TIA_MCP_PORTAL_LOCATION)
 #
-# MODES
-#   (default)  print the major version only, nothing when not uniquely resolvable  (legacy contract)
-#   -Full      print one pipe-delimited line:  status|ver|root|source|candidates|unsupported
-#   -List      print JSON: every discovered install with its usability flags
+# MODOS
+#   (predeterminado) imprime solo la versión principal, nada si no es resoluble de forma única (contrato heredado)
+#   -Full      imprime líneas clave=valor:  STATUS/VER/ROOT/SOURCE/CANDIDATES/UNSUPPORTED
+#   -List      imprime JSON: cada instalación detectada con sus indicadores de usabilidad
 #
-# OUTPUT IS ASCII-ONLY ON PURPOSE: cmd.exe reads it through the OEM code page.
+# LA SALIDA ES SOLO ASCII A PROPÓSITO: cmd.exe la lee mediante la página de códigos OEM.
 
 [CmdletBinding()]
 param(
@@ -151,8 +151,8 @@ if ($pin -ne $null) {
     if ($hit) {
         $ver = $hit.Version; $root = $hit.Root; $source = 'env'
         if ($pinRoot) {
-            # A bogus path must NOT throw and must NOT be silently replaced by another install:
-            # Join-Path raises DriveNotFoundException for a missing drive, so probe defensively.
+            # Una ruta errónea NO debe lanzar ni ser sustituida en silencio por otra instalación:
+            # Join-Path lanza DriveNotFoundException si falta la unidad, así que sondea a la defensiva.
             $pinExe = $null
             $pinRootExists = $false
             try { $pinRootExists = Test-Path -LiteralPath $pinRoot } catch { $pinRootExists = $false }
@@ -207,8 +207,8 @@ if ($List) {
 }
 
 if ($Full) {
-    # KEY=VALUE lines, NOT pipe-delimited: cmd's for /f collapses consecutive delimiters,
-    # so an empty field (e.g. no root when ambiguous) silently shifts every later token.
+    # Líneas CLAVE=valor, NO separadas por tubos: el for /f de cmd colapsa los delimitadores consecutivos,
+    # de modo que un campo vacío (p. ej. sin root cuando hay ambigüedad) desplazaría en silencio todos los tokens posteriores.
     Write-Output ("STATUS=" + $status)
     Write-Output ("VER=" + $(if ($ver -ne $null) { $ver } else { '' }))
     Write-Output ("ROOT=" + $(if ($root) { $root } else { '' }))
@@ -218,6 +218,6 @@ if ($Full) {
     exit 0
 }
 
-# legacy contract: version only, and only when uniquely resolvable
+# contrato heredado: solo la versión, y solo cuando es resoluble de forma única
 if ($status -eq 'ok' -and $ver -ne $null) { Write-Output $ver }
 exit 0

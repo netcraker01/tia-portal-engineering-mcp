@@ -1,4 +1,4 @@
-﻿using ModelContextProtocol;
+using ModelContextProtocol;
 using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
 using System;
@@ -84,14 +84,7 @@ namespace TiaMcpServer.ModelContextProtocol
 
         // ── Herramientas de paginación expuestas al modelo ──────────────────────────
 
-        [McpServerTool(Name = "GetExport"), Description(
-            "[L1][Exports] Lee una página de una respuesta grande que se ha almacenado bajo un identificador de exportación. "
-            + "Cuando la respuesta de una herramienta supera el límite de tamaño, el motor guarda el texto completo y devuelve "
-            + "solo su cabecera junto con un 'exportId'; llama a esta herramienta con ese identificador para leer el resto. "
-            + "Avanza pasando el 'nextOffset' de la página anterior hasta que 'eof' sea true. "
-            + "Cada página es un FRAGMENTO LITERAL DE CARACTERES del texto original: puede cortar una línea o un valor JSON "
-            + "por la mitad. Concatena primero todas las páginas y DESPUÉS analiza el resultado; nunca analices una página por separado. "
-            + "Los identificadores duran 24 horas y solo dentro de la sesión actual del motor.")]
+        [McpServerTool(Name = "GetExport"), Description("[L1][Exports] Lee una página de una respuesta grande almacenada bajo un identificador de exportación. Cuando la respuesta de una herramienta supera el límite de tamaño, el motor almacena el texto completo y devuelve solo su parte inicial junto con un 'exportId'; llama a esta herramienta con ese identificador para leer el resto. Avanza por las páginas pasando el 'nextOffset' de la página anterior hasta que 'eof' sea true. Cada página es un FRAGMENTO DE CARACTERES sin procesar del texto original: puede cortar una línea o un valor JSON por la mitad. Concatena primero todas las páginas y DESPUÉS analízalas; nunca analices una sola página por separado. Los identificadores duran 24 horas y solo existen dentro de la sesión actual del motor.")]
         public static ResponseMessage GetExport(
             [Description("exportId: el identificador de una respuesta truncada, p. ej. 'ex_20260902103000_0001'")] string exportId,
             [Description("offset: índice de carácter desde el que empezar; usa el nextOffset de la página anterior. 0 = principio")] int offset = 0,
@@ -133,10 +126,7 @@ namespace TiaMcpServer.ModelContextProtocol
             };
         }
 
-        [McpServerTool(Name = "ListExports"), Description(
-            "[L1][Exports] Lista los identificadores de exportación que mantiene actualmente esta sesión del motor: id, la herramienta "
-            + "que generó cada uno, su destino, antigüedad y tamaño total. Úsala cuando hayas perdido un "
-            + "exportId, o para comprobar qué sigue disponible antes de paginar.")]
+        [McpServerTool(Name = "ListExports"), Description("[L1][Exports] Lista los manejadores de exportación que esta sesión del motor retiene actualmente — id, la herramienta que produjo cada uno, su destino, antigüedad y tamaño total. Úsala cuando hayas perdido un exportId, o para comprobar qué sigue disponible antes de paginar.")]
         public static ResponseMessage ListExports(
             [Description("tool: filtro opcional; coincide con una parte del nombre de la herramienta que lo generó")] string? tool = null,
             [Description("limit: número máximo de identificadores que se devuelven")] int limit = 20)
@@ -166,14 +156,7 @@ namespace TiaMcpServer.ModelContextProtocol
             };
         }
 
-        [McpServerTool(Name = "SaveExport"), Description(
-            "[L1][Exports] Escribe una respuesta almacenada en un archivo en un solo paso, en lugar de paginarla a través "
-            + "de la conversación. Prefiérela siempre que el usuario quiera el contenido completo (un volcado completo "
-            + "de referencias cruzadas, una lista completa de bloques, una exportación completa de bloques): cuesta una llamada y nada de contexto. "
-            + "Por defecto se escribe el CONTENIDO de la herramienta (p. ej. el propio CSV), no la envoltura JSON que lo rodea, "
-            + "de modo que guardar una tabla truncada en 'IO.csv' da realmente un CSV que se puede abrir en Excel. "
-            + "Pasa raw=true para escribir en su lugar el texto de la respuesta sin modificar. "
-            + "Se escribe en UTF-8 con BOM para que los caracteres no ASCII (por ejemplo, chinos) se abran correctamente en el Bloc de notas y en Excel.")]
+        [McpServerTool(Name = "SaveExport"), Description("[L1][Exports] Write a parked response to a file in one step, instead of paging it through the conversation. Prefer this whenever the user wants the whole thing (a full cross-reference dump, a whole block list, a whole block export): it costs one call and no context. By default the tool's PAYLOAD is written (e.g. the CSV itself), not the JSON envelope around it — so saving a truncated table to 'IO.csv' really gives you a CSV you can open in Excel. Pass raw=true to write the untouched response text instead. Written as UTF-8 with BOM so Chinese opens correctly in Notepad and Excel.")]
         public static ResponseMessage SaveExport(
             [Description("exportId: el identificador de una respuesta truncada")] string exportId,
             [Description("outputPath: ruta completa del archivo que se escribirá, p. ej. 'C:\\\\Temp\\\\TablaIO.csv'")] string outputPath,
@@ -263,9 +246,7 @@ namespace TiaMcpServer.ModelContextProtocol
             };
         }
 
-        [McpServerTool(Name = "DeleteExport"), Description(
-            "[L1][Exports] Descarta un identificador de exportación cuando hayas terminado con él. Es opcional: los identificadores caducan "
-            + "por sí solos a las 24 horas y los más antiguos se desalojan automáticamente cuando el almacén se llena.")]
+        [McpServerTool(Name = "DeleteExport"), Description("[L1][Exports] Elimina un identificador de exportación cuando hayas terminado de usarlo. Es opcional: los identificadores caducan por sí solos después de 24 horas y los más antiguos se eliminan automáticamente cuando se llena el almacén.")]
         public static ResponseMessage DeleteExport(
             [Description("exportId: el identificador que se descartará")] string exportId)
         {
@@ -285,10 +266,7 @@ namespace TiaMcpServer.ModelContextProtocol
             };
         }
 
-        [McpServerTool(Name = "ClearExports"), Description(
-            "[L1][Exports] Descarta respuestas almacenadas de forma masiva. NOTA: los identificadores ya caducan por sí solos a las 24 h, "
-            + "así que el valor predeterminado olderThanHours=24 casi siempre no elimina nada: pasa olderThanHours=0 para "
-            + "liberar el almacén ahora mismo.")]
+        [McpServerTool(Name = "ClearExports"), Description("[L1][Exports] Elimina respuestas almacenadas en bloque. NOTA: los identificadores ya caducan por sí solos a las 24h, por lo que el valor predeterminado olderThanHours=24 casi siempre elimina nada; indica olderThanHours=0 para liberar el almacén ahora.")]
         public static ResponseMessage ClearExports(
             [Description("olderThanHours: descarta los identificadores con al menos esta antigüedad; 0 descarta todos")] int olderThanHours = 24)
         {

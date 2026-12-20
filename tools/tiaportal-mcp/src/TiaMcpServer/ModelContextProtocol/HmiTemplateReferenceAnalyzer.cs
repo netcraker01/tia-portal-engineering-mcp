@@ -21,10 +21,10 @@ namespace TiaMcpServer.ModelContextProtocol
                 ["referenceGlobalLibraryPath"] = referenceGlobalLibraryPath,
                 ["safetyPolicy"] = new JsonObject
                 {
-                    ["mode"] = "Offline template/reference analysis only.",
-                    ["tia"] = "TIA Portal is not connected or opened by this analyzer.",
-                    ["write"] = "No project, global library, HMI screen, watch table, or delivery package content is modified.",
-                    ["binding"] = "A HMI tag binding is only considered ready when the PLC-side tag/member can be verified later in TIA."
+                    ["mode"] = "Solo análisis sin conexión de plantillas/referencias.",
+                    ["tia"] = "Este analizador no conecta ni abre TIA Portal.",
+                    ["write"] = "No se modifica ningún proyecto, biblioteca global, pantalla HMI, tabla de observación ni contenido del paquete de entrega.",
+                    ["binding"] = "Un enlace de variable HMI solo se considera listo cuando la variable/miembro del lado del PLC pueda verificarse después en TIA."
                 }
             };
 
@@ -41,18 +41,18 @@ namespace TiaMcpServer.ModelContextProtocol
         public static string BuildMarkdown(JsonObject root, string jsonPath)
         {
             var md = new StringBuilder();
-            md.AppendLine("# HMI Template Reference Analysis");
+            md.AppendLine("# Análisis de referencias de plantillas HMI");
             md.AppendLine();
-            md.AppendLine("Generated: " + root["timestamp"]);
+            md.AppendLine("Generado: " + root["timestamp"]);
             md.AppendLine("JSON: " + jsonPath);
             md.AppendLine();
-            md.AppendLine("## Safety");
-            md.AppendLine("- Offline analysis only; no TIA connection, no project write, no global-library import.");
-            md.AppendLine("- HMI binding remains unverified until the PLC-side tag or DB member is read back from TIA.");
-            md.AppendLine("- Delivery package is not modified by this report.");
+            md.AppendLine("## Seguridad");
+            md.AppendLine("- Solo análisis sin conexión; sin conexión con TIA, sin escritura en el proyecto y sin importación desde la biblioteca global.");
+            md.AppendLine("- El enlace HMI sigue sin verificar hasta que la variable del lado del PLC o el miembro de DB se lean de vuelta desde TIA.");
+            md.AppendLine("- Este informe no modifica el paquete de entrega.");
             md.AppendLine();
 
-            md.AppendLine("## Template Summary");
+            md.AppendLine("## Resumen de plantillas");
             if (root["templates"] is JsonArray templates)
             {
                 foreach (var node in templates)
@@ -63,7 +63,7 @@ namespace TiaMcpServer.ModelContextProtocol
             }
             md.AppendLine();
 
-            md.AppendLine("## Binding And Event Readiness");
+            md.AppendLine("## Preparación de enlaces y eventos");
             if (root["readiness"] is JsonArray readiness)
             {
                 foreach (var node in readiness)
@@ -74,7 +74,7 @@ namespace TiaMcpServer.ModelContextProtocol
             }
             md.AppendLine();
 
-            md.AppendLine("## HMI Action Recipes");
+            md.AppendLine("## Recetas de acciones HMI");
             if (root["templates"] is JsonArray actionTemplates)
             {
                 foreach (var node in actionTemplates)
@@ -94,16 +94,16 @@ namespace TiaMcpServer.ModelContextProtocol
             }
             md.AppendLine();
 
-            md.AppendLine("## Reference Signals");
+            md.AppendLine("## Señales de referencia");
             var hints = root["referenceHints"] as JsonObject;
-            md.AppendLine("- HMI runtime exists: " + hints?["hmiRuntimeExists"]);
-            md.AppendLine("- Screen RDF files: " + hints?["screenRdfCount"]);
-            md.AppendLine("- Faceplate RDF files: " + hints?["faceplateRdfCount"]);
-            md.AppendLine("- Global library exists: " + hints?["globalLibraryExists"]);
-            md.AppendLine("- Global library `.al*` files: " + hints?["globalLibraryFileCount"]);
+            md.AppendLine("- Existe runtime HMI: " + hints?["hmiRuntimeExists"]);
+            md.AppendLine("- Archivos RDF de pantallas: " + hints?["screenRdfCount"]);
+            md.AppendLine("- Archivos RDF de faceplates: " + hints?["faceplateRdfCount"]);
+            md.AppendLine("- Existe biblioteca global: " + hints?["globalLibraryExists"]);
+            md.AppendLine("- Archivos `.al*` de la biblioteca global: " + hints?["globalLibraryFileCount"]);
             md.AppendLine();
 
-            md.AppendLine("## Recommendations");
+            md.AppendLine("## Recomendaciones");
             if (root["recommendations"] is JsonArray recs)
             {
                 foreach (var rec in recs)
@@ -211,7 +211,7 @@ namespace TiaMcpServer.ModelContextProtocol
                         ["actions"] = actions,
                         ["actionRecipeSummary"] = actionRecipeSummary,
                         ["missingRequiredTagsForActions"] = new JsonArray(missingActionTags.Select(x => JsonValue.Create(x)).ToArray()),
-                        ["bindingPolicy"] = "RequiredTags.Name must exist as HMI tag, RequiredTags.PlcTag must exist as PLC tag or DB member before template application is treated as verified."
+                        ["bindingPolicy"] = "RequiredTags.Name debe existir como variable HMI y RequiredTags.PlcTag debe existir como variable PLC o miembro de DB antes de que la aplicación de la plantilla se considere verificada."
                     });
                 }
                 catch (Exception ex)
@@ -265,7 +265,7 @@ namespace TiaMcpServer.ModelContextProtocol
                     }
                     catch
                     {
-                        // RDF内容可能是二进制或局部编码，离线学习只记录可读线索。
+                        // El contenido RDF puede ser binario o tener codificación parcial; el aprendizaje sin conexión solo registra pistas legibles.
                     }
                 }
             }
@@ -294,8 +294,8 @@ namespace TiaMcpServer.ModelContextProtocol
                 var dynCount = t["dynamizationCount"]?.GetValue<int>() ?? 0;
                 var status = missingActionTags.Count == 0 && requiredTagCount > 0 ? "ready-for-tia-validation" : "needs-template-fix";
                 var detail = missingActionTags.Count == 0
-                    ? $"Template has {requiredTagCount} required tags, {dynCount} dynamic bindings, and {actionCount} event actions. Next validation must verify PLC-side tags in TIA before applying."
-                    : "Action scripts reference tags not listed in RequiredTags: " + string.Join(", ", missingActionTags.Select(x => x?.ToString()));
+                    ? $"La plantilla tiene {requiredTagCount} variables obligatorias, {dynCount} enlaces dinámicos y {actionCount} acciones de evento. La siguiente validación debe verificar las variables del lado del PLC en TIA antes de aplicarla."
+                    : "Los scripts de acción hacen referencia a variables que no figuran en RequiredTags: " + string.Join(", ", missingActionTags.Select(x => x?.ToString()));
                 list.Add(new JsonObject
                 {
                     ["templateName"] = t["templateName"]?.ToString() ?? "",
@@ -310,7 +310,7 @@ namespace TiaMcpServer.ModelContextProtocol
                 {
                     ["templateName"] = "reference-project",
                     ["status"] = "blocked",
-                    ["detail"] = "Reference HMI runtime currentConfiguration was not found."
+                    ["detail"] = "No se encontró currentConfiguration del runtime HMI de referencia."
                 });
             }
 
@@ -321,25 +321,25 @@ namespace TiaMcpServer.ModelContextProtocol
         {
             var list = new JsonArray
             {
-                "HMI模板应用前必须先从TIA读回PLC变量表/DB成员，逐项匹配RequiredTags.PlcTag；未匹配则拒绝绑定。",
-                "按钮、输入框、状态文本应分开验证：按钮检查事件脚本引用的HMI变量，IOField检查ProcessValue绑定，状态文本检查Visible/颜色等动态化。",
-                "参考项目runtime RDF只用于学习画面规模、faceplate数量和控件关键词，不直接复制为模板，避免不可维护和版本耦合。",
-                "全局库对象级复用下一步走ProbeGlobalLibrary只读读回，再在临时项目验证导入MasterCopy/Type，不直接对真实项目导入。"
+                "Antes de aplicar una plantilla HMI hay que leer de vuelta desde TIA la tabla de variables PLC/los miembros de DB y comparar uno por uno con RequiredTags.PlcTag; si no coinciden, se rechaza el enlace.",
+                "Botones, campos de entrada y textos de estado deben verificarse por separado: en los botones se comprueban las variables HMI referenciadas por los scripts de eventos, en los IOField el enlace ProcessValue y en los textos de estado dinamizaciones como Visible o color.",
+                "Los RDF del runtime del proyecto de referencia solo sirven para aprender el tamaño de las pantallas, el número de faceplates y las palabras clave de los controles; no se copian directamente como plantillas, para evitar falta de mantenibilidad y acoplamiento de versiones.",
+                "La reutilización a nivel de objeto de la biblioteca global pasa primero por una lectura de solo lectura con ProbeGlobalLibrary y después por la verificación de la importación de MasterCopy/Type en un proyecto temporal; no se importa directamente en el proyecto real."
             };
 
             if ((referenceHints["screenRdfCount"]?.GetValue<int>() ?? 0) > 0)
             {
-                list.Add("参考项目包含大量screen RDF，建议把常见页面拆成总览、设备单元、PID面板、报警/趋势、维护诊断五类模板。");
+                list.Add("El proyecto de referencia contiene muchos RDF de pantallas; se recomienda dividir las páginas habituales en cinco tipos de plantilla: vista general, unidad de equipo, panel PID, alarmas/tendencias y diagnóstico de mantenimiento.");
             }
 
             if ((referenceHints["faceplateRdfCount"]?.GetValue<int>() ?? 0) > 0)
             {
-                list.Add("参考项目包含faceplate RDF，HMI模板体系应优先补充faceplate级别的参数接口和实例化规则。");
+                list.Add("El proyecto de referencia contiene RDF de faceplates; el sistema de plantillas HMI debe completar primero las interfaces de parámetros y las reglas de instanciación a nivel de faceplate.");
             }
 
             if (templates.Count > 0)
             {
-                list.Add("当前JSON模板已有RequiredTags/Dynamizations/Actions骨架，可以作为商业版模板契约；下一步应增加版本号、控件能力矩阵、PLC同步预检报告。");
+                list.Add("Las plantillas JSON actuales ya tienen el esqueleto RequiredTags/Dynamizations/Actions y pueden servir como contrato de plantilla de la versión comercial; el siguiente paso es añadir número de versión, matriz de capacidades de controles e informe de comprobación previa de sincronización con el PLC.");
             }
 
             return list;
@@ -378,19 +378,19 @@ namespace TiaMcpServer.ModelContextProtocol
             if (string.IsNullOrWhiteSpace(eventName))
             {
                 status = "needs-template-fix";
-                warnings.Add("Event is empty.");
+                warnings.Add("El evento está vacío.");
             }
 
             if (writesPlcOrHmiTag && referencedTags.Length == 0)
             {
                 status = "needs-template-fix";
-                warnings.Add("Write action has no TargetTag/TargetTags/script tag reference.");
+                warnings.Add("La acción de escritura no tiene TargetTag/TargetTags ni referencia a variable en el script.");
             }
 
             if (highRisk && !requiresConfirm)
             {
                 status = "needs-confirmation-policy";
-                warnings.Add("High-risk value write must require operator confirmation and range validation.");
+                warnings.Add("La escritura de valores de alto riesgo debe exigir confirmación del operador y validación de rango.");
             }
 
             return new JsonObject
@@ -565,28 +565,28 @@ namespace TiaMcpServer.ModelContextProtocol
 
         private static IEnumerable<string> BuildActionVerificationSteps(string recipeKind, string[] targetTags)
         {
-            yield return "Read back HMI item and event name after template application.";
+            yield return "Leer de vuelta el elemento HMI y el nombre del evento después de aplicar la plantilla.";
             if (targetTags.Length > 0)
             {
-                yield return "Verify every referenced HMI tag exists before binding event script.";
-                yield return "Verify every mapped PLC tag or DB member exists before template application.";
+                yield return "Verificar que existe cada variable HMI referenciada antes de enlazar el script de evento.";
+                yield return "Verificar que existe cada variable PLC o miembro de DB asignado antes de aplicar la plantilla.";
             }
 
             if (recipeKind is "set-bit" or "reset-bit" or "toggle-bit")
             {
-                yield return "Run script syntax check and read back ScriptCode.";
+                yield return "Ejecutar la comprobación de sintaxis del script y leer de vuelta ScriptCode.";
             }
             else if (recipeKind is "set-value" or "confirm-write")
             {
-                yield return "Require range validation, operator confirmation, script syntax check, and readback.";
+                yield return "Exigir validación de rango, confirmación del operador, comprobación de sintaxis del script y lectura posterior.";
             }
             else if (recipeKind is "open-popup" or "goto-screen")
             {
-                yield return "Verify target popup/screen exists or is created in the same template transaction.";
+                yield return "Verificar que la ventana emergente/pantalla de destino existe o se crea en la misma transacción de la plantilla.";
             }
             else if (recipeKind == "project-binding-placeholder")
             {
-                yield return "Treat this as a structural placeholder; do not generate ScriptCode until the target project provides a verified navigation or popup API.";
+                yield return "Tratarlo como un marcador de posición estructural; no generar ScriptCode hasta que el proyecto de destino proporcione una API de navegación o de ventanas emergentes verificada.";
             }
         }
 

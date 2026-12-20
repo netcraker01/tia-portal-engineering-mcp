@@ -146,7 +146,7 @@ Para modificar el programa, usa `ConnectIsolated(withUserInterface=true)`; de lo
 Motor de reglas sin conexión, apto para CI; puede ejecutarse sin conectar a TIA.
 
 ```powershell
-python scripts\tia_project_audit.py --collect --project "<proyecto.apXX>" --software <PLC名> --out report.md
+python scripts\tia_project_audit.py --collect --project "<proyecto.apXX>" --software <nombrePLC> --out report.md
 python scripts\tia_project_audit.py --skeleton s.json --hierarchy h.json --out report.md
 ```
 

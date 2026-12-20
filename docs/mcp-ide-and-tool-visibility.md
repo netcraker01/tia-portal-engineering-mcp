@@ -1,23 +1,23 @@
 ---
-summary: Configure MCP clients and control which TIA Portal tools are exposed to an agent.
+summary: Configura los clientes MCP y controla qué herramientas de TIA Portal se exponen a un agente.
 kind: doc
-when: Connecting an MCP client or reducing the visible tool surface.
+when: Al conectar un cliente MCP o al reducir la superficie de herramientas visibles.
 env: none
 ---
 
-# MCP client and tool visibility
+# Visibilidad de clientes MCP y herramientas
 
-## Local stdio clients
+## Clientes stdio locales
 
-Local MCP clients on Windows should launch
-`tools/tiaportal-mcp/tia_mcp_launcher.bat`. Use the example at
-`cursor-mcp.example.json` as the starting point and replace
-`<repository-root>` with the absolute checkout path.
+Los clientes MCP locales en Windows deben lanzar
+`tools/tiaportal-mcp/tia_mcp_launcher.bat`. Usa el ejemplo de
+`cursor-mcp.example.json` como punto de partida y sustituye
+`<repository-root>` por la ruta absoluta del checkout.
 
-## Remote OpenCode client
+## Cliente OpenCode remoto
 
-OpenCode on Linux should use the Windows host's HTTP endpoint instead of
-launching a Windows process locally:
+OpenCode en Linux debe usar el endpoint HTTP del host Windows en lugar de
+lanzar un proceso de Windows localmente:
 
 ```jsonc
 {
@@ -34,12 +34,13 @@ launching a Windows process locally:
 }
 ```
 
-Unauthenticated network mode must only be enabled on a trusted LAN and should
-be restricted with Windows Firewall rules. The endpoint exposes real project
-write and PLC download operations.
+El modo de red sin autenticación solo debe habilitarse en una LAN de confianza y
+debe restringirse con reglas del Firewall de Windows. El endpoint expone
+operaciones reales de escritura sobre proyectos y de descarga a PLC.
 
-## Reducing the tool surface
+## Reducir la superficie de herramientas
 
-Prefer the server's lite profile or OpenCode permissions when an agent only
-needs read-only project inspection. Tool visibility is not an authorization
-boundary: the server must enforce safety and write policies independently.
+Prefiere el perfil lite del servidor o los permisos de OpenCode cuando un agente
+solo necesite inspección del proyecto de solo lectura. La visibilidad de
+herramientas no es una frontera de autorización: el servidor debe hacer cumplir
+las políticas de seguridad y de escritura de forma independiente.

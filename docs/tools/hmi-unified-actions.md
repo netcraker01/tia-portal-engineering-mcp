@@ -1,63 +1,63 @@
-# Unified HMI Action Recipes
+# Recetas de acciones HMI unificado
 
-Document id: `hmi-unified-actions`
+Id del documento: `hmi-unified-actions`
 
-This document is the stable contract for WinCC Unified button action recipes in the TIA MCP server.
-It is intentionally conservative: only deterministic bit commands are directly applicable by the high-level safe tool.
+Este documento es el contrato estable de las recetas de acciones de botón WinCC Unified en el servidor MCP de TIA.
+Es conservador a propósito: solo los comandos de bit deterministas son directamente aplicables por la herramienta segura de alto nivel.
 
-## Tool Selection
+## Selección de herramienta
 
-| Tool | Use | Writes Project |
+| Herramienta | Uso | Escribe en el proyecto |
 |---|---|---|
-| `BuildUnifiedHmiButtonActionScript` | Offline recipe generation and linting | No |
-| `RunHmiActionScriptRecipeSafetySelfTest` | Offline proof of action safety boundaries | No |
-| `EnsureUnifiedHmiButtonAction` | Apply a deterministic safe bit recipe to a real HMI button event | Yes |
-| `SetUnifiedHmiButtonEventScriptCode` | Low-level ScriptCode setter with TIA SyntaxCheck | Yes |
-| `BindUnifiedHmiTagDynamization` | Bind an HMI item property to an HMI tag | Yes |
+| `BuildUnifiedHmiButtonActionScript` | Generación y linting offline de recetas | No |
+| `RunHmiActionScriptRecipeSafetySelfTest` | Prueba offline de las fronteras de seguridad de las acciones | No |
+| `EnsureUnifiedHmiButtonAction` | Aplicar una receta segura de bit determinista a un evento real de botón HMI | Sí |
+| `SetUnifiedHmiButtonEventScriptCode` | Establecedor de ScriptCode de bajo nivel con SyntaxCheck de TIA | Sí |
+| `BindUnifiedHmiTagDynamization` | Vincular una propiedad de un elemento HMI a una variable HMI | Sí |
 
-## Directly Applicable Recipes
+## Recetas directamente aplicables
 
-These are the only action kinds that `EnsureUnifiedHmiButtonAction` may apply:
+Estos son los únicos tipos de acción que `EnsureUnifiedHmiButtonAction` puede aplicar:
 
-| `actionKind` | Requirement | Generated script |
+| `actionKind` | Requisito | Script generado |
 |---|---|---|
-| `set-bit` | Exactly one verified HMI tag | `HMIRuntime.Tags.SysFct.SetBitInTag("<tag>", 0);` |
-| `reset-bit` | Exactly one verified HMI tag | `HMIRuntime.Tags.SysFct.ResetBitInTag("<tag>", 0);` |
-| `toggle-bit` | Exactly one verified HMI tag | `HMIRuntime.Tags.SysFct.ToggleBitInTag("<tag>", 0);` |
+| `set-bit` | Exactamente una variable HMI verificada | `HMIRuntime.Tags.SysFct.SetBitInTag("<tag>", 0);` |
+| `reset-bit` | Exactamente una variable HMI verificada | `HMIRuntime.Tags.SysFct.ResetBitInTag("<tag>", 0);` |
+| `toggle-bit` | Exactamente una variable HMI verificada | `HMIRuntime.Tags.SysFct.ToggleBitInTag("<tag>", 0);` |
 
-Before applying:
+Antes de aplicar:
 
-1. Run `GetProjectTree` and resolve the actual HMI software path.
-2. Run `GetHmiScreens`, `GetHmiTagTables`, and HMI tag readback.
-3. Verify the target HMI tag exists.
-4. Verify the HMI tag maps to a real PLC tag or DB member; never bind to guessed M bits.
-5. Apply through `EnsureUnifiedHmiButtonAction`.
-6. Check `SetUnifiedHmiButtonEventScriptCode` SyntaxCheck/readback metadata.
+1. Ejecute `GetProjectTree` y resuelva la ruta real del software HMI.
+2. Ejecute `GetHmiScreens`, `GetHmiTagTables` y la lectura de vuelta de las variables HMI.
+3. Verifique que la variable HMI de destino existe.
+4. Verifique que la variable HMI se mapea a una variable PLC o miembro de DB real; nunca vincule a bits M adivinados.
+5. Aplique a través de `EnsureUnifiedHmiButtonAction`.
+6. Compruebe los metadatos SyntaxCheck/lectura de vuelta de `SetUnifiedHmiButtonEventScriptCode`.
 
-## Blocked Or Placeholder Recipes
+## Recetas bloqueadas o de marcador de posición
 
-The following action kinds may be analyzed or represented, but must not be directly applied by the safe high-level tool:
+Los siguientes tipos de acción pueden analizarse o representarse, pero la herramienta segura de alto nivel no debe aplicarlos directamente:
 
-| `actionKind` | Status | Reason |
+| `actionKind` | Estado | Motivo |
 |---|---|---|
-| `set-value` | Blocked | Needs range validation, permissions, operator confirmation, SyntaxCheck, and readback. |
-| `confirm-write` | Blocked | Same as `set-value`; project-specific UI confirmation is required. |
-| `goto-screen` | Blocked until discovered | WinCC Unified navigation API must be discovered and read back in a temporary project. |
-| `open-popup` | Blocked until discovered | Popup API must be discovered and read back in a temporary project. |
-| `script` | Not deterministic | Generic scripts cannot be proven safe from action metadata alone. |
-| `project-binding-placeholder` | Structural only | No executable ScriptCode is generated or applied. |
+| `set-value` | Bloqueado | Requiere validación de rango, permisos, confirmación del operador, SyntaxCheck y lectura de vuelta. |
+| `confirm-write` | Bloqueado | Igual que `set-value`; requiere una confirmación de UI específica del proyecto. |
+| `goto-screen` | Bloqueado hasta su descubrimiento | La API de navegación de WinCC Unified debe descubrirse y leerse de vuelta en un proyecto temporal. |
+| `open-popup` | Bloqueado hasta su descubrimiento | La API de popups debe descubrirse y leerse de vuelta en un proyecto temporal. |
+| `script` | No determinista | Los scripts genéricos no pueden demostrarse seguros solo con los metadatos de la acción. |
+| `project-binding-placeholder` | Solo estructural | No se genera ni aplica ningún ScriptCode ejecutable. |
 
-## Safety Red Lines
+## Líneas rojas de seguridad
 
-- Generated scripts must not contain `Force`.
-- Generated scripts must not reference `WatchTable` or `ForceTable`.
-- Online watch/monitor table modification is forbidden.
-- HMI write actions must not be promoted from blocked to applicable without explicit range checks, operator confirmation, permissions, TIA SyntaxCheck, and readback evidence.
-- Navigation and popup recipes are project-specific until a temporary TIA V21 project proves the exact API and ScriptCode shape.
+- Los scripts generados no deben contener `Force`.
+- Los scripts generados no deben referenciar `WatchTable` ni `ForceTable`.
+- Está prohibida la modificación en línea de tablas de observación/monitorización.
+- Las acciones de escritura HMI no deben promocionarse de bloqueado a aplicable sin comprobaciones explícitas de rango, confirmación del operador, permisos, SyntaxCheck de TIA y evidencia de lectura de vuelta.
+- Las recetas de navegación y popups son específicas del proyecto hasta que un proyecto temporal de TIA V21 demuestre la API exacta y la forma del ScriptCode.
 
-## Offline Recipe Example
+## Ejemplo de receta offline
 
-Input:
+Entrada:
 
 ```text
 BuildUnifiedHmiButtonActionScript(
@@ -67,7 +67,7 @@ BuildUnifiedHmiButtonActionScript(
 )
 ```
 
-Expected safe recipe fields:
+Campos de receta segura esperados:
 
 ```json
 {
@@ -84,29 +84,29 @@ Expected safe recipe fields:
 }
 ```
 
-## Real Apply Checklist
+## Lista de comprobación para una aplicación real
 
-Use this checklist before calling `EnsureUnifiedHmiButtonAction`:
+Use esta lista antes de llamar a `EnsureUnifiedHmiButtonAction`:
 
 1. `Connect`
 2. `GetProjectTree`
 3. `ValidateAutomationContext`
 4. `GetHmiScreens`
 5. `GetHmiTagTables`
-6. Verify the target HMI tag and PLC symbol mapping.
-7. Run `BuildUnifiedHmiButtonActionScript` and inspect `Meta.errors`, `Meta.warnings`, `Meta.applyBlocked`.
-8. Call `EnsureUnifiedHmiButtonAction` only for `set-bit`, `reset-bit`, or `toggle-bit`.
-9. Confirm SyntaxCheck/readback metadata from `SetUnifiedHmiButtonEventScriptCode`.
-10. Save only after readback succeeds.
+6. Verifique la variable HMI de destino y el mapeo del símbolo PLC.
+7. Ejecute `BuildUnifiedHmiButtonActionScript` e inspeccione `Meta.errors`, `Meta.warnings`, `Meta.applyBlocked`.
+8. Llame a `EnsureUnifiedHmiButtonAction` solo para `set-bit`, `reset-bit` o `toggle-bit`.
+9. Confirme los metadatos SyntaxCheck/lectura de vuelta de `SetUnifiedHmiButtonEventScriptCode`.
+10. Guarde solo después de que la lectura de vuelta tenga éxito.
 
-## Temporary Project Validation
+## Validación en proyecto temporal
 
-For recipes that are currently blocked by API discovery:
+Para las recetas actualmente bloqueadas por descubrimiento de API:
 
-1. Create or open a disposable TIA V21 project.
-2. Add one minimal Unified screen and one button.
-3. Configure the navigation/popup event manually or through a verified Openness path.
-4. Read back event ScriptCode and API shape.
-5. Reapply it to a disposable screen through `SetUnifiedHmiButtonEventScriptCode`.
-6. Run SyntaxCheck and read back ScriptCode.
-7. Only then update this contract and the safety self-test.
+1. Cree o abra un proyecto TIA V21 desechable.
+2. Añada una pantalla Unified mínima y un botón.
+3. Configure el evento de navegación/popup manualmente o mediante una ruta Openness verificada.
+4. Lea de vuelta el ScriptCode del evento y la forma de la API.
+5. Rearrójelo a una pantalla desechable mediante `SetUnifiedHmiButtonEventScriptCode`.
+6. Ejecute SyntaxCheck y lea de vuelta el ScriptCode.
+7. Solo entonces actualice este contrato y la autoprueba de seguridad.

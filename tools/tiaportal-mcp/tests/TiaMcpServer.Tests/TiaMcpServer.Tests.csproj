@@ -7,8 +7,8 @@
     <IsTestProject>true</IsTestProject>
     <PlatformTarget>x64</PlatformTarget>
     <Prefer32Bit>false</Prefer32Bit>
-    <!-- D7: 参数化测试目标版本。默认测 V18；传 -p:TestTargetVersion=19/20 测 V19/V20。
-         与 V18/V19/V20 csproj 的 TIA_V18/TIA_V19/TIA_V20 符号及 bin-v18/bin-v19/bin-v20 输出目录对应。 -->
+    <!-- D7: versión destino de las pruebas parametrizadas. Por defecto prueba V18; pasa -p:TestTargetVersion=19/20 para probar V19/V20.
+         Corresponde con los símbolos TIA_V18/TIA_V19/TIA_V20 y los directorios de salida bin-v18/bin-v19/bin-v20 de los csproj de V18/V19/V20. -->
     <TestTargetVersion>18</TestTargetVersion>
     <MainProjectCsproj Condition="'$(TestTargetVersion)' == '18'">..\..\src\TiaMcpServer\TiaMcpServer.V18.csproj</MainProjectCsproj>
     <MainProjectCsproj Condition="'$(TestTargetVersion)' == '19'">..\..\src\TiaMcpServer\TiaMcpServer.V19.csproj</MainProjectCsproj>
@@ -26,7 +26,7 @@
     <PackageReference Include="xunit.runner.visualstudio" Version="3.0.2" />
   </ItemGroup>
   <ItemGroup>
-    <!-- D7: 指向参数化后的主工程 csproj（V18 或 V20）。InternalsVisibleTo 已在两个主 csproj 中配置。 -->
+    <!-- D7: apunta al csproj del proyecto principal ya parametrizado (V18 o V20). InternalsVisibleTo ya está configurado en los dos csproj principales. -->
     <ProjectReference Include="$(MainProjectCsproj)" />
   </ItemGroup>
   <!-- Copy all DLLs from main project build output, plus Siemens.Engineering from TIA Portal -->

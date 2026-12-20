@@ -1,4 +1,4 @@
-﻿using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using ModelContextProtocol;
 using ModelContextProtocol.Protocol;
@@ -62,7 +62,7 @@ namespace TiaMcpServer.ModelContextProtocol
             }
         }
 
-        [McpServerTool(Name = "ExportBlocksAsDocuments"), Description("[L1][PLC-Software] PREFERRED on V21+ for batch export. Exports multiple program blocks to SIMATIC SD textual / SCL document format (.s7dcl + .s7res) — far more readable/diff-friendly than SimaticML XML. Requires TIA Portal V20 or newer.")]
+        [McpServerTool(Name = "ExportBlocksAsDocuments"), Description("[L1][PLC-Software] OPCIÓN PREFERIDA en V21+ para exportación por lotes. Exporta varios bloques de programa al formato de documento textual SIMATIC SD / SCL (.s7dcl + .s7res), mucho más legible y fácil de comparar que XML SimaticML. Requiere TIA Portal V20 o posterior.")]
         public static async Task<ResponseExportBlocksAsDocuments> ExportBlocksAsDocuments(
             IMcpServer server,
             RequestContext<CallToolRequestParams> context,
@@ -228,7 +228,7 @@ namespace TiaMcpServer.ModelContextProtocol
             }
         }
 
-        [McpServerTool(Name = "ImportFromDocuments"), Description("[L1][PLC-Software] PREFERRED on V21+ for importing one block. Imports a single program block from SIMATIC SD textual / SCL documents (.s7dcl + .s7res) into PLC software. Requires TIA Portal V20 or newer. After import it reads back to confirm the block is present (Meta.verified).")]
+        [McpServerTool(Name = "ImportFromDocuments"), Description("[L1][PLC-Software] OPCIÓN PREFERIDA en V21+ para importar un bloque. Importa un único bloque de programa desde documentos textuales SIMATIC SD / SCL (.s7dcl + .s7res) al software PLC. Requiere TIA Portal V20 o posterior. Después de importar, realiza una lectura posterior para confirmar que el bloque está presente (Meta.verified).")]
         public static ResponseImportFromDocuments ImportFromDocuments(
             [Description("softwarePath: defines the path in the project structure to the plc software")] string softwarePath,
             [Description("groupPath: optional path within the PLC program where the block should be placed (empty for root)")] string groupPath,
@@ -308,7 +308,7 @@ namespace TiaMcpServer.ModelContextProtocol
             }
         }
 
-        [McpServerTool(Name = "ImportBlocksFromDocuments"), Description("[L1][PLC-Software] PREFERRED on V21+ for batch import. Imports multiple program blocks from SIMATIC SD textual / SCL documents (.s7dcl + .s7res) into PLC software. Requires TIA Portal V20 or newer.")]
+        [McpServerTool(Name = "ImportBlocksFromDocuments"), Description("[L1][PLC-Software] OPCIÓN PREFERIDA en V21+ para importación por lotes. Importa varios bloques de programa desde documentos textuales SIMATIC SD / SCL (.s7dcl + .s7res) al software PLC. Requiere TIA Portal V20 o posterior.")]
         public static async Task<ResponseImportBlocksFromDocuments> ImportBlocksFromDocuments(
             IMcpServer server,
             RequestContext<CallToolRequestParams> context,
@@ -456,7 +456,7 @@ namespace TiaMcpServer.ModelContextProtocol
             }
         }
 
-        [McpServerTool(Name = "DescribeObject"), Description("[L2][Reflection]Describe an Openness object via reflection. Use this first when a natural-language TIA operation has no direct MCP tool. objectKind: Project|Portal|Device|DeviceItem|Software|Block|Type|HmiScreen|HmiTag|HmiScreenItem")]
+        [McpServerTool(Name = "DescribeObject"), Description("[L2][Reflection] Describe un objeto Openness mediante reflexión. Utilízala primero cuando una operación de TIA expresada en lenguaje natural no tenga una herramienta MCP directa. objectKind: Project|Portal|Device|DeviceItem|Software|Block|Type|HmiScreen|HmiTag|HmiScreenItem")]
         public static ResponseObjectDescribe DescribeObject(
             [Description("Object kind: Project|Portal|Device|DeviceItem|Software|Block|Type|HmiScreen|HmiTag|HmiScreenItem")] string objectKind,
             [Description("Object path. For Device/DeviceItem/Software: path in project tree. For Block/Type: blockPath/typePath.")] string objectPath,
@@ -473,7 +473,7 @@ namespace TiaMcpServer.ModelContextProtocol
             }
         }
 
-        [McpServerTool(Name = "GetObjectProperty"), Description("[L2][Reflection]Get an Openness object property by dotted path. Use after DescribeObject/DescribeObjectProperty to safely inspect current state before writing.")]
+        [McpServerTool(Name = "GetObjectProperty"), Description("[L2][Reflection] Obtiene una propiedad de un objeto Openness mediante una ruta separada por puntos. Utilízala después de DescribeObject/DescribeObjectProperty para inspeccionar de forma segura el estado actual antes de escribir.")]
         public static ResponseObjectValue GetObjectProperty(
             [Description("Object kind: Project|Portal|Device|DeviceItem|Software|Block|Type|HmiScreen|HmiTag|HmiScreenItem")] string objectKind,
             [Description("Object path")] string objectPath,
@@ -490,7 +490,7 @@ namespace TiaMcpServer.ModelContextProtocol
             }
         }
 
-        [McpServerTool(Name = "ListObjectChildren"), Description("[L2][Reflection]List child items from an enumerable Openness property, e.g. Devices, DeviceItems, Connections, Screens, Blocks. Use to discover paths instead of guessing.")]
+        [McpServerTool(Name = "ListObjectChildren"), Description("[L2][Reflection] Lista elementos hijos de una propiedad enumerable de Openness, p. ej. Devices, DeviceItems, Connections, Screens, Blocks. Úsala para descubrir rutas en vez de adivinar.")]
         public static ResponseObjectChildren ListObjectChildren(
             [Description("Object kind: Project|Portal|Device|DeviceItem|Software|Block|Type|HmiScreen|HmiTag|HmiScreenItem")] string objectKind,
             [Description("Object path")] string objectPath,
@@ -508,7 +508,7 @@ namespace TiaMcpServer.ModelContextProtocol
             }
         }
 
-        [McpServerTool(Name = "InvokeObject"), Description("[L2][Reflection]Invoke an Openness method via reflection. Default is read-oriented; set allowWrite=true only after DescribeObject confirms the target method/signature. This is the generic bridge for public API operations not yet wrapped by MCP.")]
+        [McpServerTool(Name = "InvokeObject"), Description("[L2][Reflection] Invoca un método de Openness por reflexión. El valor predeterminado es de orientación a lectura; establece allowWrite=true solo después de que DescribeObject confirme el método/firma destino. Este es el puente genérico para operaciones de la API pública aún no envueltas por MCP.")]
         public static ResponseObjectValue InvokeObject(
             [Description("Object kind: Project|Portal|Device|DeviceItem|Software|Block|Type|HmiScreen|HmiTag|HmiScreenItem")] string objectKind,
             [Description("Object path")] string objectPath,
@@ -531,7 +531,7 @@ namespace TiaMcpServer.ModelContextProtocol
             }
         }
 
-        [McpServerTool(Name = "DescribeService"), Description("[L2][Reflection]GetService bridge: describe a service object (by type name suffix) from a target object.")]
+        [McpServerTool(Name = "DescribeService"), Description("[L2][Reflection] Puente GetService: describe un objeto de servicio de un objeto de destino mediante el sufijo del nombre de tipo.")]
         public static ResponseObjectDescribe DescribeService(
             [Description("Target object kind: Project|Portal|Device|DeviceItem|Software|Block|Type")] string objectKind,
             [Description("Target object path")] string objectPath,
@@ -549,7 +549,7 @@ namespace TiaMcpServer.ModelContextProtocol
             }
         }
 
-        [McpServerTool(Name = "InvokeService"), Description("[L2][Reflection]GetService bridge: invoke a method on a service object (by type name suffix) from a target object.")]
+        [McpServerTool(Name = "InvokeService"), Description("[L2][Reflection] Puente GetService: invoca un método sobre un objeto de servicio (por sufijo de nombre de tipo) desde un objeto destino.")]
         public static ResponseObjectValue InvokeService(
             [Description("Target object kind: Project|Portal|Device|DeviceItem|Software|Block|Type")] string objectKind,
             [Description("Target object path")] string objectPath,
@@ -609,9 +609,9 @@ namespace TiaMcpServer.ModelContextProtocol
 
         private static List<string> GetResMissingEnUsIds(string directory, string baseName)
         {
-            // .s7res 是 YAML，不是 XML：旧实现用 XDocument.Load 解析，对每个真实文件都抛 XmlException，
-            // 被上层 catch 吞掉 —— 这条 en-US 预检从来没有真正报过警。判定抽到零依赖文件 S7ResScanner
-            // （可被离线套件喂真 .s7res 文本），此处的职责只剩定位文件。
+            // .s7res es YAML, no XML: la implementación antigua lo analizaba con XDocument.Load y lanzaba XmlException con cada archivo real,
+            // que el catch superior se tragaba — esta comprobación previa de en-US nunca llegó a avisar de verdad. La decisión se extrajo al archivo sin dependencias S7ResScanner
+            // (la suite offline puede darle texto .s7res real); aquí la única responsabilidad que queda es localizar el archivo.
             return S7ResScanner.GetMissingEnUsIds(directory, baseName);
         }
 

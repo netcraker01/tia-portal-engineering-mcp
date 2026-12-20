@@ -1,4 +1,4 @@
-﻿using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging;
 using Siemens.Engineering;
 using Siemens.Engineering.Cax;
 using Siemens.Engineering.Compiler;
@@ -403,7 +403,7 @@ namespace TiaMcpServer.Siemens
         //      supported."). The XML builders historically hardcode V21, so on a V20 portal
         //      every import fails. The header is rewritten to the detected major version.
         //   2) Encoding/BOM: block/type XML carrying Chinese comments must be UTF-8 *with BOM*
-        //      or TIA imports the text as mojibake (中文乱码). Callers (and the model that wrote
+        //      or TIA imports the text as mojibake (texto ilegible por codificación). Callers (and the model that wrote
         //      the file) frequently emit BOM-less UTF-8, so we always re-emit with a BOM here.
         private static string PrepareXmlForImport(string path)
         {
@@ -807,8 +807,8 @@ namespace TiaMcpServer.Siemens
                             }
                             catch
                             {
-                                // Find 只是提前拦截；真正防覆盖的是下面的 ImportOptions.None，
-                                // 由 TIA 自己拒绝替换（Find 看不到别的组、也只按文件名匹配）。
+                                // Find solo intercepta antes; quien evita de verdad la sobrescritura es el ImportOptions.None de abajo,
+                                // con el que TIA rehúsa sustituir por sí solo (Find no ve otros grupos ni casa más que por nombre de archivo).
                             }
                         }
 
@@ -827,8 +827,8 @@ namespace TiaMcpServer.Siemens
                         }
                         else
                         {
-                            // 空结果 = 什么都没导进去（例如被 overwrite=false 拒掉、或 XML 里没有块）。
-                            // 以前这里把文件名塞进 imported，等于把"没做"报成"做成了"。
+                            // Resultado vacío = no se importó nada (p. ej. rechazado por overwrite=false, o el XML no contiene bloques).
+                            // Antes se añadía el nombre del archivo a imported, lo que reportaba como «hecho» lo que «no se hizo».
                             failed.Add(new ImportFailure
                             {
                                 Path = file,

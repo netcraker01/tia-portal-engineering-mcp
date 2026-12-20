@@ -1,4 +1,4 @@
-﻿using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using ModelContextProtocol;
 using ModelContextProtocol.Protocol;
@@ -25,7 +25,7 @@ namespace TiaMcpServer.ModelContextProtocol
     {
         #region plc misc
 
-        [McpServerTool(Name = "BuildPlcSymbolManifestFromXmlPath"), Description("[L2][PLC-Builders]Offline-only helper: extract a PLC symbol manifest from PLC tag table and GlobalDB XML files or directories. It does not connect to TIA Portal or modify projects.")]
+        [McpServerTool(Name = "BuildPlcSymbolManifestFromXmlPath"), Description("[L2][PLC-Builders] Ayudante exclusivamente sin conexión: extrae un manifiesto de símbolos de PLC de archivos o directorios XML de tablas de variables de PLC y GlobalDB. No se conecta a TIA Portal ni modifica proyectos.")]
         public static ResponseJsonReport BuildPlcSymbolManifestFromXmlPath(
             [Description("path: XML file or directory containing PLC tag table / GlobalDB XML exports.")] string path)
         {
@@ -235,7 +235,7 @@ namespace TiaMcpServer.ModelContextProtocol
             return int.TryParse(obj[name]?.ToString(), out var value) ? value : 0;
         }
 
-        [McpServerTool(Name = "ProbeGlobalLibrary"), Description("[L2][HMI-Library]Open a TIA global library (.al21) read-only/best-effort and list accessible master copies/types/folders through public/reflection APIs. It does not import library content.")]
+        [McpServerTool(Name = "ProbeGlobalLibrary"), Description("[L2][HMI-Library] Abre una biblioteca global de TIA (.al21) en solo lectura/con mejor esfuerzo y lista master copies/tipos/carpetas accesibles mediante APIs públicas/reflexión. No importa contenido de la biblioteca.")]
         public static ResponseGlobalLibraryProbe ProbeGlobalLibrary(
             [Description("libraryPath: full path to .al21 file or its containing folder")] string libraryPath,
             [Description("maxItems: maximum items per list")] int maxItems = 500)
@@ -252,7 +252,7 @@ namespace TiaMcpServer.ModelContextProtocol
             }
         }
 
-        [McpServerTool(Name = "ImportMasterCopyFromGlobalLibrary"), Description("[L2][HMI-Library] Import one MasterCopy from a TIA global library into a real Unified HMI screen and return ScreenItems readback evidence. This modifies the project, must be tried in a temporary project first, and reports failure unless the imported item is visible after readback.")]
+        [McpServerTool(Name = "ImportMasterCopyFromGlobalLibrary"), Description("[L2][HMI-Library] Importa un MasterCopy desde una biblioteca global de TIA en una pantalla real de Unified HMI y devuelve evidencia de lectura de vuelta de los ScreenItems. Esto modifica el proyecto; debe probarse primero en un proyecto temporal, e informa de fallo a menos que el elemento importado sea visible tras la lectura de vuelta.")]
         public static ResponseGlobalLibraryImport ImportMasterCopyFromGlobalLibrary(
             [Description("libraryPath: full path to .al21 file or its containing folder")] string libraryPath,
             [Description("masterCopyName: exact or suffix path/name from ProbeGlobalLibrary MasterCopies readback")] string masterCopyName,
@@ -274,7 +274,7 @@ namespace TiaMcpServer.ModelContextProtocol
             }
         }
 
-        [McpServerTool(Name = "AnalyzeGlobalLibraryPackage"), Description("[L2][HMI-Library]Analyze a TIA global library folder offline by file-system structure. It does not connect to TIA Portal, open the library, import content, or modify files.")]
+        [McpServerTool(Name = "AnalyzeGlobalLibraryPackage"), Description("[L2][HMI-Library] Analiza sin conexión una carpeta de biblioteca global de TIA a partir de la estructura del sistema de archivos. No se conecta a TIA Portal, abre la biblioteca, importa contenido ni modifica archivos.")]
         public static ResponseJsonReport AnalyzeGlobalLibraryPackage(
             [Description("libraryPath: global library folder path or .al* file path")] string libraryPath)
         {
@@ -308,7 +308,7 @@ namespace TiaMcpServer.ModelContextProtocol
             }
         }
 
-        [McpServerTool(Name = "PlanGlobalLibraryTemplateReuse"), Description("[L2][HMI-Library] Plan the commercial fallback when direct MasterCopy import is not publicly verifiable: learn reference/global-library template evidence and rebuild screens with native Unified HMI MCP theme/layout/action tools. Offline planning only; it does not import library content or modify projects.")]
+        [McpServerTool(Name = "PlanGlobalLibraryTemplateReuse"), Description("[L2][HMI-Library] Planifica el plan alternativo comercial cuando la importación directa de MasterCopy no es verificable públicamente: aprende la evidencia de plantillas de la biblioteca de referencia/global y reconstruye pantallas con las herramientas MCP nativas de Unified HMI para tema/disposición/acciones. Solo planificación offline; no importa contenido de bibliotecas ni modifica proyectos.")]
         public static ResponseJsonReport PlanGlobalLibraryTemplateReuse(
             [Description("libraryPath: reference global library folder path or .al* file path.")] string libraryPath,
             [Description("templateIntentJson: optional JSON {\"screenType\":\"overview\",\"targetRuntime\":\"Unified\",\"preferredComponents\":[...]}.")] string templateIntentJson = "{}")
@@ -387,11 +387,7 @@ namespace TiaMcpServer.ModelContextProtocol
             }
         }
 
-        [McpServerTool(Name = "GetDeviceIpAddress"), Description(
-            "[L1][Hardware][PreCondition:Connect+OpenProject]" +
-            " Read a device's configured IP address straight from the TIA project (Openness PROFINET node) —" +
-            " NOT by probing the CPU over S7 and NOT by exporting/parsing AML. Returns the primary IE IP plus all network nodes" +
-            " (address, subnet, type). This is the correct, fast way to discover a PLC's IP before GoOnline/ReadPlcLiveValuesS7.")]
+        [McpServerTool(Name = "GetDeviceIpAddress"), Description("[L1][Hardware][PreCondition:Connect+OpenProject] Lee la dirección IP configurada de un dispositivo directamente desde el proyecto de TIA (nodo PROFINET de Openness), NO mediante sondeo de la CPU por S7 ni mediante exportación y análisis de AML. Devuelve la IP IE principal y todos los nodos de red (dirección, subred y tipo). Esta es la forma correcta y rápida de descubrir la IP de un PLC antes de GoOnline/ReadPlcLiveValuesS7.")]
         public static ResponseJsonReport GetDeviceIpAddress(
             [Description("devicePath: device name from GetProjectTree, e.g. 'PLC_1'.")] string devicePath)
         {
@@ -416,10 +412,7 @@ namespace TiaMcpServer.ModelContextProtocol
             }
         }
 
-        [McpServerTool(Name = "GetProjectTopology"), Description(
-            "[L1][Hardware][PreCondition:Connect+OpenProject]" +
-            " One-shot, read-only project topology from Openness: every device with its network nodes (IP, subnet, node type)." +
-            " Call this early to understand the project's devices and subnets at a glance, instead of probing S7 or parsing AML.")]
+        [McpServerTool(Name = "GetProjectTopology"), Description("[L1][Hardware][PreCondition:Connect+OpenProject] Obtiene en una sola llamada la topología del proyecto desde Openness, en modo de solo lectura: cada dispositivo con sus nodos de red (IP, subred y tipo de nodo). Llámala al principio para comprender de un vistazo los dispositivos y subredes del proyecto, en lugar de sondear S7 o analizar AML.")]
         public static ResponseJsonReport GetProjectTopology()
         {
             try
@@ -440,16 +433,9 @@ namespace TiaMcpServer.ModelContextProtocol
             }
         }
 
-        [McpServerTool(Name = "DumpDeviceAttributes"), Description(
-            "[L2][Hardware][PreCondition:Connect+OpenProject]" +
-            " Read-only inventory of EVERY Openness attribute exposed on a device's items (CPU, modules, interfaces, ports):" +
-            " name, access mode (read-only vs read/write), current value, value type." +
-            " Run this ONCE per CPU/firmware to learn what is actually exposed, then drive hardware reads/writes from that" +
-            " ground truth instead of guessing attribute names. Optional nameFilter narrows to attributes whose name contains" +
-            " a substring (e.g. 'protection', 'putget', 'ip'). NOTE: GetAttributeInfos() does not enumerate every gettable" +
-            " attribute on all CPUs, so absence here means 'not enumerated', not a guaranteed 'no interface'.")]
+        [McpServerTool(Name = "DumpDeviceAttributes"), Description("[L2][Hardware][PreCondition:Connect+OpenProject] Inventario de solo lectura de TODOS los atributos Openness expuestos en los elementos de un dispositivo (CPU, módulos, interfaces y puertos): nombre, modo de acceso (solo lectura o lectura/escritura), valor actual y tipo de valor. Ejecútala UNA VEZ por CPU/firmware para conocer qué se expone realmente y basar las lecturas y escrituras de hardware en esa información en lugar de adivinar nombres de atributos. El parámetro opcional nameFilter limita los resultados a atributos cuyo nombre contenga una subcadena (por ejemplo, 'protection', 'putget', 'ip'). NOTA: GetAttributeInfos() no enumera todos los atributos que se pueden leer en todas las CPU, por lo que su ausencia aquí significa 'no enumerado', no garantiza que 'no exista interfaz'.")]
         public static ResponseJsonReport DumpDeviceAttributes(
-            [Description("devicePath: device name, CPU/program name, or full name (e.g. 'S7-1200 station_3', '安全PLC', 'S7-1500/ET200MP station_1').")] string devicePath,
+            [Description("devicePath: nombre del dispositivo, de la CPU/programa o nombre completo (p. ej. 'S7-1200 station_3', '安全PLC', 'S7-1500/ET200MP station_1').")] string devicePath,
             [Description("nameFilter: optional case-insensitive substring to narrow attribute names (e.g. 'protection'). Empty = all.")] string? nameFilter = null)
         {
             try
@@ -475,10 +461,7 @@ namespace TiaMcpServer.ModelContextProtocol
             }
         }
 
-        [McpServerTool(Name = "GetPutGetAccess"), Description(
-            "[L2][Hardware][PreCondition:Connect+OpenProject]" +
-            " Read whether a CPU permits remote PUT/GET access — the precondition for ReadPlcLiveValuesS7 on DB areas." +
-            " If enabled=false, S7 absolute reads of DBs will fail; enable with SetPutGetAccess (then hardware DownloadToPlc).")]
+        [McpServerTool(Name = "GetPutGetAccess"), Description("[L2][Hardware][PreCondition:Connect+OpenProject] Lee si una CPU permite el acceso remoto PUT/GET, requisito previo para ReadPlcLiveValuesS7 en áreas DB. Si enabled=false, las lecturas absolutas S7 de DB fallarán; habilítalo con SetPutGetAccess y después descarga el hardware con DownloadToPlc.")]
         public static ResponseJsonReport GetPutGetAccess(
             [Description("devicePath: device name from GetProjectTree, e.g. 'PLC_1'.")] string devicePath)
         {
@@ -503,11 +486,7 @@ namespace TiaMcpServer.ModelContextProtocol
             }
         }
 
-        [McpServerTool(Name = "SetPutGetAccess"), Description(
-            "[L2][Hardware][CONFIG-WRITE][PreCondition:Connect+OpenProject]" +
-            " Enable or disable remote PUT/GET access on a CPU (the precondition for S7 DB reads)." +
-            " This is a hardware-configuration change — you must run DownloadToPlc afterwards for it to take effect on the live CPU." +
-            " Returns before/after readback evidence.")]
+        [McpServerTool(Name = "SetPutGetAccess"), Description("[L2][Hardware][CONFIG-WRITE][PreCondición:Connect+OpenProject] Habilita o deshabilita el acceso remoto PUT/GET en una CPU (la precondición para lecturas de DB S7). Esto es un cambio de configuración de hardware — debes ejecutar DownloadToPlc después para que surta efecto en la CPU real. Devuelve evidencia de lectura de vuelta antes/después.")]
         public static ResponseJsonReport SetPutGetAccess(
             [Description("devicePath: device name from GetProjectTree, e.g. 'PLC_1'.")] string devicePath,
             [Description("enable: true to permit remote PUT/GET access, false to forbid it.")] bool enable = true)

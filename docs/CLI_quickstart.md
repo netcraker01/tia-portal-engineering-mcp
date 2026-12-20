@@ -28,15 +28,15 @@ Hay dos formas de utilizarlos:
 
 ### 2. Un comando
 ```
-tia gen  项目.yaml              # 从 spec 建完整工程
-tia gen  项目.yaml --dry-run    # 只离线校验 spec，不连 TIA、不建任何东西
-tia patch 改动.yaml             # 把 spec 增量合并进已有工程（spec 里写 projectPath）
+tia gen  proyecto.yaml           # crea el proyecto completo desde la spec
+tia gen  proyecto.yaml --dry-run # valida la spec sin conexión: no conecta a TIA ni crea nada
+tia patch  cambios.yaml          # fusiona la spec de forma incremental en un proyecto existente (escribe projectPath en la spec)
 tia compile  D:\proj\X.ap21 --plc PLC_1
 tia describe D:\proj\X.ap21 --plc PLC_1
-tia prewarm                     # 常驻 headless 实例，后续命令 ~1s 连上
-tia doctor                      # 一键体检：TIA 安装/exe 版本匹配/Openness 组/宿主注册（--fix 自动修用户组）
-tia config                      # 一键把 MCP 注册进 Claude Desktop/Claude Code/Cursor/VS Code（--lite=精简 42 工具档）
-tia schema                      # 打印 spec 所有字段说明
+tia prewarm                     # mantiene una instancia headless; los comandos siguientes conectan en ~1 s
+tia doctor                      # chequeo integral: instalación de TIA/coincidencia de versión del exe/grupo Openness/registro del host (--fix repara el grupo de usuarios automáticamente)
+tia config                      # registra el MCP en Claude Desktop/Claude Code/Cursor/VS Code en un paso (--lite = perfil reducido de 42 herramientas)
+tia schema                      # muestra la descripción de todos los campos de la spec
 ```
 Códigos de salida: **0=correcto, 1=algún paso fallido, 2=error**, para facilitar su interpretación en scripts o CI.
 Añade `--json` para obtener resultados legibles por máquina que una IA pueda usar para corregirse.
@@ -82,7 +82,7 @@ Consejos:
 
 - **¿Es lento?** La primera conexión, con arranque en frío de TIA sin interfaz, tarda unos 10–28 s; después de `tia prewarm`, aproximadamente 1 s. `CreateProject/AddDevice/Save` tienen tiempos propios de Openness.
 - **¿Los caracteres chinos aparecen corruptos?** La salida usa UTF-8 forzosamente; guarda los archivos `.scl` como UTF-8 con BOM.
-- **¿V20 o V21?** Usa el ejecutable correspondiente a la versión principal de TIA (`bin\Release`=V21, `bin-v20\Release`=V20). Puedes forzarlo con `--tia-major-version 20|21` o `--tia-portal-location <安装根>`.
+- **¿V20 o V21?** Usa el ejecutable correspondiente a la versión principal de TIA (`bin\Release`=V21, `bin-v20\Release`=V20). Puedes forzarlo con `--tia-major-version 20|21` o `--tia-portal-location <raíz-de-instalación>`.
 - **¿Necesitas la interfaz gráfica?** Añade `--with-ui` para iniciar la interfaz completa; es más lento.
 - **¿Se pueden usar rutas de proyecto relativas?** Sí. Las rutas de `tia describe/compile/export/import` y `tia patch`
   se resuelven desde el directorio actual; se corrigió en v2.0, pues antes solo se utilizaba el directorio del ejecutable y podía aparecer `Projects.Open failed`.

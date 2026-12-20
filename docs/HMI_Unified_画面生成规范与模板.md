@@ -1,10 +1,10 @@
-# WinCC Unified 画面生成规范
+# Especificación de generación de pantallas WinCC Unified
 
-本规范用于生成 WinCC Unified 画面、标签、按钮动作和动态化绑定。模板文件位于 `templates/hmi/`，均为可读、可修改、可直接应用的 `designJson`。
+Esta especificación sirve para generar pantallas, variables, acciones de botón y enlaces de dinamización de WinCC Unified. Los archivos de plantilla están en `templates/hmi/`; todos son `designJson` legibles, modificables y aplicables directamente.
 
-**HMI 变量与 PLC 对应关系（符号 / 绝对地址、红字排障）** 见 **`docs/hmi-plc-tag-binding-and-addressing.md`**（与 IDE 无关，适用于所有 MCP 客户端）。
+**La correspondencia entre variables HMI y PLC (direccionamiento simbólico / absoluto, diagnóstico de errores en rojo)** se describe en **`docs/hmi-plc-tag-binding-and-addressing.md`** (independiente del IDE; válido para todos los clientes MCP).
 
-## 生成顺序
+## Orden de generación
 
 ```text
 GetProjectTree
@@ -19,49 +19,49 @@ EnsureUnifiedHmiButtonAction
 SaveProject
 ```
 
-## `designJson` 契约
+## Contrato de `designJson`
 
-- 顶层键：`screen`、`items`。
-- 颜色：`0xAARRGGBB`。
-- 控件公共字段：`type`、`name`、`left`、`top`、`width`、`height`。
-- 常用控件：`Rectangle`、`Text`、`Button`、`IOField`。
-- 同屏控件名唯一。
-- `EnsureUnifiedHmiScreen` 的 width/height 与模板尺寸一致。
+- Claves de primer nivel: `screen`, `items`.
+- Colores: `0xAARRGGBB`.
+- Campos comunes de los controles: `type`, `name`, `left`, `top`, `width`, `height`.
+- Controles habituales: `Rectangle`, `Text`, `Button`, `IOField`.
+- El nombre de cada control debe ser único dentro de la misma pantalla.
+- El width/height de `EnsureUnifiedHmiScreen` debe coincidir con el tamaño de la plantilla.
 
-## 模板文件
+## Archivos de plantilla
 
-| 文件 | 尺寸 | 说明 |
+| Archivo | Tamaño | Descripción |
 |---|---:|---|
-| `unified_overview_1280x800.json` | 1280 x 800 | 总览、导航、命令、状态、过程区、事件摘要 |
+| `unified_overview_1280x800.json` | 1280 x 800 | Vista general, navegación, comandos, estado, área de proceso y resumen de eventos |
 | `unified_basic_dashboard_1024x768.json` | 1024 x 768 | Dashboard |
-| `unified_control_strip_1024x768.json` | 1024 x 768 | 控制条 |
-| `unified_parameter_page_1024x768.json` | 1024 x 768 | 参数页 |
-| `unified_trend_page_1024x768.json` | 1024 x 768 | 趋势页 |
-| `unified_basic_tag_diagnostics_1024x768.json` | 1024 x 768 | 标签诊断 |
-| `unified_basic_event_log_1024x768.json` | 1024 x 768 | 事件列表 |
+| `unified_control_strip_1024x768.json` | 1024 x 768 | Barra de control |
+| `unified_parameter_page_1024x768.json` | 1024 x 768 | Página de parámetros |
+| `unified_trend_page_1024x768.json` | 1024 x 768 | Página de tendencias |
+| `unified_basic_tag_diagnostics_1024x768.json` | 1024 x 768 | Diagnóstico de variables |
+| `unified_basic_event_log_1024x768.json` | 1024 x 768 | Lista de eventos |
 
-## 按钮动作
+## Acciones de botón
 
-已验证的高层动作：
+Acciones de alto nivel ya verificadas:
 
-| 动作 | 事件 | 说明 |
+| Acción | Evento | Descripción |
 |---|---|---|
-| `set-bit` | `Down` | 按下置位 |
-| `reset-bit` | `Up` | 松开复位 |
-| `toggle-bit` | `Down` 或 `Up` | 翻转位 |
+| `set-bit` | `Down` | Poner el bit a 1 al pulsar |
+| `reset-bit` | `Up` | Poner el bit a 0 al soltar |
+| `toggle-bit` | `Down` o `Up` | Invertir el bit |
 
-推荐命令：
+Comandos recomendados:
 
-| 按钮 | HMI Tag |
+| Botón | HMI Tag |
 |---|---|
 | `Btn_Enable` / `Btn_Start` | `HMI_CmdEnable` |
 | `Btn_Disable` / `Btn_Stop` | `HMI_CmdDisable` |
 | `Btn_Reset` | `HMI_CmdReset` |
 | `Btn_Apply` | `HMI_CmdApply` |
 
-## 动态化
+## Dinamización
 
-| 控件 | 属性 | HMI Tag |
+| Control | Propiedad | HMI Tag |
 |---|---|---|
 | `Lamp_Active` / `Lamp_Run` | `BackColor` | `HMI_StatusActive` |
 | `Lamp_Error` / `Lamp_Fault` | `BackColor` | `HMI_StatusError` |
@@ -72,18 +72,18 @@ SaveProject
 | `IO_OutputMax` | `ProcessValue` | `HMI_OutputMax` |
 | `IO_CounterPreset` | `ProcessValue` | `HMI_CounterPreset` |
 
-## 视觉规范
+## Normas visuales
 
-- 顶栏使用深色底，标题白色。
-- 主页面背景为浅灰，卡片为白底。
-- 卡片边框使用浅灰，避免高饱和大面积色块。
-- 按钮高度不低于 42 px，关键按钮建议 48 px 以上。
-- 状态灯使用浅绿、浅红、浅黄底色，文字使用深色。
+- La barra superior usa fondo oscuro y título en blanco.
+- El fondo de la página principal es gris claro y las tarjetas tienen fondo blanco.
+- Los bordes de las tarjetas son gris claro; evita bloques de color de alta saturación en grandes superficies.
+- La altura de los botones no debe ser inferior a 42 px; para los botones clave se recomiendan 48 px o más.
+- Los indicadores de estado usan fondos verde claro, rojo claro y amarillo claro, con texto oscuro.
 
-## 验收
+## Criterios de aceptación
 
-- `ApplyUnifiedHmiScreenDesignJson` 无不可解释失败。
-- 控件读回存在。
-- HMI Tag 表存在且标签可读回。
-- 按钮动作通过 SyntaxCheck。
-- 动态化绑定能读回或返回明确成功状态。
+- `ApplyUnifiedHmiScreenDesignJson` no produce fallos sin explicación.
+- Los controles existen al volver a leerlos.
+- La tabla de HMI Tag existe y las variables pueden leerse de nuevo.
+- Las acciones de botón superan SyntaxCheck.
+- El enlace de dinamización puede leerse de nuevo o devuelve un estado de éxito explícito.

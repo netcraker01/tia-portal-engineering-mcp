@@ -1,18 +1,18 @@
 ---
-name: Feature request
-about: Suggest a new tool, workflow, or improvement
+name: Solicitud de mejora
+about: Propone una herramienta, flujo de trabajo o mejora nueva
 title: "[feat] "
 labels: enhancement
 ---
 
-**Problem / use case**
-What are you trying to do in TIA Portal that the current tools don't cover?
+**Problema / caso de uso**
+¿Qué intenta hacer en TIA Portal que las herramientas actuales no cubren?
 
-**Proposed solution**
-The tool or behavior you'd like (name, inputs, outputs if you have them in mind).
+**Solución propuesta**
+La herramienta o el comportamiento que le gustaría (nombre, entradas, salidas si ya los tiene en mente).
 
-**Alternatives considered**
+**Alternativas consideradas**
 
-**Scope**
-- TIA version(s): V20 / V21 / both
-- Area: Project / Hardware / PLC / WinCC Unified HMI / Online / other
+**Alcance**
+- Versión(es) de TIA: V20 / V21 / ambas
+- Área: Proyecto / Hardware / PLC / WinCC Unified HMI / En línea / otra

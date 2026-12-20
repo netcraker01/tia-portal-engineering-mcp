@@ -28,16 +28,7 @@ namespace TiaMcpServer.ModelContextProtocol
     {
         #region delete blocks / tag tables / types
 
-        [McpServerTool(Name = "DeletePlcBlock"), Description(
-            "[L2][PLC-Software][Destructive] Previsualiza o elimina exactamente un bloque PLC por su ruta exacta, incluidos "
-            + "los bloques dentro de grupos anidados. ESTA ES TAMBIÉN LA HERRAMIENTA PARA ELIMINAR UN BLOQUE DE DATOS: DB global, DB de instancia, "
-            + "DB ARRAY, FB, FC y OB son todos bloques PLC, por lo que no existe una herramienta aparte DeleteGlobalDb / DeleteDb / "
-            + "DeleteFunctionBlock: usa esta. Por defecto dryRun=true, que no cambia nada e informa "
-            + "del destino resuelto junto con sus referencias cruzadas. Nunca elimina automáticamente DB de instancia ni llamadores. "
-            + "Antes de dryRun=false, revisa las referencias cruzadas previsualizadas (o ejecuta GetCrossReferences) "
-            + "y haz una copia de seguridad del bloque con ExportBlock / ExportBlocks; compila con CompileSoftware tras el borrado y "
-            + "antes de SaveProject. Se rechazan las expresiones regulares y los comodines. Para eliminar una tabla de variables usa DeletePlcTagTable; "
-            + "para un UDT, DeletePlcType.")]
+        [McpServerTool(Name = "DeletePlcBlock"), Description("[L2][PLC-Software][Destructive] Previsualiza o elimina exactamente un bloque PLC por su ruta exacta, incluidos los bloques dentro de grupos anidados. ESTA TAMBIÉN ES LA HERRAMIENTA PARA ELIMINAR UN BLOQUE DE DATOS: global DB, instance DB, ARRAY DB, FB, FC y OB son todos bloques PLC, por lo que no hay una herramienta independiente DeleteGlobalDb / DeleteDb / DeleteFunctionBlock: utiliza esta. El valor predeterminado es dryRun=true, que no cambia nada e informa del destino resuelto y sus referencias cruzadas. Nunca elimina automáticamente DB de instancia ni bloques que lo llamen. Antes de dryRun=false, revisa las referencias cruzadas de la vista previa (o ejecuta GetCrossReferences) y haz una copia de seguridad del bloque con ExportBlock / ExportBlocks; compila con CompileSoftware después de eliminar y antes de SaveProject. Se rechazan las expresiones regulares y los comodines. Para eliminar una tabla de variables utiliza DeletePlcTagTable; para un UDT utiliza DeletePlcType.")]
         public static ResponseJsonReport DeletePlcBlock(
             [Description("softwarePath: ruta en la estructura del proyecto hasta el software PLC, p. ej. 'PLC_1'")] string softwarePath,
             [Description("blockPath: ruta exacta del bloque, p. ej. 'DB_Test' o 'GroupA/FB_Motor'. Se rechazan las expresiones regulares y los comodines.")] string blockPath,
@@ -94,15 +85,7 @@ namespace TiaMcpServer.ModelContextProtocol
             }
         }
 
-        [McpServerTool(Name = "DeletePlcTagTable"), Description(
-            "[L2][PLC-Software][Destructive] Previsualiza o elimina UNA tabla de variables PLC (tabla de variables / lista de variables) "
-            + "por su nombre, incluidas las tablas anidadas en grupos de usuario. Por defecto dryRun=true, que solo informa de lo que "
-            + "contiene la tabla y no elimina nada. PELIGRO: eliminar una tabla de variables elimina los SÍMBOLOS de todas "
-            + "las variables que contiene. Los paneles HMI enlazan las variables PLC por nombre simbólico, así que el PLC puede seguir compilando "
-            + "sin errores mientras el HMI pierde sus enlaces en silencio: revisa siempre antes la lista de variables y las referencias cruzadas previsualizadas. "
-            + "Se rechaza la tabla de variables predeterminada (IsDefault). Se intenta obtener las referencias cruzadas, pero puede que no estén disponibles "
-            + "a nivel de tabla de variables; la respuesta indica explícitamente si se obtuvieron. Se rechazan las expresiones regulares y los "
-            + "comodines. Haz antes una copia de seguridad con ExportPlcTagTable.")]
+        [McpServerTool(Name = "DeletePlcTagTable"), Description("[L2][PLC-Software][Destructive] Previsualiza o elimina UNA tabla de variables de PLC por nombre, incluidas las tablas anidadas en grupos de usuario. El valor predeterminado es dryRun=true, que solo informa del contenido de la tabla y no elimina nada. PELIGRO: eliminar una tabla de variables elimina los SÍMBOLOS de todas sus variables. Los paneles HMI vinculan las variables PLC por nombre simbólico, por lo que el PLC podría seguir compilando sin errores mientras la HMI pierde silenciosamente sus vinculaciones; revisa siempre primero la lista de variables y las referencias cruzadas de la vista previa. Se rechaza la tabla de variables predeterminada (IsDefault). Se intentan obtener las referencias cruzadas, pero podrían no estar disponibles a nivel de tabla de variables; la respuesta indica explícitamente si se obtuvieron. Se rechazan las expresiones regulares y los comodines. Haz primero una copia de seguridad con ExportPlcTagTable.")]
         public static ResponseJsonReport DeletePlcTagTable(
             [Description("softwarePath: ruta en la estructura del proyecto hasta el software PLC, p. ej. 'PLC_1'")] string softwarePath,
             [Description("tagTableName: nombre simple de la tabla, o la ruta calificada con el grupo devuelta por GetPlcTagTables (p. ej. 'Drives/VFD tags'). Se rechazan las expresiones regulares y los comodines.")] string tagTableName,
@@ -150,12 +133,7 @@ namespace TiaMcpServer.ModelContextProtocol
             }
         }
 
-        [McpServerTool(Name = "DeletePlcType"), Description(
-            "[L2][PLC-Software][Destructive] Previsualiza o elimina UN tipo de datos de usuario PLC (UDT / PlcType) por su ruta "
-            + "exacta. Por defecto dryRun=true. Eliminar un UDT rompe todos los DB y las interfaces de bloque declarados con él, "
-            + "por lo que la previsualización informa de sus referencias cruzadas (GetCrossReferences funciona a nivel de tipo) antes de que "
-            + "te comprometas: revísalas primero. Se rechazan las expresiones regulares y los comodines. Exporta antes el tipo con ExportType "
-            + "y ejecuta CompileSoftware después.")]
+        [McpServerTool(Name = "DeletePlcType"), Description("[L2][PLC-Software][Destructive] Previsualiza o elimina UN tipo de datos de usuario de PLC (UDT / PlcType) por su ruta exacta. El valor predeterminado es dryRun=true. Eliminar un UDT rompe todas las interfaces de DB y de bloque declaradas con él, por lo que la vista previa informa de sus referencias cruzadas (GetCrossReferences funciona a nivel de tipo) antes de confirmar: revísalas primero. Se rechazan las expresiones regulares y los comodines. Exporta primero el tipo con ExportType y después ejecuta CompileSoftware.")]
         public static ResponseJsonReport DeletePlcType(
             [Description("softwarePath: ruta en la estructura del proyecto hasta el software PLC, p. ej. 'PLC_1'")] string softwarePath,
             [Description("typePath: ruta exacta del UDT, p. ej. 'UDT_Motor' o 'GroupA/UDT_Motor'. Se rechazan las expresiones regulares y los comodines.")] string typePath,

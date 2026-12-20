@@ -1,16 +1,17 @@
 ---
-summary: Guidelines for keeping optional TIA Portal reference projects and libraries outside the delivery bundle.
+summary: Directrices para mantener proyectos y bibliotecas de referencia opcionales de TIA Portal fuera del paquete de entrega.
 kind: doc
-when: Adding project-specific examples, exported blocks, or reference libraries.
+when: Al añadir ejemplos específicos de proyecto, bloques exportados o bibliotecas de referencia.
 env: tia
 ---
 
-# Optional reference materials
+# Materiales de referencia opcionales
 
-Reference projects, exported blocks, global libraries, and site-specific
-artifacts are intentionally not part of the repository baseline.
+Los proyectos de referencia, los bloques exportados, las bibliotecas globales y
+los artefactos específicos de cada planta se excluyen deliberadamente de la
+base del repositorio.
 
-Keep them in a separate, access-controlled directory and pass their paths
-explicitly to diagnostics or analysis commands. Do not commit credentials,
-production projects, PLC exports, know-how protected content, or customer
-identifiers.
+Consérvalos en un directorio aparte con control de acceso y pásale sus rutas
+explícitamente a los comandos de diagnóstico o análisis. No confirmes
+credenciales, proyectos de producción, exportaciones de PLC, contenido con
+protección de know-how ni identificadores de clientes.

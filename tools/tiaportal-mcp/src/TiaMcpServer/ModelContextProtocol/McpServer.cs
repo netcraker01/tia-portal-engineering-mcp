@@ -1,4 +1,4 @@
-﻿using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using ModelContextProtocol;
 using ModelContextProtocol.Protocol;
@@ -57,14 +57,14 @@ namespace TiaMcpServer.ModelContextProtocol
 
         #region portal
 
-        [McpServerTool(Name = "Connect"), Description("[L1][Portal] Attach to a running TIA Portal instance, or cold-start a new headless one when no TIA is running. NOT a required first step: when a TIA is already open, most tools auto-attach and auto-bind it via self-heal. Call Connect only when a TIA-related task needs a portal and none is running. On success, state becomes Connected=true. If TIA Portal is not installed or the user is not in the 'Siemens TIA Openness' Windows group, this will fail — run EnsureOpennessUserGroup first.")]
+        [McpServerTool(Name = "Connect"), Description("[L1][Portal] Se conecta a una instancia de TIA Portal en ejecución o inicia una nueva instancia sin interfaz si no hay ninguna en ejecución. NO es un primer paso obligatorio: cuando TIA ya está abierto, la mayoría de las herramientas se conectan y vinculan automáticamente mediante autorrecuperación. Llama a Connect solo cuando una tarea relacionada con TIA necesite un portal y no haya ninguno en ejecución. Si tiene éxito, el estado pasa a Connected=true. Si TIA Portal no está instalado o el usuario no pertenece al grupo de Windows 'Siemens TIA Openness', fallará: ejecuta primero EnsureOpennessUserGroup.")]
         public static ResponseConnect Connect()
         {
             Logger?.LogInformation("Connecting to TIA Portal...");
 
             try
             {
-                // ConnectPortal 失败时抛 PortalException（结构化错误码），下方 catch 统一映射到 McpException
+                // ConnectPortal lanza PortalException en caso de fallo (código de error estructurado); el catch inferior lo mapea de forma unificada a McpException
                 Portal.ConnectPortal();
 
                 // Connect() used to answer "Connected to TIA-Portal" for BOTH outcomes, so "we started our
@@ -136,7 +136,7 @@ namespace TiaMcpServer.ModelContextProtocol
             }
         }
 
-        [McpServerTool(Name = "ConnectIsolated"), Description("[L1][Portal] Start a BRAND-NEW TIA Portal instance instead of attaching to a running one. Two modes per the user's rule (2026-10-27): withUserInterface=false (default, HEADLESS, no window) for READ-ONLY work (structure/blocks/tags/export); withUserInterface=true (VISIBLE window) whenever the tool will MODIFY or OPERATE the user's program, so the user can watch what is being changed. It never attaches to, modifies or closes any TIA window or project the user already has open — so it also can NOT drive the project the user has open. Must be the FIRST connection action in a fresh MCP process (call Disconnect first if already connected). Afterwards use OpenProject or CreateProject as usual, then CloseProject and Disconnect.")]
+        [McpServerTool(Name = "ConnectIsolated"), Description("[L1][Portal] Inicia una instancia COMPLETAMENTE NUEVA de TIA Portal en lugar de conectarse a una ya iniciada. Dos modos según la regla del usuario (2026-10-27): withUserInterface=false (predeterminado, SIN INTERFAZ, sin ventana) para trabajo de SOLO LECTURA (estructura/bloques/variables/exportación); withUserInterface=true (ventana VISIBLE) siempre que la herramienta vaya a MODIFICAR u OPERAR el programa del usuario, para que este pueda observar los cambios. Nunca se conecta a ninguna ventana o proyecto de TIA que el usuario ya tenga abierto, ni los modifica o cierra; por tanto, tampoco puede manejar el proyecto que el usuario tenga abierto. Debe ser la PRIMERA acción de conexión en un proceso MCP nuevo (llama primero a Disconnect si ya hay conexión). Después utiliza OpenProject o CreateProject como de costumbre y, a continuación, CloseProject y Disconnect.")]
         public static ResponseConnect ConnectIsolated(
             [Description("withUserInterface: false (default) = headless/no window, for read-only tasks; true = visible TIA window, required when modifying/operating the user's program and mandatory for HMI screen editing.")] bool withUserInterface = false)
         {
@@ -170,7 +170,7 @@ namespace TiaMcpServer.ModelContextProtocol
             }
         }
 
-        [McpServerTool(Name = "ListPortalProcessProjects"), Description("[L1][Portal]List running TIA Portal processes and the projects/sessions visible in each process.")]
+        [McpServerTool(Name = "ListPortalProcessProjects"), Description("[L1][Portal] Lista los procesos de TIA Portal en ejecución y los proyectos/sesiones visibles en cada proceso.")]
         public static ResponseStringList ListPortalProcessProjects()
         {
             try
@@ -193,7 +193,7 @@ namespace TiaMcpServer.ModelContextProtocol
             }
         }
 
-        [McpServerTool(Name = "EnsureOpennessUserGroup"), Description("[L1][Portal]Ensure current Windows user is in TIA Openness user group (may prompt UI). Returns success=true when membership is OK.")]
+        [McpServerTool(Name = "EnsureOpennessUserGroup"), Description("[L1][Portal] Garantiza que el usuario actual de Windows pertenezca al grupo de usuarios TIA Openness (puede mostrar una interfaz). Devuelve success=true cuando la pertenencia es correcta.")]
         public static async Task<ResponseMessage> EnsureOpennessUserGroup()
         {
             try
@@ -211,7 +211,7 @@ namespace TiaMcpServer.ModelContextProtocol
             }
         }
 
-        [McpServerTool(Name = "Disconnect"), Description("[L1][Portal] Disconnect from TIA Portal and release the Openness handle. Call after all project work is done. By default the open project/session is auto-saved before disconnecting (no data loss). Set saveBeforeClose=false only to discard unsaved changes. Instance policy (user rule): a HEADLESS instance started by ConnectIsolated is closed; a VISIBLE one is KEPT OPEN so the user can keep watching — close it manually when done. The response tells you which happened via instanceKept / instancePid / instanceStillRunning.")]
+        [McpServerTool(Name = "Disconnect"), Description("[L1][Portal] Desconecta de TIA Portal y libera el identificador de Openness. Llámala después de terminar todo el trabajo en el proyecto. De forma predeterminada, el proyecto o sesión abierto se guarda automáticamente antes de desconectar (sin pérdida de datos). Establece saveBeforeClose=false solo para descartar los cambios sin guardar. Política de instancias (regla del usuario): se cierra una instancia SIN INTERFAZ iniciada por ConnectIsolated; una instancia VISIBLE se MANTIENE ABIERTA para que el usuario pueda seguir observando: ciérrala manualmente al terminar. La respuesta indica qué ha sucedido mediante instanceKept / instancePid / instanceStillRunning.")]
         public static ResponseDisconnect Disconnect(
             [Description("saveBeforeClose: if true (default), the open project/session is saved before disconnecting. Set false to discard unsaved changes.")] bool saveBeforeClose = true)
         {
@@ -269,7 +269,7 @@ namespace TiaMcpServer.ModelContextProtocol
 
         #region state
 
-        [McpServerTool(Name = "GetState"), Description("[L0][Portal] Get current connection state: IsConnected, open Project name, and open Session name. Use this to check preconditions before other tools — if IsConnected=false, call Connect first; if Project is empty, call OpenProject or CreateProject.")]
+        [McpServerTool(Name = "GetState"), Description("[L0][Portal] Obtiene el estado actual de la conexión: IsConnected, nombre del Project abierto y nombre de la Session abierta. Utilízala para comprobar las condiciones previas antes de otras herramientas: si IsConnected=false, llama primero a Connect; si Project está vacío, llama a OpenProject o CreateProject.")]
         public static ResponseState GetState()
         {
             try
@@ -318,7 +318,7 @@ namespace TiaMcpServer.ModelContextProtocol
 
         #region bootstrap
 
-        [McpServerTool(Name = "Bootstrap"), Description("[L0][Portal] Read-only orientation for TIA-related tasks: returns TIA version, Openness group status, current connection/project state, the recommended next tool, the L0/L1 tool roster, and known TIA Openness limitations. Does NOT connect to TIA Portal. Skip it entirely for requests unrelated to TIA Portal — do not call it proactively.")]
+        [McpServerTool(Name = "Bootstrap"), Description("[L0][Portal] Orientación de solo lectura para tareas relacionadas con TIA: devuelve la versión de TIA, el estado del grupo Openness, el estado de conexión y proyecto actual, la siguiente herramienta recomendada, la lista de herramientas L0/L1 y las limitaciones conocidas de TIA Openness. NO se conecta a TIA Portal. Omítela por completo para solicitudes no relacionadas con TIA Portal: no la llames de forma proactiva.")]
         public static async Task<ResponseBootstrap> Bootstrap()
         {
             try
@@ -438,7 +438,7 @@ namespace TiaMcpServer.ModelContextProtocol
 
         #region capability self-test
 
-        [McpServerTool(Name = "RunCapabilitySelfTest"), Description("[L0][Diagnostics]Run a read-only MCP/TIA readiness self-test. It checks Openness group membership, connection state, visible portal processes, optional automation context, and optional project tree readback without writing to the project.")]
+        [McpServerTool(Name = "RunCapabilitySelfTest"), Description("[L0][Diagnostics] Ejecuta un autotest de solo lectura de disponibilidad MCP/TIA. Comprueba la membresía en el grupo Openness, el estado de conexión, los procesos del portal visibles, el contexto de automatización opcional y la lectura de vuelta opcional del árbol de proyectos sin escribir en el proyecto.")]
         public static async Task<ResponseCapabilitySelfTest> RunCapabilitySelfTest(
             [Description("When true, call Connect before checks if the server is not connected. This is read-only but attaches to TIA Portal.")] bool connectIfNeeded = false,
             [Description("When true, include GetProjectTree output if a project is open.")] bool includeProjectTree = false,
@@ -563,7 +563,7 @@ namespace TiaMcpServer.ModelContextProtocol
             }
         }
 
-        [McpServerTool(Name = "RunOnlineMonitoringSafetySelfTest"), Description("[L0][Diagnostics]Run a static, read-only safety self-test for online monitoring guardrails. It does not connect to TIA Portal, open projects, modify watch tables, write PLC values, or expose forced-value operations.")]
+        [McpServerTool(Name = "RunOnlineMonitoringSafetySelfTest"), Description("[L0][Diagnostics] Ejecuta un autotest estático de seguridad de solo lectura para las salvaguardas de monitorización en línea. No conecta a TIA Portal, abre proyectos, modifica tablas de supervisión, escribe valores PLC ni expone operaciones de valor forzado.")]
         public static ResponseSafetySelfTest RunOnlineMonitoringSafetySelfTest()
         {
             var items = new List<CapabilitySelfTestItem>();
@@ -719,11 +719,11 @@ namespace TiaMcpServer.ModelContextProtocol
         {
             return new[]
             {
-                "在线监视只允许读取变量当前状态/当前值。",
-                "在线模式不允许修改监控表、监视表或表内对象。",
-                "不允许通过 MCP 暴露、调用或绕过任何强制表/强制相关操作。",
-                "通用反射入口必须拦截强制相关服务，并拦截在线/监视/监控表面的写入、创建、删除、下载、启停和上下线切换动作。",
-                "新增监视能力必须先探测 API 形状，再用最小实例读回验证；未验证前只能标记为探测能力。"
+                "La monitorización en línea solo permite leer el estado actual/valor actual de las variables.",
+                "El modo en línea no permite modificar tablas de supervisión, tablas de monitorización ni objetos dentro de ellas.",
+                "No se permite exponer, invocar ni eludir mediante MCP ninguna tabla de forzado ni operación relacionada con forzado.",
+                "La entrada de reflexión genérica debe interceptar los servicios relacionados con forzado, así como las acciones de escritura, creación, borrado, descarga, arranque/parada y conmutación en línea/fuera de línea en las superficies de conexión en línea, monitorización y supervisión.",
+                "Toda capacidad nueva de monitorización debe sondear primero la forma de la API y luego verificarse con una lectura de vuelta del ejemplo mínimo; antes de verificarla solo puede marcarse como capacidad de sondeo."
             };
         }
 

@@ -3,95 +3,94 @@
 namespace TiaMcpServer.ModelContextProtocol
 {
     /// <summary>
-    /// Model-facing guidance, shipped inside the server so EVERY MCP client benefits —
-    /// including hosts that never load SKILL.md (VS Code, Cursor, LobeChat, third-party
-    /// agents). Two delivery channels:
-    ///   1. <see cref="ServerInstructions"/> — returned in the MCP initialize handshake;
-    ///      most hosts inject it into the model's system context automatically.
-    ///   2. <see cref="Topic(string)"/> — on-demand cheat sheets via the GetAuthoringGuide
-    ///      tool, for syntax details too large for the handshake.
-    /// All facts here are verified against live TIA V20/V21 machines; do not add
-    /// speculative syntax.
+    /// Guía orientada al modelo, distribuida dentro del servidor para que TODOS los clientes MCP se beneficien —
+    /// incluidos hosts que nunca cargan SKILL.md (VS Code, Cursor, LobeChat, agentes de terceros). Dos canales de entrega:
+    ///   1. <see cref="ServerInstructions"/> — devuelto en el handshake de initialize de MCP;
+    ///      la mayoría de hosts lo inyectan automáticamente en el contexto del sistema del modelo.
+    ///   2. <see cref="Topic(string)"/> — chuletas bajo demanda mediante la herramienta GetAuthoringGuide,
+    ///      para detalles de sintaxis demasiado grandes para el handshake.
+    /// Todos los hechos aquí están verificados contra máquinas TIA V20/V21 reales; no añadas
+    /// sintaxis especulativa.
     /// </summary>
     public static class McpGuides
     {
-         // Common header + golden paths + tool quick-pick, shared by ALL builds (V18/V19/V20/V21).
-        // The quick-pick table is the fix for "picking a tool got slower" after the V20
-        // build grew to ~200 tools: it lets the model jump straight to the right tool
-        // instead of scanning the whole tool list (esp. the 23 Unified HMI tools whose
-        // names resemble the Classic HMI tools).
+         // Cabecera común + rutas doradas + selección rápida de herramientas, compartida por TODAS las compilaciones (V18/V19/V20/V21).
+        // La tabla de selección rápida es la solución al problema de «elegir herramienta se volvió más lento» después de que la
+        // compilación V20 creciera a ~200 herramientas: permite al modelo saltar directamente a la herramienta correcta
+        // en vez de rastrear toda la lista (en especial las 23 herramientas Unified HMI cuyos
+        // nombres se parecen a las herramientas Classic HMI).
         private const string ServerInstructionsCommon =
-@"TIA Portal MCP server (Siemens PLC/HMI engineering via Openness). How to work well:
+@"Servidor MCP de TIA Portal (ingeniería PLC/HMI Siemens mediante Openness). Cómo trabajar bien:
 
-SCOPE: these tools drive Siemens TIA Portal (PLC/HMI engineering via Openness). The server is lazy — nothing connects or launches until a tool is called. For requests unrelated to TIA Portal / PLC / HMI, do NOT call any tool from this server (no Bootstrap, no Connect, no probing) — just answer directly.
+ALCANCE: estas herramientas controlan Siemens TIA Portal (ingeniería PLC/HMI mediante Openness). El servidor es perezoso — nada se conecta ni se lanza hasta que se llama a una herramienta. Para peticiones no relacionadas con TIA Portal / PLC / HMI, NO llames a ninguna herramienta de este servidor (nada de Bootstrap, nada de Connect, nada de sondeos) — responde directamente.
 
-WHEN THE TASK IS TIA-RELATED: start with Bootstrap — a read-only orientation returning environment status, connection state, the recommended next tool, and operating rules. It does NOT connect. If the environment itself seems broken (TIA missing, group membership, nothing connects), call Doctor for a plain-language diagnosis with exact fixes.
+CUANDO LA TAREA ES DE TIA: empieza con Bootstrap — una orientación de solo lectura que devuelve el estado del entorno, el estado de conexión, la herramienta recomendada a continuación y las reglas de operación. NO conecta. Si parece que el entorno mismo está roto (TIA ausente, membresía de grupos, nada conecta), llama a Doctor para un diagnóstico en lenguaje claro con correcciones exactas.
 
-GOLDEN PATHS (pick one, do not improvise):
-- Whole new project → ScaffoldProject with ONE JSON spec (PLC + blocks + HMI + compile + save in a single call). The DEFAULT call is a dry run (offline spec validation, nothing created); when it reports clean, call again with dryRun=false to actually create.
-- Add/modify code in an existing project → write SCL or S7DCL text, then import. PREFERRED path is ImportFromDocuments (.s7dcl); or GenerateBlocksFromExternalSource (.scl). NEVER hand-write SimaticML FlgNet XML for ladder logic — it is fragile (UId bookkeeping, XML entities) and the #1 cause of failed imports. Use S7DCL ladder text instead (GetAuthoringGuide topic 'lad').
-- Read/understand a project → GetProjectTree, GetBlocksWithHierarchy. To READ ONE BLOCK'S LOGIC use DescribeBlockLogic — it returns readable LADDER rungs (series ' · ', parallel ' + ') and inline SCL, and flags contacts wired to a constant (a disabled/forced rung). Far faster and more accurate than exporting and reading FlgNet XML by hand. Do NOT hand-parse ladder XML.
+RUTAS DORADAS (elige una, no improvises):
+- Proyecto nuevo completo → ScaffoldProject con UN solo JSON spec (PLC + bloques + HMI + compilar + guardar en una única llamada). La llamada PREDETERMINADA es una simulación (dry run: validación offline del spec, no se crea nada); cuando informe que todo está limpio, vuelve a llamarla con dryRun=false para crear de verdad.
+- Añadir/modificar código en un proyecto existente → escribe texto SCL o S7DCL y luego impórtalo. La ruta PREFERIDA es ImportFromDocuments (.s7dcl); o GenerateBlocksFromExternalSource (.scl). NUNCA escribas a mano XML SimaticML FlgNet para lógica de escalera — es frágil (gestión de UId, entidades XML) y la causa n.º 1 de importaciones fallidas. Usa texto de escalera S7DCL en su lugar (GetAuthoringGuide tema 'lad').
+- Leer/entender un proyecto → GetProjectTree, GetBlocksWithHierarchy. PARA LEER LA LÓGICA DE UN SOLO BLOQUE usa DescribeBlockLogic — devuelve peldaños de ESCALERA legibles (serie ' · ', paralelo ' + ') y SCL en línea, y marca los contactos conectados a una constante (un peldaño desactivado/forzado). Mucho más rápido y preciso que exportar y leer el XML FlgNet a mano. NO analices el XML de escalera a mano.
 
-TOOL QUICK-PICK (this build exposes ~200 tools — use this table instead of scanning the full list to choose):
-- Environment / first step → Bootstrap, Doctor
-- Project structure → GetProjectTree, GetSoftwareTree, GetBlocksWithHierarchy
-- Read ONE block's logic → DescribeBlockLogic (readable LADDER rungs + inline SCL; fastest, do not export XML)
-- Block callers / impact / interface → AnalyzeBlockImpact (Openness has no reverse call-index; this IS your global view)
-- Compile → CompileAndDiagnosePlc, CompileSoftware; read structured diagnostics with GetCompileDiagnostics
-- Export editable SCL/XML → ExportBlockSourceUtf8 (UTF-8+BOM), ExportBlock
-- Import SCL → ImportPlcExternalSource + GenerateBlocksFromExternalSource; or ImportFromDocuments for .s7dcl documents
-- Renumber / move / delete blocks → SetBlockNumber, MoveBlocksToGroup, AutoClassifyBlocks, DeleteBlock
-- External SCL sources → GetPlcExternalSources, DeletePlcExternalSource (unlock a block before renumber/export)
-- ONLINE / LIVE DEBUGGING → GoOnline + GetOnlineState + GetPlcRunStateS7 + ProbeS7CpuIdentity; read live values with ReadPlcLiveValuesS7 (fast, absolute addr) / SamplePlcLiveValuesS7 (trend, <=120s) / MonitorWatchTableLiveS7 / ReadPlcLiveValuesOpcUa. Full path in GetAuthoringGuide topic 'online'.
-- Offline vs RUNNING CPU → CompareSoftwareToOnline (per-item diff + summary).
-- WHY is this tag this value → TraceTagCause (offline: every writer + its gating conditions), TraceTagCauseLive (adds live reads).
-- DISCOVERY IS YOUR JOB, NOT THE USER'S: fetch IP via GetDevices/GetDeviceIpAddress, CPU identity via ProbeS7CpuIdentity, and PUT/GET state via GetPutGetAccess BEFORE asking anyone anything.
-- PLC-HMI CLASSIC / Comfort → GetHmi* / EnsureHmi* tools (screens, tags, connections, tag tables)
-- PLC-HMI WINCC UNIFIED (V19+, 23 tools) → GetUnifiedHmi* / EnsureUnifiedHmi* / ApplyUnifiedHmi* tools
-- HMI connection (Unified) → EnsureUnifiedHmiConnection (single connection auto-selects the driver)
+SELECCIÓN RÁPIDA DE HERRAMIENTAS (esta compilación expone ~200 herramientas — usa esta tabla en vez de rastrear la lista completa para elegir):
+- Entorno / primer paso → Bootstrap, Doctor
+- Estructura del proyecto → GetProjectTree, GetSoftwareTree, GetBlocksWithHierarchy
+- Leer la lógica de UN bloque → DescribeBlockLogic (peldaños de ESCALERA legibles + SCL en línea; la más rápida, no exportes XML)
+- Quiénes llaman a un bloque / impacto / interfaz → AnalyzeBlockImpact (Openness no tiene índice inverso de llamadas; ESTA es tu vista global)
+- Compilar → CompileAndDiagnosePlc, CompileSoftware; lee diagnósticos estructurados con GetCompileDiagnostics
+- Exportar SCL/XML editable → ExportBlockSourceUtf8 (UTF-8+BOM), ExportBlock
+- Importar SCL → ImportPlcExternalSource + GenerateBlocksFromExternalSource; o ImportFromDocuments para documentos .s7dcl
+- Renumerar / mover / borrar bloques → SetBlockNumber, MoveBlocksToGroup, AutoClassifyBlocks, DeleteBlock
+- Fuentes SCL externas → GetPlcExternalSources, DeletePlcExternalSource (desbloquea un bloque antes de renumerar/exportar)
+- EN LÍNEA / DEPURACIÓN EN VIVO → GoOnline + GetOnlineState + GetPlcRunStateS7 + ProbeS7CpuIdentity; lee valores en vivo con ReadPlcLiveValuesS7 (rápido, dirección absoluta) / SamplePlcLiveValuesS7 (tendencia, <=120s) / MonitorWatchTableLiveS7 / ReadPlcLiveValuesOpcUa. Ruta completa en GetAuthoringGuide tema 'online'.
+- Offline vs CPU EN MARCHA → CompareSoftwareToOnline (diff por elemento + resumen).
+- POR QUÉ esta variable tiene este valor → TraceTagCause (offline: cada escritor + sus condiciones de habilitación), TraceTagCauseLive (añade lecturas en vivo).
+- EL DESCUBRIMIENTO ES TU TRABAJO, NO DEL USUARIO: obtén la IP con GetDevices/GetDeviceIpAddress, la identidad de la CPU con ProbeS7CpuIdentity y el estado PUT/GET con GetPutGetAccess ANTES de preguntarle nada a nadie.
+- PLC-HMI CLASSIC / Comfort → herramientas GetHmi* / EnsureHmi* (pantallas, variables, conexiones, tablas de variables)
+- PLC-HMI WINCC UNIFIED (V19+, 23 herramientas) → herramientas GetUnifiedHmi* / EnsureUnifiedHmi* / ApplyUnifiedHmi*
+- Conexión HMI (Unified) → EnsureUnifiedHmiConnection (una única conexión que selecciona el controlador automáticamente)
 
-BEFORE WRITING CODE call GetAuthoringGuide with topic 'scl' or 'lad' — it returns the exact verified syntax and encoding rules. Most quality problems come from skipping this.
+ANTES DE ESCRIBIR CÓDIGO llama a GetAuthoringGuide con el tema 'scl' o 'lad' — devuelve la sintaxis exacta verificada y las reglas de codificación. La mayoría de los problemas de calidad vienen de saltarse esto.
 
-ENCODING (breaks Chinese text if wrong):
-- RegenerateBlockFromSource / ImportBlock force UTF-8 WITH BOM for you — just hand files to those tools; do NOT pre-strip the BOM.
-- .s7dcl / .s7res and ALL block/UDT/tag-table XML: UTF-8 WITH BOM.
+CODIFICACIÓN (rompe el texto chino si se equivoca):
+- RegenerateBlockFromSource / ImportBlock fuerzan UTF-8 CON BOM por ti — solo entrega los archivos a esas herramientas; NO les quites el BOM por adelantado.
+- .s7dcl / .s7res y TODO el XML de bloques/UDT/tablas de variables: UTF-8 CON BOM.
 
-DISCIPLINE:
-- After ANY write: CompileSoftware (or CompileAndDiagnosePlc), then SaveProject. Nothing persists automatically.
-- Names are exact: if a path/name is rejected, read the real names with GetProjectTree / GetBlocks — do not guess variants.
-- On error: the message names the recovery tool; call it. Do not retry the same call unchanged and do not switch tools at random.
-- Prefer one big declarative call (ScaffoldProject / PlcBuildAndImport) over dozens of small calls — it is faster and far less error-prone.";
+DISCIPLINA:
+- Después de CUALQUIER escritura: CompileSoftware (o CompileAndDiagnosePlc) y luego SaveProject. Nada se persiste automáticamente.
+- Los nombres son exactos: si se rechaza una ruta/nombre, lee los nombres reales con GetProjectTree / GetBlocks — no adivines variantes.
+- Al producirse un error: el mensaje nombra la herramienta de recuperación; llámala. No reintentes la misma llamada sin cambios ni cambies de herramienta al azar.
+- Prefiere una llamada declarativa grande (ScaffoldProject / PlcBuildAndImport) sobre docenas de llamadas pequeñas — es más rápida y mucho menos propensa a errores.";
 
-        // V18-only addendum: the 23 Unified HMI tools are compiled out; no .s7dcl text export.
+        // Complemento solo para V18: las 23 herramientas Unified HMI se compilan fuera; sin exportación de texto .s7dcl.
         private const string ServerInstructionsV18Only =
 @"
 
-*** THIS BUILD TARGETS TIA PORTAL V18. The 23 WINCC UNIFIED HMI tools (GetUnifiedHmi* / EnsureUnifiedHmi* / ApplyUnifiedHmi*) ARE COMPILED OUT and are NOT callable — they require TIA V19+. On V18 use the Classic/Comfort HMI tools (GetHmi* / EnsureHmi*). ***
-V18 HOUSE RULES (these OVERRIDE any generic V20/V21 guidance above):
-- To GET an editable export: use ExportBlockSourceUtf8 (SimaticML XML, UTF-8+BOM), edit, then RegenerateBlockFromSource to re-import. (These two tools are the V18 substitute for the V20 'ImportFromDocuments' flow.)
-- THERE IS NO .s7dcl human-readable SCL TEXT export on V18. If you need it, tell the user to switch to the V20 build — do NOT call ExportAsDocuments / ImportFromDocuments (they are disabled here).
-- BEFORE editing / renumbering / deleting ANY block: call AnalyzeBlockImpact(softwarePath, blockName) first — it reports the block's callers + interface.
-         - GLOBAL-BEFORE-LOCAL: understand a project from GetBlocksWithHierarchy / GetSoftwareTree first. A single exported block file is a transport artifact, NOT the source of truth.";
+*** ESTA COMPILACIÓN DIRIGE A TIA PORTAL V18. Las 23 herramientas WINCC UNIFIED HMI (GetUnifiedHmi* / EnsureUnifiedHmi* / ApplyUnifiedHmi*) ESTÁN COMPILADAS FUERA y NO son llamables — requieren TIA V19+. En V18 usa las herramientas Classic/Comfort HMI (GetHmi* / EnsureHmi*). ***
+REGLAS DE CASA V18 (estas PREVALECEN sobre cualquier guía genérica V20/V21 anterior):
+- PARA OBTENER una exportación editable: usa ExportBlockSourceUtf8 (XML SimaticML, UTF-8+BOM), edítala y luego RegenerateBlockFromSource para reimportarla. (Estas dos herramientas son el sustituto en V18 del flujo 'ImportFromDocuments' de V20.)
+- NO EXISTE la exportación de texto SCL legible .s7dcl en V18. Si la necesitas, dile al usuario que cambie a la compilación V20 — NO llames a ExportAsDocuments / ImportFromDocuments (están deshabilitadas aquí).
+- ANTES de editar / renumerar / borrar CUALQUIER bloque: llama primero a AnalyzeBlockImpact(softwarePath, blockName) — informa de los llamantes del bloque + su interfaz.
+         - GLOBAL-ANTES-QUE-LOCAL: entiende un proyecto primero con GetBlocksWithHierarchy / GetSoftwareTree. Un archivo de bloque exportado individualmente es un artefacto de transporte, NO la fuente de verdad.";
 
         private const string ServerInstructionsV19Only =
 @"
 
-*** THIS BUILD TARGETS TIA PORTAL V19. Core project, PLC, Classic/Comfort HMI, and online tools are enabled. V19 does not expose the V20+ SIMATIC SD document-import API or the V20+ Version Control mapped-object API, so those specialized flows are unavailable; use SimaticML/XML or external SCL import instead. ***
-V19 HOUSE RULES:
-- Export editable blocks with ExportBlockSourceUtf8 (UTF-8+BOM) and re-import with RegenerateBlockFromSource.
-- For SCL authoring, use ImportPlcExternalSource + GenerateBlocksFromExternalSource; do not use .s7dcl document import on this build.
-- BEFORE editing / renumbering / deleting ANY block: call AnalyzeBlockImpact(softwarePath, blockName) first.
-- GLOBAL-BEFORE-LOCAL: understand a project from GetBlocksWithHierarchy / GetSoftwareTree first.";
+*** ESTA COMPILACIÓN DIRIGE A TIA PORTAL V19. Las herramientas núcleo de proyecto, PLC, Classic/Comfort HMI y en línea están habilitadas. V19 no expone la API de importación de documentos SIMATIC SD de V20+ ni la API de objetos mapeados de control de versiones de V20+, por lo que esos flujos especializados no están disponibles; usa SimaticML/XML o la importación externa de SCL en su lugar. ***
+REGLAS DE CASA V19:
+- Exporta bloques editables con ExportBlockSourceUtf8 (UTF-8+BOM) y reimpórtalos con RegenerateBlockFromSource.
+- Para crear SCL, usa ImportPlcExternalSource + GenerateBlocksFromExternalSource; no uses la importación de documentos .s7dcl en esta compilación.
+- ANTES de editar / renumerar / borrar CUALQUIER bloque: llama primero a AnalyzeBlockImpact(softwarePath, blockName).
+- GLOBAL-ANTES-QUE-LOCAL: entiende un proyecto primero con GetBlocksWithHierarchy / GetSoftwareTree.";
 
-        // V20+ addendum: all ~200 tools available, including the 23 Unified HMI tools and .s7dcl export.
+        // Complemento V20+: las ~200 herramientas disponibles, incluidas las 23 herramientas Unified HMI y la exportación .s7dcl.
         private const string ServerInstructionsV20Plus =
 @"
 
-*** THIS BUILD TARGETS TIA PORTAL V20. ALL ~200 tools are enabled, including the 23 WINCC UNIFIED HMI tools (GetUnifiedHmi* / EnsureUnifiedHmi* / ApplyUnifiedHmi*) and the .s7dcl document export/import flow (ExportAsDocuments / ImportFromDocuments). Classic/Comfort HMI tools (GetHmi* / EnsureHmi*) remain available for Comfort panels. ***
-V20 HOUSE RULES:
-- Export editable SCL: ExportBlockSourceUtf8 (UTF-8+BOM) + RegenerateBlockFromSource, OR the document flow ExportAsDocuments / ImportFromDocuments with .s7dcl.
-- BEFORE editing / renumbering / deleting ANY block: call AnalyzeBlockImpact(softwarePath, blockName) first — it reports the block's callers + interface.
-- GLOBAL-BEFORE-LOCAL: understand a project from GetBlocksWithHierarchy / GetSoftwareTree first.";
+*** ESTA COMPILACIÓN DIRIGE A TIA PORTAL V20. Las ~200 herramientas están habilitadas, incluidas las 23 herramientas WINCC UNIFIED HMI (GetUnifiedHmi* / EnsureUnifiedHmi* / ApplyUnifiedHmi*) y el flujo de exportación/importación de documentos .s7dcl (ExportAsDocuments / ImportFromDocuments). Las herramientas Classic/Comfort HMI (GetHmi* / EnsureHmi*) siguen disponibles para paneles Comfort. ***
+REGLAS DE CASA V20:
+- Exportar SCL editable: ExportBlockSourceUtf8 (UTF-8+BOM) + RegenerateBlockFromSource, O el flujo de documentos ExportAsDocuments / ImportFromDocuments con .s7dcl.
+- ANTES de editar / renumerar / borrar CUALQUIER bloque: llama primero a AnalyzeBlockImpact(softwarePath, blockName) — informa de los llamantes del bloque + su interfaz.
+- GLOBAL-ANTES-QUE-LOCAL: entiende un proyecto primero con GetBlocksWithHierarchy / GetSoftwareTree.";
 
         public const string ServerInstructions =
             ServerInstructionsCommon
@@ -104,23 +103,23 @@ V20 HOUSE RULES:
 #endif
             ;
 
-        /// <summary>Cheat-sheet topics for the GetAuthoringGuide tool.</summary>
+        /// <summary>Temas de chuletas para la herramienta GetAuthoringGuide.</summary>
         public static readonly IReadOnlyDictionary<string, string> Topics = new Dictionary<string, string>
         {
             ["workflow"] =
-@"WORKFLOW (verified order):
-Connect → (OpenProject | AttachToOpenProject | CreateProject) → GetProjectTree → read/write → CompileSoftware → SaveProject.
-- ScaffoldProject: one JSON spec builds PLC + tag tables + UDT/DB + SCL/LAD blocks + HMI screens + compile + save. dryRun=true validates offline (block shapes, file existence) without touching TIA. Use it for anything bigger than a single block.
-- PlcBuildAndImport: batch-import block set with compileAfter; also supports dryRun.
-- softwarePath is the PLC SOFTWARE name (e.g. '5T车', 'PLC_1'), NOT the device/station name. When rejected, GetProjectTree shows the real one; fuzzy matching exists but exact is faster.
-- Openness export does not work while online: tools auto GoOffline where safe; if you see 'not supported in online mode', call GoOffline(softwarePath) and retry.
-- Cold start is slow (TIA launch). If many operations are planned, keep one session; do not Disconnect between calls.
-- ONLINE / LIVE DEBUGGING has its own path (discovery -> read -> trend -> compare -> force): see topic 'online'.",
+@"FLUJO DE TRABAJO (orden verificado):
+Connect → (OpenProject | AttachToOpenProject | CreateProject) → GetProjectTree → leer/escribir → CompileSoftware → SaveProject.
+- ScaffoldProject: un JSON spec construye PLC + tablas de variables + UDT/DB + bloques SCL/LAD + pantallas HMI + compilar + guardar. dryRun=true valida offline (formas de bloques, existencia de archivos) sin tocar TIA. Úsalo para cualquier cosa mayor que un solo bloque.
+- PlcBuildAndImport: importa por lotes un conjunto de bloques con compileAfter; también soporta dryRun.
+- softwarePath es el nombre del SOFTWARE PLC (p. ej. '5T车', 'PLC_1'), NO el nombre del dispositivo/estación. Cuando se rechaza, GetProjectTree muestra el real; existe emparejamiento difuso pero el exacto es más rápido.
+- La exportación Openness no funciona en modo en línea: las herramientas hacen GoOffline automáticamente cuando es seguro; si ves 'not supported in online mode', llama a GoOffline(softwarePath) y reintenta.
+- El arranque en frío es lento (lanzamiento de TIA). Si planeas muchas operaciones, mantén una sesión; no hagas Disconnect entre llamadas.
+- EN LÍNEA / DEPURACIÓN EN VIVO tiene su propia ruta (descubrimiento -> lectura -> tendencia -> comparación -> forzado): consulta el tema 'online'.",
 
             ["scl"] =
-@"SCL AUTHORING (verified):
-Preferred import (V20+): ImportFromDocuments (one block) / ImportBlocksFromDocuments (many) with .s7dcl files (UTF-8 WITH BOM). Alternative on V20+: GenerateBlocksFromExternalSource with .scl external source — on V20 a BOM makes it fail at line 0 (use UTF-8 WITHOUT BOM there); on V18/V19 the opposite holds and .scl must be UTF-8 WITH BOM (see the 'errors' topic). On V18/V19 builds, prefer RegenerateBlockFromSource (it forces UTF-8+BOM for you) instead of hand-making a .scl for GenerateBlocksFromExternalSource.
-Skeleton (block names in English; Chinese OK in comments/titles):
+@"CREACIÓN DE SCL (verificado):
+Importación preferida (V20+): ImportFromDocuments (un bloque) / ImportBlocksFromDocuments (varios) con archivos .s7dcl (UTF-8 CON BOM). Alternativa en V20+: GenerateBlocksFromExternalSource con fuente externa .scl — en V20 un BOM hace que falle en la línea 0 (allí usa UTF-8 SIN BOM); en V18/V19 ocurre lo contrario y el .scl debe ser UTF-8 CON BOM (consulta el tema 'errors'). En compilaciones V18/V19 prefiere RegenerateBlockFromSource (te fuerza UTF-8+BOM) en vez de fabricar a mano un .scl para GenerateBlocksFromExternalSource.
+Esqueleto (nombres de bloque en inglés; chino aceptable en comentarios/títulos):
   FUNCTION_BLOCK ""FB_Name""
   { S7_Optimized_Access := 'TRUE' }
   VERSION : 0.1
@@ -138,92 +137,92 @@ Skeleton (block names in English; Chinese OK in comments/titles):
           #Done := TRUE;
       END_IF;
   END_FUNCTION_BLOCK
-Rules that prevent 90% of compile errors:
-- Every local reference uses '#', every global uses double quotes: #state, ""GlobalDB"".value.
-- Statements end with ';'. IF needs THEN and END_IF; CASE needs END_CASE.
-- Literals: TRUE/FALSE, 16#00FF (hex), T#500ms (time), 'text' (string).
-- Declare EVERY variable in a VAR section before use; give explicit datatypes.
-- FC with return: FUNCTION ""FC_Name"" : Bool ... assign #FC_Name := ...;
-- After import always CompileSoftware and read the diagnostics; fix and re-import the SAME block name (it overwrites).",
+Reglas que previenen el 90% de los errores de compilación:
+- Toda referencia local usa '#', toda global usa comillas dobles: #state, ""GlobalDB"".value.
+- Las sentencias terminan en ';'. IF necesita THEN y END_IF; CASE necesita END_CASE.
+- Literales: TRUE/FALSE, 16#00FF (hex), T#500ms (tiempo), 'text' (cadena).
+- Declara CADA variable en una sección VAR antes de usarla; da tipos de datos explícitos.
+- FC con retorno: FUNCTION ""FC_Name"" : Bool ... asigna #FC_Name := ...;
+- Tras importar, siempre CompileSoftware y lee los diagnósticos; corrige y reimporta el MISMO nombre de bloque (se sobrescribe).",
 
             ["lad"] =
-@"LADDER (LAD) — READING & AUTHORING (verified):
-READING/ANALYZING existing LAD: call DescribeBlockLogic(softwarePath, blockPath). It reconstructs each rung as a readable expression (series contacts = ' · ', parallel = ' + ', NC shown as '/operand'), lists coils ( )/(S)/(R) and MOVE/compare/timer boxes with operands, and FLAGS a contact wired to a literal constant ('⟨siempre abierto·desactiva esta línea⟩' = a NO contact on FALSE that silently disables its rung). Use it instead of exporting XML and tracing wires by hand — it is the accurate, fast path.
-AUTHORING: DO NOT hand-write SimaticML FlgNet XML — UId bookkeeping and entity escaping make it fail constantly. The reliable path is S7DCL ladder TEXT imported with ImportBlocksFromDocuments(importPath=directory) / ImportFromDocuments. Files: Block.s7dcl (+ optional Block.s7res for Chinese texts), both UTF-8 WITH BOM.
-S7DCL ladder essentials (from real V20/V21 exports):
-- A network is a RUNG; series contacts chain, parallel branches use shared wire labels (wire#w1, wire#w2) to fork and rejoin.
-- Elements: Contact (NO), negated contact (NC), Coil, S_Coil (set), R_Coil (reset), timer/counter/compare boxes via templates (e.g. GT_Contact + {S7_Templates}), Move/Add boxes with EN/ENO.
-- Operands: #local for interface vars, ""Tag_Name"" for global tags, ""DB"".member for DB access.
-- Easiest way to learn the exact dialect: ExportAsDocuments on ANY existing LAD block and copy its .s7dcl structure.
-When only a plain FC/FB CALL network is needed, BuildFlgNetCallXml / ComposePlcLadFcBlockXml are safe (they generate the XML for you).
-Mixed LAD+SCL blocks are supported by .s7dcl. After import: CompileSoftware, then SaveProject.",
+@"ESCALERA (LAD) — LECTURA Y CREACIÓN (verificado):
+LEER/ANALIZAR LAD existente: llama a DescribeBlockLogic(softwarePath, blockPath). Reconstruye cada peldaño como una expresión legible (contactos en serie = ' · ', paralelo = ' + ', NC mostrado como '/operando'), lista bobinas ( )/(S)/(R) y cajas MOVE/comparación/temporizador con sus operandos, y MARCA un contacto conectado a una constante literal ('⟨siempre abierto·desactiva esta línea⟩' = un contacto NA en FALSE que desactiva silenciosamente su peldaño). Úsalo en vez de exportar XML y rastrear cables a mano — es la ruta precisa y rápida.
+CREACIÓN: NO escribas a mano XML SimaticML FlgNet — la gestión de UId y el escapado de entidades lo hacen fallar constantemente. La ruta fiable es el TEXTO de escalera S7DCL importado con ImportBlocksFromDocuments(importPath=directorio) / ImportFromDocuments. Archivos: Block.s7dcl (+ Block.s7res opcional para textos chinos), ambos UTF-8 CON BOM.
+Esenciales de la escalera S7DCL (de exportaciones reales de V20/V21):
+- Una red es un PELDAÑO; los contactos en serie se encadenan, las ramas paralelas usan etiquetas de cable compartidas (wire#w1, wire#w2) para bifurcarse y reunirse.
+- Elementos: Contact (NA), contacto negado (NC), Coil, S_Coil (set), R_Coil (reset), cajas de temporizador/contador/comparación mediante plantillas (p. ej. GT_Contact + {S7_Templates}), cajas Move/Add con EN/ENO.
+- Operandos: #local para variables de interfaz, ""Tag_Name"" para variables globales, ""DB"".miembro para acceso a DB.
+- La forma más fácil de aprender el dialecto exacto: ExportAsDocuments sobre CUALQUIER bloque LAD existente y copia su estructura .s7dcl.
+Cuando solo se necesita una red de LLAMADA FC/FB simple, BuildFlgNetCallXml / ComposePlcLadFcBlockXml son seguros (generan el XML por ti).
+Los bloques mixtos LAD+SCL están soportados por .s7dcl. Tras importar: CompileSoftware y luego SaveProject.",
 
             ["db"] =
-@"DB / UDT / TAG TABLES (verified):
-- Global DB: BuildPlcGlobalDbXml → ImportBlock (XML, UTF-8 WITH BOM). Members need Name + Datatype (+ optional StartValue).
-- UDT: BuildPlcUdtXml → ImportType. A UDT with no members is invalid (dryRun catches it).
-- Tag tables: BuildPlcTagTableXml → ImportPlcTagTable; logical addresses like %I0.0 / %Q0.1 / %MW10.
-- Instance DBs are created automatically when a FB call is compiled — do not author them by hand.
-- Reading live values: ReadPlcLiveValuesS7 needs PUT/GET enabled and non-optimized access for absolute addressing; check GetPutGetAccess first. Optimized-block symbolic live read is NOT possible over classic S7 — do not promise it.",
+@"DB / UDT / TABLAS DE VARIABLES (verificado):
+- DB global: BuildPlcGlobalDbXml → ImportBlock (XML, UTF-8 CON BOM). Los miembros necesitan Name + Datatype (+ StartValue opcional).
+- UDT: BuildPlcUdtXml → ImportType. Una UDT sin miembros no es válida (dryRun lo detecta).
+- Tablas de variables: BuildPlcTagTableXml → ImportPlcTagTable; direcciones lógicas como %I0.0 / %Q0.1 / %MW10.
+- Las DB de instancia se crean automáticamente al compilar una llamada a un FB — no las crees a mano.
+- Leer valores en vivo: ReadPlcLiveValuesS7 necesita PUT/GET habilitado y acceso no optimizado para direccionamiento absoluto; comprueba GetPutGetAccess primero. La lectura en vivo simbólica de bloques optimizados NO es posible por S7 clásico — no lo prometas.",
 
             ["online"] =
-@"ONLINE / LIVE DEBUGGING (verified). Discover the environment YOURSELF - never ask the user for IP, CPU model, or PUT/GET state:
-  GetDevices / GetDeviceItemNetworkInfo -> device + IP; GetDeviceIpAddress -> IP;
-  ProbeS7CpuIdentity(ip) -> confirm it is the intended CPU; GetPutGetAccess(devicePath) -> is PUT/GET enabled (REQUIRED for absolute reads).
-READ live values - pick by block access type:
-- NON-optimized block -> ReadPlcLiveValuesS7 with absolute addresses (DB10.DBD0:REAL, DB1.DBX2.3, M0.0, MW12, DB5.DBD8:DINT): one round-trip, fastest.
-- OPTIMIZED block (TIA default) -> classic S7 CANNOT reach it by absolute address. Use ReadPlcLiveValuesOpcUa (needs the CPU OPC UA server), or switch the DB to non-optimized access, or read an existing watch table.
-- Trend over time -> SamplePlcLiveValuesS7 (one connection, intervalMs, hard cap 120 s / 5000 samples; returns time-series + min/max per address).
-- Existing TIA watch table -> MonitorWatchTableLiveS7 / ReadPlcWatchTableCurrentValuesReadOnly.
-CPU state: GetPlcRunStateS7 (RUN/STOP/UNKNOWN, clock, best-effort SZL diagnostic buffer) + GetOnlineState (TIA-side).
-Offline vs running program: CompareSoftwareToOnline -> per-item LeftName/RightName/ComparisonResult + summary.
-Force / modify: GetPlcForceTables + SetForceTableEntry (force); SetWatchTableModifyValue (modify one value).
-Root cause of a value: TraceTagCause (offline static: every network writing the tag + its gating operands), then TraceTagCauseLive (adds live reads of those gates).
-WHAT OPENNESS CANNOT DO (do not promise it): no ladder online power-flow view (green/blue rungs), no breakpoints/single-step/call stack. Approximate the power-flow by reading the operands live and reconstructing logic via DescribeBlockLogic.
-WRITE OPERATIONS REQUIRE OFFLINE (verified). Openness REJECTS hardware/program changes while the PLC is online - you get an access error (TIA Chinese UI: 无法连接访问) or 'not supported in online mode':
-  - Hardware edits: AddDevice / AddDeviceWithFallback / AddGsdDeviceWithProbe / AddHardwareCatalogDeviceWithProbe / SetDeviceItemAttribute / AttachDeviceNodeToSubnet / ConnectDeviceNodesToProfinetSubnet / AddDriveComponent.
-  - Program edits: ImportBlock / ImportBlocksFromDirectory / ImportType / RegenerateBlockFromSource / ImportFromDocuments / SetBlockNumber / MoveBlock(s)ToGroup / DeleteBlock / CreatePlcBlockGroup / AutoClassifyBlocks / PlcBuildAndImport.
-  - Reading by EXPORT also fails online: ExportBlock / ExportBlockSourceUtf8 / DescribeBlockLogic / AnalyzeBlockImpact / TraceTagCause.
-FIX THIS YOURSELF - do not make the user do it:
-  1) GetOnlineState(softwarePath). If Online or Connecting, call GoOffline(softwarePath) (use GoOfflineAll if unsure which PLC).
-  2) Do the edit / import / export.
-  3) GoOffline does NOT close the project. Tell the user you took the PLC offline, and offer GoOnline again when the work is done - they may have been monitoring.
-LIVE READS ARE SEPARATE: ReadPlcLiveValuesS7 / SamplePlcLiveValuesS7 / ProbeS7CpuIdentity / GetPlcRunStateS7 use their own direct S7 connection and DO work while TIA is offline.
-EDITING WHILE ONLINE: Openness CANNOT export blocks while connected online - call GoOffline(softwarePath) first, edit, then GoOnline.
-Guardrails: all read paths are read-only; never write or force without the user's explicit go-ahead.
+@"EN LÍNEA / DEPURACIÓN EN VIVO (verificado). Descubre el entorno TÚ MISMO — nunca le pidas al usuario la IP, el modelo de CPU ni el estado de PUT/GET:
+  GetDevices / GetDeviceItemNetworkInfo -> dispositivo + IP; GetDeviceIpAddress -> IP;
+  ProbeS7CpuIdentity(ip) -> confirma que es la CPU prevista; GetPutGetAccess(devicePath) -> ¿está habilitado PUT/GET (OBLIGATORIO para lecturas absolutas)?
+LEE valores en vivo — elige según el tipo de acceso del bloque:
+- Bloque NO optimizado -> ReadPlcLiveValuesS7 con direcciones absolutas (DB10.DBD0:REAL, DB1.DBX2.3, M0.0, MW12, DB5.DBD8:DINT): una sola ida y vuelta, la más rápida.
+- Bloque OPTIMIZADO (predeterminado en TIA) -> S7 clásico NO puede alcanzarlo por dirección absoluta. Usa ReadPlcLiveValuesOpcUa (necesita el servidor OPC UA de la CPU), o cambia la DB a acceso no optimizado, o lee una tabla de supervisión existente.
+- Tendencia a lo largo del tiempo -> SamplePlcLiveValuesS7 (una conexión, intervalMs, límite duro de 120 s / 5000 muestras; devuelve serie temporal + mín/máx por dirección).
+- Tabla de supervisión TIA existente -> MonitorWatchTableLiveS7 / ReadPlcWatchTableCurrentValuesReadOnly.
+Estado de la CPU: GetPlcRunStateS7 (RUN/STOP/UNKNOWN, reloj, buffer de diagnóstico SZL con mejor esfuerzo) + GetOnlineState (lado TIA).
+Offline vs programa en ejecución: CompareSoftwareToOnline -> LeftName/RightName/ComparisonResult por elemento + resumen.
+Forzar / modificar: GetPlcForceTables + SetForceTableEntry (forzar); SetWatchTableModifyValue (modificar un valor).
+Causa raíz de un valor: TraceTagCause (estático offline: cada red que escribe la variable + sus operandos de habilitación), y luego TraceTagCauseLive (añade lecturas en vivo de esas habilitaciones).
+LO QUE OPENNESS NO PUEDE HACER (no lo prometas): sin vista de flujo de corriente en línea de la escalera (peldaños en verde/azul), sin puntos de interrupción/ejecución paso a paso/pila de llamadas. Aproxima el flujo de corriente leyendo los operandos en vivo y reconstruyendo la lógica con DescribeBlockLogic.
+LAS OPERACIONES DE ESCRITURA REQUIEREN OFFLINE (verificado). Openness RECHAZA los cambios de hardware/programa mientras el PLC está en línea — recibirás un error de acceso (interfaz china de TIA: 无法连接访问) o 'not supported in online mode':
+  - Ediciones de hardware: AddDevice / AddDeviceWithFallback / AddGsdDeviceWithProbe / AddHardwareCatalogDeviceWithProbe / SetDeviceItemAttribute / AttachDeviceNodeToSubnet / ConnectDeviceNodesToProfinetSubnet / AddDriveComponent.
+  - Ediciones de programa: ImportBlock / ImportBlocksFromDirectory / ImportType / RegenerateBlockFromSource / ImportFromDocuments / SetBlockNumber / MoveBlock(s)ToGroup / DeleteBlock / CreatePlcBlockGroup / AutoClassifyBlocks / PlcBuildAndImport.
+  - La lectura por EXPORTACIÓN también falla en línea: ExportBlock / ExportBlockSourceUtf8 / DescribeBlockLogic / AnalyzeBlockImpact / TraceTagCause.
+ARRÉGLALO TÚ MISMO — no se lo hagas hacer al usuario:
+  1) GetOnlineState(softwarePath). Si está Online o Connecting, llama a GoOffline(softwarePath) (usa GoOfflineAll si no sabes qué PLC).
+  2) Haz la edición / importación / exportación.
+  3) GoOffline NO cierra el proyecto. Dile al usuario que has puesto el PLC offline y ofrécele GoOnline de nuevo cuando termines — puede que estuviera monitorizando.
+LAS LECTURAS EN VIVO SON INDEPENDIENTES: ReadPlcLiveValuesS7 / SamplePlcLiveValuesS7 / ProbeS7CpuIdentity / GetPlcRunStateS7 usan su propia conexión S7 directa y SÍ funcionan mientras TIA está offline.
+EDITAR MIENTRAS ESTÁ EN LÍNEA: Openness NO PUEDE exportar bloques mientras está conectado en línea — llama primero a GoOffline(softwarePath), edita y luego GoOnline.
+Salvaguardas: todas las rutas de lectura son de solo lectura; nunca escribas ni fuerces sin la autorización explícita del usuario.
 
-⚠️ ONLINE STATE CAN LIE - ALWAYS CROSS-CHECK (verified 2026-09-16):
-GoOnline / GetOnlineState can return State=Online with IsReachable=true EVEN WHEN THE PHYSICAL LINK IS DOWN. It is an optimistic Openness-side flag, NOT proof of a live CPU. Before trusting it, or before any live read/download:
-  1) ProbeS7CpuIdentity(ip) or GetPlcRunStateS7(ip) MUST actually connect. If either returns 'TCP: Connection Error', the link is down no matter what GetOnlineState says - report that to the user instead of proceeding.
-  2) Check the host NIC really carries the PLC subnet (Windows: Get-NetAdapter - the adapter holding the PLC-subnet IP must be Status=Up, LinkSpeed>0). A 'Disconnected' NIC KEEPS its IP but has no route, so traffic silently falls back to another adapter (e.g. WLAN) and never reaches the PLC.
-  Note the route: Find-NetRoute -RemoteIPAddress <plcIp> shows which adapter traffic actually uses.
-ALSO: CompareSoftwareToOnline may return results from the project's cached online snapshot rather than a live CPU read - while the link is down, treat any 'identical' verdict as NON-AUTHORITATIVE.
-Symptom you will see when this trap is hit: GoOnline=Online + Compare returns 'identical', yet ProbeS7CpuIdentity/GetPlcRunStateS7 fail with TCP Connection Error and the NIC is Disconnected.",
+⚠️ EL ESTADO EN LÍNEA PUEDE MENTIR — COMPRUÉBALO SIEMPRE (verificado 2026-09-16):
+GoOnline / GetOnlineState pueden devolver State=Online con IsReachable=true INCLUSO CUANDO EL ENLACE FÍSICO ESTÁ CAÍDO. Es una bandera optimista del lado Openness, NO una prueba de una CPU viva. Antes de confiar en ella, o antes de cualquier lectura en vivo/descarga:
+  1) ProbeS7CpuIdentity(ip) o GetPlcRunStateS7(ip) DEBEN conectar de verdad. Si cualquiera devuelve 'TCP: Connection Error', el enlace está caído diga lo que diga GetOnlineState — infórmalo al usuario en vez de continuar.
+  2) Comprueba que la NIC del anfitrión lleva de verdad la subred del PLC (Windows: Get-NetAdapter — el adaptador que tiene la IP de la subred del PLC debe estar Status=Up, LinkSpeed>0). Una NIC 'Disconnected' MANTIENE su IP pero no tiene ruta, así que el tráfico cae silenciosamente a otro adaptador (p. ej. WLAN) y nunca llega al PLC.
+  Fíjate en la ruta: Find-NetRoute -RemoteIPAddress <plcIp> muestra qué adaptador usa realmente el tráfico.
+ADEMÁS: CompareSoftwareToOnline puede devolver resultados de la instantánea en línea cacheada del proyecto en vez de una lectura en vivo de la CPU — mientras el enlace esté caído, trata todo dictamen de 'idéntico' como NO AUTORIZADO.
+Síntoma que verás cuando caigas en esta trampa: GoOnline=Online + Compare devuelve 'idéntico', pero ProbeS7CpuIdentity/GetPlcRunStateS7 fallan con TCP Connection Error y la NIC está Disconnected.",
 
             ["hmi"] =
-@"HMI (WinCC Unified, verified):
-Order matters: create/complete the PLC side FIRST (tags/DB must exist), then HMI.
-- Connection: EnsureUnifiedHmiConnection (single connection auto-selects the driver).
-- Tags: EnsureUnifiedHmiTag bound SYMBOLICALLY to PLC tags (not absolute addresses); set acquisition cycle.
-- Screens: EnsureUnifiedHmiScreen + EnsureUnifiedHmiScreenItem, or ApplyUnifiedHmiScreenDesignJson with a design JSON (only use schema keys you have seen in BuildUnifiedHmiLayoutDesignJson output — invented keys are silently ignored or rejected).
-- Buttons: EnsureUnifiedHmiButtonAction / EnsureUnifiedHmiButtonEventHandler for press handlers.
-- HMI software path is usually 'HMI_RT_1'; ScaffoldProject auto-resolves it.
-- These tools verify after write (AbsoluteVerified in the response) — check it instead of re-reading.",
+@"HMI (WinCC Unified, verificado):
+El orden importa: crea/completa primero el lado PLC (las variables/DB deben existir), luego el HMI.
+- Conexión: EnsureUnifiedHmiConnection (una única conexión que selecciona el controlador automáticamente).
+- Variables: EnsureUnifiedHmiTag vinculado SIMBÓLICAMENTE a variables del PLC (no direcciones absolutas); fija el ciclo de adquisición.
+- Pantallas: EnsureUnifiedHmiScreen + EnsureUnifiedHmiScreenItem, o ApplyUnifiedHmiScreenDesignJson con un JSON de diseño (usa solo claves del esquema que hayas visto en la salida de BuildUnifiedHmiLayoutDesignJson — las claves inventadas se ignoran en silencio o se rechazan).
+- Botones: EnsureUnifiedHmiButtonAction / EnsureUnifiedHmiButtonEventHandler para manejadores de pulsación.
+- La ruta de software HMI suele ser 'HMI_RT_1'; ScaffoldProject la resuelve automáticamente.
+- Estas herramientas verifican tras escribir (AbsoluteVerified en la respuesta) — compruébalo en vez de releer.",
 
             ["errors"] =
-@"COMMON ERRORS → EXACT FIX (all seen on real machines):
-- 'Block not found' → name mismatch. GetBlocks/GetProjectTree for real names; root-level blocks may be addressed with or without the 'Program blocks' prefix.
-- 'The engineering version Vxx is not supported' → importing XML from another TIA version; the server normalizes this automatically on ImportBlock/ImportType — if you built the XML yourself, do not write <Engineering version> at all, or re-import through the provided Build*Xml tools.
-- Chinese text becomes '???' → wrong encoding. XML/.s7dcl need UTF-8 WITH BOM. On THIS V18 build, .scl must ALSO be UTF-8 WITH BOM (our RegenerateBlockFromSource/ImportBlock force it) — a BOM-less .scl FAILS at line 0 here, contrary to generic docs.
-- 'not supported in online mode' → GoOffline(softwarePath), retry the export/import.
-- 'Access denied' / 无法连接访问 / 'cannot be executed online' when adding hardware or changing program → TIA is ONLINE; Openness forbids it. Call GoOffline(softwarePath), do the change, then GoOnline again. This is an API restriction, not a bug.
-- 'PLC_1 NotFound' → softwarePath must be the PLC software name from GetProjectTree, not 'PLC_1' guessed, not the station name.
-- Compile errors after import → CompileAndDiagnosePlc returns structured diagnostics; fix the source text and re-import the same block (overwrite), do not create renamed copies.
-- Connect hangs / security error → an orphan TIA process is stuck; ask the user to close TIA instances (or kill Siemens.Automation.Portal.exe) and retry.
-- Long waits are normal on FIRST launch only (headless TIA cold start); subsequent calls are fast. Never spam-retry a slow call — you will spawn extra TIA instances.",
+@"ERRORES COMUNES → CORRECCIÓN EXACTA (todos vistos en máquinas reales):
+- 'Block not found' → el nombre no coincide. Usa GetBlocks/GetProjectTree para los nombres reales; los bloques de nivel raíz pueden dirigirse con o sin el prefijo 'Program blocks'.
+- 'The engineering version Vxx is not supported' → estás importando XML de otra versión de TIA; el servidor lo normaliza automáticamente en ImportBlock/ImportType — si construiste el XML tú mismo, no escribas <Engineering version> en absoluto, o reimporta mediante las herramientas Build*Xml provistas.
+- El texto chino se convierte en '???' → codificación incorrecta. El XML/.s7dcl necesita UTF-8 CON BOM. En ESTA compilación V18, el .scl TAMBIÉN debe ser UTF-8 CON BOM (nuestro RegenerateBlockFromSource/ImportBlock lo fuerza) — un .scl sin BOM FALLA aquí en la línea 0, al contrario de lo que dicen las documentaciones genéricas.
+- 'not supported in online mode' → GoOffline(softwarePath) y reintenta la exportación/importación.
+- 'Access denied' / 无法连接访问 / 'cannot be executed online' al añadir hardware o cambiar el programa → TIA está EN LÍNEA; Openness lo prohíbe. Llama a GoOffline(softwarePath), haz el cambio y luego vuelve a GoOnline. Esta es una restricción de la API, no un error.
+- 'PLC_1 NotFound' → softwarePath debe ser el nombre del software PLC de GetProjectTree, no 'PLC_1' adivinado ni el nombre de la estación.
+- Errores de compilación tras importar → CompileAndDiagnosePlc devuelve diagnósticos estructurados; corrige el texto fuente y reimporta el mismo bloque (sobrescribe), no crees copias renombradas.
+- Connect se queda colgado / error de seguridad → hay un proceso TIA huérfano atascado; pide al usuario que cierre las instancias de TIA (o mata Siemens.Automation.Portal.exe) y reintenta.
+- Las esperas largas son normales SOLO en el PRIMER lanzamiento (arranque en frío de TIA headless); las llamadas posteriores son rápidas. Nunca reintentes en bucle una llamada lenta — generarás instancias extra de TIA.",
         };
 
-        /// <summary>Get a topic text, or null. Case-insensitive.</summary>
+        /// <summary>Obtiene el texto de un tema, o null. Sin distinción de mayúsculas.</summary>
         public static string? Topic(string name)
         {
             if (string.IsNullOrWhiteSpace(name)) return null;

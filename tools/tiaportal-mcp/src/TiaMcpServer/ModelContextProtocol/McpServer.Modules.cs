@@ -22,13 +22,7 @@ namespace TiaMcpServer.ModelContextProtocol
     {
         #region Inserción de submódulos
 
-        [McpServerTool(Name = "GetDevicePlugLocations"), Description(
-            "[L2][Hardware] SOLO LECTURA. Enumera las ranuras de un elemento de dispositivo: las LIBRES "
-            + "(según TIA en tiempo de ejecución) y las OCUPADAS (nombre, referencia y si están integradas). "
-            + "Ejecútela ANTES de insertar una placa SB, un módulo SM o un módulo CM para obtener de TIA "
-            + "el número de ranura, sin adivinarlo: varía según la familia de CPU y este servidor nunca lo fija en código. "
-            + "Una placa SB se inserta en la propia CPU; proporcione su ruta "
-            + "(por ejemplo, 'PLC_1'). Obtenga las rutas con GetDeviceItemTree.")]
+        [McpServerTool(Name = "GetDevicePlugLocations"), Description("[L2][Hardware] SOLO LECTURA. Enumera las ranuras de inserción de un elemento de dispositivo: qué números de ranura están LIBRES (según TIA en tiempo de ejecución) y cuáles están OCUPADOS (por nombre, número de pedido o componente integrado). Llámala ANTES de insertar una placa de señales (SB), un módulo de señales (SM) o un módulo de comunicación (CM), para obtener el número de ranura o posición de TIA en vez de adivinarlo: los números de ranura varían según la familia de CPU y este servidor nunca los fija en el código. Una placa de señales se inserta en el propio elemento de dispositivo de la CPU, por lo que debes proporcionar la ruta de la CPU (por ejemplo, 'PLC_1'). Obtén las rutas de GetDeviceItemTree.")]
         public static ResponseMessage GetDevicePlugLocations(
             [Description("deviceItemPath: ruta del elemento de dispositivo receptor, por ejemplo, 'PLC_1' para una CPU")] string deviceItemPath)
         {
@@ -98,17 +92,7 @@ namespace TiaMcpServer.ModelContextProtocol
             }
         }
 
-        [McpServerTool(Name = "PlugDeviceItem"), Description(
-            "[L2][Hardware][Destructive] Inserta un SUBMÓDULO en un dispositivo existente: placa SB (por ejemplo, SB 1221 "
-            + "6ES7221-3BD30-0XB0), módulo SM o módulo CM. Corresponde a 'InsertDeviceItem' / "
-            + "'AddSignalBoard': AddDevice solo crea estaciones completas, no inserta placas en una CPU. "
-            + "El valor predeterminado dryRun=true ejecuta una comprobación REAL de viabilidad (CanPlugNew) sin escribir. "
-            + "Use positionNumber=-1 para seleccionar una ranura libre comunicada por TIA; nunca se fijan en código. "
-            + "Consúltelas con GetDevicePlugLocations. Tras insertar el módulo, se vuelve a leer y "
-            + "verificar (IsPlugged, nombre y ranura). NO establece direcciones: para empezar en %I2.0, "
-            + "ejecute después SetDeviceItemIoAddress con startAddress=2, luego CompileSoftware y SaveProject. "
-            + "Categorías de error: SlotOccupied, SlotNotAvailable, OrderNumberNotFound, "
-            + "NotSupportedByDevice, PlugFailed, VerifyFailed.")]
+        [McpServerTool(Name = "PlugDeviceItem"), Description("[L2][Hardware][Destructivo] Inserta un SUBMÓDULO en un dispositivo existente: placa de señal (SB, p. ej. SB 1221 6ES7221-3BD30-0XB0), módulo de señal (SM) o módulo de comunicación (CM). Esta es la operación 'InsertDeviceItem' / 'AddSignalBoard' — AddDevice solo crea estaciones completas y no puede insertar placas en una CPU. Por defecto dryRun=true, que ejecuta una VERIFICACIÓN de viabilidad REAL en TIA (CanPlugNew) sin escribir. Pasa positionNumber=-1 para que el servidor elija una ranura libre informada por TIA; los números de ranura nunca están codificados — usa GetDevicePlugLocations para verlos. Tras una inserción exitosa el módulo se relee y verifica (IsPlugged / nombre / ranura). Esta herramienta NO establece direcciones: para que las entradas empiecen en %I2.0, llama después a SetDeviceItemIoAddress con startAddress=2, y luego CompileSoftware y SaveProject. Los fallos se informan por categoría: SlotOccupied, SlotNotAvailable, OrderNumberNotFound, NotSupportedByDevice, PlugFailed, VerifyFailed.")]
         public static ResponseMessage PlugDeviceItem(
             [Description("deviceItemPath: elemento receptor. Una placa SB se inserta en la propia CPU, por ejemplo, 'PLC_1'")] string deviceItemPath,
             [Description("orderNumber: MLFB del módulo, por ejemplo, '6ES7221-3BD30-0XB0', con o sin espacio. También admite el identificador completo 'OrderNumber:.../V1.1'")] string orderNumber,

@@ -1,4 +1,4 @@
-﻿using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging;
 using Siemens.Engineering;
 using Siemens.Engineering.Cax;
 using Siemens.Engineering.Compiler;
@@ -139,9 +139,9 @@ namespace TiaMcpServer.Siemens
             });
         }
 
-        // STA 化: PlcSoftware 是 RCW, 读 TagTables 属性必须在 STA 线程上,
-        // 否则 Openness 报 "Cross-thread operation is not valid in Openness within STA"。
-        // 与 ExportPlcTagTable / ImportPlcTagTable 保持同样的 _sta.Run 包裹。
+        // Conversión a STA: PlcSoftware es un RCW; leer la propiedad TagTables debe hacerse en un subproceso STA,
+        // de lo contrario Openness informa "Cross-thread operation is not valid in Openness within STA".
+        // Se usa el mismo envolvente _sta.Run que ExportPlcTagTable / ImportPlcTagTable.
         public List<string>? GetPlcTagTables(string softwarePath)
         {
             return _sta.Run(() =>
@@ -419,7 +419,7 @@ namespace TiaMcpServer.Siemens
                 var entry = FindOrCreateTableEntry(table, "Entries", address);
                 if (entry == null) return new ResponseMessage { Message = $"Could not create entry for address '{address}'." };
 
-                // 这三处原来都不看返回值，写不进去也报"已设置"。现在逐个检查，失败就明确报出来。
+                // Estos tres puntos antes no miraban el valor devuelto: informaban «establecido» aunque la escritura fallara. Ahora se comprueba uno a uno y los fallos se informan claramente.
                 var okAddress = TrySetProperty(entry, "Address", address);
                 var okValue = TrySetProperty(entry, "ModifyValue", modifyValue);
                 var okTrigger = SetEnumPropertyByName(entry, "ModifyTrigger", trigger);
@@ -2076,7 +2076,7 @@ namespace TiaMcpServer.Siemens
                         var txtH = hdrTitle.GetType().GetProperty("Text")?.GetValue(hdrTitle);
                         if (txtH != null)
                         {
-                            TrySetProperty(txtH, "Item", "MCP 验证 · 起停与状态");
+                            TrySetProperty(txtH, "Item", "Verificación MCP · Marcha/par y estado");
                             TrySetProperty(txtH, "HorizontalAlignment", "Left");
                         }
 
@@ -2093,7 +2093,7 @@ namespace TiaMcpServer.Siemens
                         var txt = btnStart.GetType().GetProperty("Text")?.GetValue(btnStart);
                         if (txt != null)
                         {
-                            TrySetProperty(txt, "Item", "启动 (Start)");
+                            TrySetProperty(txt, "Item", "Marcha (Start)");
                             TrySetProperty(txt, "HorizontalAlignment", "Center");
                         }
                     }
@@ -2108,7 +2108,7 @@ namespace TiaMcpServer.Siemens
                         var txt = btnStop.GetType().GetProperty("Text")?.GetValue(btnStop);
                         if (txt != null)
                         {
-                            TrySetProperty(txt, "Item", "停止 (Stop)");
+                            TrySetProperty(txt, "Item", "Paro (Stop)");
                             TrySetProperty(txt, "HorizontalAlignment", "Center");
                         }
                     }
@@ -5978,14 +5978,14 @@ namespace TiaMcpServer.Siemens
 
         private static List<string> TryListScreens(object hmiRoot)
         {
-            // 递归遍历嵌套画面组/文件夹（Unified: ScreenGroups→Groups；Classic: ScreenFolder→Folders）。
-            // 判定逻辑抽出到零依赖文件 HmiScreenWalk —— 原来只读根级 Screens，组里的画面会「查不到」。
+            // Recorre en profundidad grupos de pantallas/carpetas anidados (Unified: ScreenGroups→Groups; Classic: ScreenFolder→Folders).
+            // La lógica de decisión se extrajo al archivo sin dependencias HmiScreenWalk: antes solo se leían los Screens de nivel raíz y las pantallas dentro de grupos «no aparecían».
             return HmiScreenWalk.ListNames(hmiRoot);
         }
 
         /// <summary>
-        /// 先按根/单层文件夹找（保留既有语义），找不到再递归到嵌套画面组（HmiScreenWalk）。
-        /// 只做「兜底扩展」：命中根级时行为与原来完全一致。
+        /// Busca primero en la raíz/carpeta de un nivel (conserva la semántica existente) y, si no encuentra, recursa en grupos de pantallas anidados (HmiScreenWalk).
+        /// Solo es una «extensión de respaldo»: cuando acierta en el nivel raíz, el comportamiento es idéntico al original.
         /// </summary>
         private static object? FindHmiScreen(object hmiRoot, string screenName)
             => TryFindByNameInCollection(hmiRoot, new[] { "Screens", "ScreenFolder" }, screenName)
@@ -6142,8 +6142,8 @@ namespace TiaMcpServer.Siemens
 
         private static object? ResolvePlcWatchAndForceTableGroup(object plc)
         {
-            // 只解析“监控与强制表”的容器对象；后续只读取 WatchTables，不读取 ForceTables。
-            // TIA V21 的真实属性名通常是 WatchAndForceTableGroup，早期猜测的 WatchTables 不覆盖这个层级。
+            // Solo se analizan los objetos contenedores de «tablas de monitorización y forzado»; después solo se leen WatchTables, no ForceTables.
+            // El nombre real de propiedad en TIA V21 suele ser WatchAndForceTableGroup; la primera hipótesis, WatchTables, no cubría este nivel.
             return TryGetPropertyValue(
                 plc,
                 "WatchAndForceTableGroup",
@@ -7256,11 +7256,11 @@ namespace TiaMcpServer.Siemens
                 }
             }
 
-            // PlcSoftware 与经典 WinCC（HmiTarget）自身就是 service provider，编译器服务直接从软件对象取。
-            // WinCC Unified 的 HmiSoftware **不是** IEngineeringServiceProvider、也没有自己的 Compile ——
-            // Unified 的可编译对象在更上层的归属设备上（TIA 界面编译的也是它）。所以按「谁真的给得出
-            // ICompilable」逐层上溯，而不是按「是不是某个接口」判断 —— 后者会把第一个祖先无条件选中、
-            // 然后拿到一个 null 服务（真机踩过：MTP700 Unified Basic on V21）。
+            // PlcSoftware y el WinCC clásico (HmiTarget) son ellos mismos service provider; el servicio de compilación se toma directamente del objeto de software.
+            // El HmiSoftware de WinCC Unified **no** es IEngineeringServiceProvider y tampoco tiene su propia compilación:
+            // los objetos compilables de Unified están en el dispositivo propietorio de nivel superior (la interfaz de TIA también compila ese). Por eso se asciende nivel a nivel
+            // preguntando «¿quién puede dar realmente un ICompilable», en lugar de decidir por «¿implementa cierta interfaz»:
+            // esto último selecciona sin condiciones al primer antecesor y luego obtiene un servicio null (ocurrió de verdad: MTP700 Unified Basic en V21).
             ICompilable compileService = ResolveCompileService(softwareContainer, softwarePath, out _);
 
             try
@@ -7319,7 +7319,7 @@ namespace TiaMcpServer.Siemens
             if (software == null)
                 throw new PortalException(PortalErrorCode.NotFound, $"SoftwareContainer or Software not found for path '{softwarePath}'");
 
-            // 走过的每一层都记下来：找不到时把这串报出去，下一个人不用再猜层级。
+            // Se registra cada nivel recorrido: si no se encuentra, se informa de esa cadena para que la siguiente persona no tenga que adivinar la jerarquía.
             var probed = new List<string>();
 
             ICompilable? Probe(object? candidate, string kind)
@@ -7332,7 +7332,7 @@ namespace TiaMcpServer.Siemens
                 }
                 catch (Exception ex)
                 {
-                    // 代理对象可能已失效；这一层探不了不代表上一层探不了，记下继续往上。
+                    // El objeto proxy puede haber caducado; que este nivel no se pueda sondear no significa que el superior tampoco: se registra y se sigue subiendo.
                     probed.Add($"{kind}(threw {ex.GetType().Name})");
                     return null;
                 }
@@ -7347,7 +7347,7 @@ namespace TiaMcpServer.Siemens
                 return direct;
             }
 
-            // 从软件容器往上爬。上限 8 层纯属防御：真实层级是 3~4 层。
+            // Se asciende desde el contenedor de software. El límite de 8 niveles es pura defensa: la jerarquía real es de 3~4 niveles.
             object? node = softwareContainer;
             for (int depth = 0; node != null && depth < 8; depth++)
             {

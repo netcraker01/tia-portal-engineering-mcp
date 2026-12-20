@@ -88,8 +88,8 @@ namespace TiaMcpServer
                     foreach (var tag in new[] { "Flow_Enable", "Light_1", "Light_2", "Light_3", "Light_4" })
                         McpServer.EnsureUnifiedHmiTag("HMI_RT_1", "FlowLightTags", tag, "Bool", "PLC_1", tag, "");
 
-                    McpServer.EnsureUnifiedHmiScreenItem("HMI_RT_1", "Main", "Title", "Text", 40, 30, 420, 50, "MCP 流水灯验证");
-                    McpServer.EnsureUnifiedHmiScreenItem("HMI_RT_1", "Main", "Btn_Enable", "Button", 40, 110, 160, 60, "启动流水灯");
+                    McpServer.EnsureUnifiedHmiScreenItem("HMI_RT_1", "Main", "Title", "Text", 40, 30, 420, 50, "Verificación de secuencia MCP");
+                    McpServer.EnsureUnifiedHmiScreenItem("HMI_RT_1", "Main", "Btn_Enable", "Button", 40, 110, 160, 60, "Arrancar secuencia");
                     for (var i = 1; i <= 4; i++)
                         McpServer.EnsureUnifiedHmiScreenItem("HMI_RT_1", "Main", $"Lamp_{i}", "Rectangle", 240 + (i - 1) * 140, 110, 100, 100, $"灯{i}");
 
@@ -528,7 +528,7 @@ namespace TiaMcpServer
             {
                 var dest = Path.Combine(outputDir, Path.GetFileName(sourcePath));
                 var doc = new XmlDocument();
-                doc.XmlResolver = null; // 安全：禁用外部实体/DTD 解析，防 XXE
+                doc.XmlResolver = null; // Seguridad: deshabilita la resolución de entidades externas/DTD para prevenir XXE
                 doc.PreserveWhitespace = true;
                 doc.Load(sourcePath);
 

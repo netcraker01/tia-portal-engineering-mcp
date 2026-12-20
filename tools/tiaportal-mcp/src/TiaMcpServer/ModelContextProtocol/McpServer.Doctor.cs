@@ -15,7 +15,7 @@ namespace TiaMcpServer.ModelContextProtocol
     // SKILL.md lo documenta, por lo que la herramienta debe existir en todas las compilaciones publicadas.
     public static partial class McpServer
     {
-        [McpServerTool(Name = "Doctor"), Description("[L0][Diagnostics] Doctor de entorno en una sola llamada para personas sin experiencia. Comprueba la instalación de TIA, la pertenencia al grupo Openness y el estado de conexión/proyecto, y devuelve un diagnóstico en lenguaje sencillo con la solución exacta para cada problema. Con fix=true (predeterminado) ASEGURA la pertenencia al grupo Openness (agrega al usuario actual; puede mostrar un cuadro UAC de Windows). Es de solo lectura salvo esa corrección. Llámelo primero cuando falle la configuración o no esté seguro de que el entorno esté listo.")]
+        [McpServerTool(Name = "Doctor"), Description("[L0][Diagnostics] Diagnóstico del entorno en una sola llamada para personas no expertas. Comprueba la instalación de TIA, la pertenencia al grupo Openness y el estado de conexión y proyecto, y devuelve un diagnóstico en lenguaje sencillo con la solución exacta para cada problema. Cuando fix=true (valor predeterminado), GARANTIZA la pertenencia al grupo Openness (añade al usuario actual; puede aparecer un diálogo de UAC de Windows). Es de solo lectura salvo por esa corrección. Llámala primero si falla la configuración o no estás seguro de que el entorno esté preparado.")]
         public static async Task<ResponseDoctor> Doctor(
             [Description("fix: si es true (predeterminado), asegura la pertenencia al grupo Openness (agrega al usuario y puede mostrar UAC). false = diagnóstico de solo lectura, sin aviso.")] bool fix = true)
         {

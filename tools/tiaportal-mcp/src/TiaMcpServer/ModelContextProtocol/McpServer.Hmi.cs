@@ -1,4 +1,4 @@
-﻿using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using ModelContextProtocol;
 using ModelContextProtocol.Protocol;
@@ -25,7 +25,7 @@ namespace TiaMcpServer.ModelContextProtocol
     {
         #region hmi
 
-        [McpServerTool(Name = "GetHmiProgramInfo"), Description("[L2][HMI] Get HMI software type (Classic/Basic/Unified), version, and list of all screen names. Requires: Connect + OpenProject. softwarePath from GetProjectTree (e.g. 'HMI_RT_1'). Use to confirm HMI type before choosing Classic vs Unified tool variants.")]
+        [McpServerTool(Name = "GetHmiProgramInfo"), Description("[L2][HMI] Obtiene el tipo de software HMI (Classic/Basic/Unified), la versión y la lista de todos los nombres de pantalla. Requiere: Connect + OpenProject. softwarePath procede de GetProjectTree (por ejemplo, 'HMI_RT_1'). Utilízala para confirmar el tipo de HMI antes de elegir entre las variantes de herramientas Classic y Unified.")]
         public static ResponseHmiProgramInfo GetHmiProgramInfo(
             [Description("softwarePath: path in the project structure to the HMI software (see GetProjectTree)")] string softwarePath)
         {
@@ -56,7 +56,7 @@ namespace TiaMcpServer.ModelContextProtocol
             }
         }
 
-        [McpServerTool(Name = "DescribeHmiSoftware"), Description("[L2][HMI]Describe the HMI software object (members/methods) via reflection. Useful to discover Export/Import/Create APIs.")]
+        [McpServerTool(Name = "DescribeHmiSoftware"), Description("[L2][HMI] Describe el objeto de software HMI (miembros y métodos) mediante reflexión. Es útil para descubrir las API Export/Import/Create.")]
         public static ResponseObjectDescribe DescribeHmiSoftware(
             [Description("softwarePath: path in the project structure to the HMI software (e.g. 'HMI_RT_1')")] string softwarePath,
             [Description("maxMembers: max member count")] int maxMembers = 200)
@@ -73,7 +73,7 @@ namespace TiaMcpServer.ModelContextProtocol
             }
         }
 
-        [McpServerTool(Name = "DescribeHmiScreen"), Description("[L2][HMI]Describe one HMI screen object (members/methods) by name under an HMI software.")]
+        [McpServerTool(Name = "DescribeHmiScreen"), Description("[L2][HMI] Describe por nombre un objeto de pantalla HMI (miembros y métodos) dentro de un software HMI.")]
         public static ResponseObjectDescribe DescribeHmiScreen(
             [Description("softwarePath: HMI software path, e.g. 'HMI_RT_1'")] string softwarePath,
             [Description("screenName: screen name, e.g. 'Main'")] string screenName,
@@ -91,7 +91,7 @@ namespace TiaMcpServer.ModelContextProtocol
             }
         }
 
-        [McpServerTool(Name = "DescribeHmiTagTable"), Description("[L2][HMI]Describe one HMI tag table object (members/methods) by name under an HMI software.")]
+        [McpServerTool(Name = "DescribeHmiTagTable"), Description("[L2][HMI] Describe por nombre un objeto de tabla de variables HMI (miembros y métodos) dentro de un software HMI.")]
         public static ResponseObjectDescribe DescribeHmiTagTable(
             [Description("softwarePath: HMI software path, e.g. 'HMI_RT_1'")] string softwarePath,
             [Description("tagTableName: tag table name")] string tagTableName,
@@ -109,7 +109,7 @@ namespace TiaMcpServer.ModelContextProtocol
             }
         }
 
-        [McpServerTool(Name = "DescribeHmiTag"), Description("[L2][HMI]Describe one HMI tag object (members/methods) by name under an HMI tag table.")]
+        [McpServerTool(Name = "DescribeHmiTag"), Description("[L2][HMI] Describe por nombre un objeto de variable HMI (miembros y métodos) dentro de una tabla de variables HMI.")]
         public static ResponseObjectDescribe DescribeHmiTag(
             [Description("softwarePath: HMI software path, e.g. 'HMI_RT_1'")] string softwarePath,
             [Description("tagTableName: tag table name")] string tagTableName,
@@ -128,7 +128,7 @@ namespace TiaMcpServer.ModelContextProtocol
             }
         }
 
-        [McpServerTool(Name = "DescribeHmiScreenItem"), Description("[L2][HMI]Describe one HMI screen item (widget) by name under an HMI screen.")]
+        [McpServerTool(Name = "DescribeHmiScreenItem"), Description("[L2][HMI] Describe por nombre un elemento de pantalla HMI (control) dentro de una pantalla HMI.")]
         public static ResponseObjectDescribe DescribeHmiScreenItem(
             [Description("softwarePath: HMI software path, e.g. 'HMI_RT_1'")] string softwarePath,
             [Description("screenName: screen name, e.g. 'Main'")] string screenName,
@@ -148,12 +148,12 @@ namespace TiaMcpServer.ModelContextProtocol
         }
 
 #if !TIA_V18
-        [McpServerTool(Name = "EnsureStartStopUnifiedHmi"), Description("[L2][HMI-Unified] SHORTCUT for motor start/stop HMI. Ensures HMI_Connection_1 uses the correct PLC driver (1200/1500 vs 300/400 from CPU TypeIdentifier), 4 HMI tags (StartPB/StopPB/EStop/RunOut) with symbolic PLC binding, and a simple styled Main screen. Requires: Connect + OpenProject + PLC + Unified HMI. Call after EnsureUnifiedHmiScreen if you need a fixed screen size. Idempotent.")]
+        [McpServerTool(Name = "EnsureStartStopUnifiedHmi"), Description("[L2][HMI-Unified] ATAJO para una HMI de arranque/parada de motor. Garantiza que HMI_Connection_1 utilice el controlador PLC correcto (1200/1500 frente a 300/400 según el TypeIdentifier de la CPU), que existan 4 variables HMI (StartPB/StopPB/EStop/RunOut) con vinculación simbólica al PLC y una pantalla Main sencilla con estilo. Requiere: Connect + OpenProject + PLC + Unified HMI. Llámala después de EnsureUnifiedHmiScreen si necesitas un tamaño de pantalla fijo. Es idempotente.")]
 #endif
         public static ResponseMessage EnsureStartStopUnifiedHmi(
             [Description("hmiSoftwarePath: path to HMI software (e.g. 'HMI_RT_1')")] string hmiSoftwarePath,
             [Description("screenName: target screen name (default 'Main')")] string screenName = "Main",
-            [Description("tagTableName: target HMI tag table name (default '默认变量表')")] string tagTableName = "默认变量表",
+            [Description("tagTableName: nombre de la tabla de variables HMI de destino (predeterminado '默认变量表')")] string tagTableName = "默认变量表",
             [Description("plcName: PLC software path / device name for connection + tag mapping (default 'PLC_1')")] string plcName = "PLC_1",
             [Description("connectionName: Unified HMI connection object name (default 'HMI_Connection_1')")] string connectionName = "HMI_Connection_1")
         {
@@ -169,7 +169,7 @@ namespace TiaMcpServer.ModelContextProtocol
         }
 
 #if !TIA_V18
-        [McpServerTool(Name = "EnsureUnifiedHmiScreen"), Description("[L2][HMI-Unified] Create or verify a WinCC Unified HMI screen exists. Requires: Connect + OpenProject + Unified HMI. Idempotent. After creating a screen, add tags with EnsureUnifiedHmiTag, add controls with EnsureUnifiedHmiScreenItem, or apply a complete layout with ApplyUnifiedHmiScreenDesignJson.")]
+        [McpServerTool(Name = "EnsureUnifiedHmiScreen"), Description("[L2][HMI-Unified] Crea o verifica la existencia de una pantalla WinCC Unified HMI. Requiere: Connect + OpenProject + Unified HMI. Es idempotente. Después de crear una pantalla, añade variables con EnsureUnifiedHmiTag, añade controles con EnsureUnifiedHmiScreenItem o aplica una disposición completa con ApplyUnifiedHmiScreenDesignJson.")]
 #endif
         public static ResponseMessage EnsureUnifiedHmiScreen(
             [Description("hmiSoftwarePath: path to HMI software (e.g. 'HMI_RT_1')")] string hmiSoftwarePath,
@@ -188,7 +188,7 @@ namespace TiaMcpServer.ModelContextProtocol
         }
 
 #if !TIA_V18
-        [McpServerTool(Name = "EnsureUnifiedHmiTagTable"), Description("[L2][HMI-Unified] Create or verify a Unified HMI tag table exists. Requires: Connect + OpenProject + Unified HMI. Idempotent. Create tag tables before adding tags with EnsureUnifiedHmiTag. Default tag table name is '默认变量表'.")]
+        [McpServerTool(Name = "EnsureUnifiedHmiTagTable"), Description("[L2][HMI-Unified] Crea o verifica la existencia de una tabla de variables de Unified HMI. Requiere: Connect + OpenProject + Unified HMI. Es idempotente. Crea las tablas de variables antes de añadir variables con EnsureUnifiedHmiTag. El nombre predeterminado de la tabla de variables es 'Tabla de variables predeterminada'.")]
 #endif
         public static ResponseMessage EnsureUnifiedHmiTagTable(
             [Description("hmiSoftwarePath: path to HMI software (e.g. 'HMI_RT_1')")] string hmiSoftwarePath,
@@ -205,7 +205,7 @@ namespace TiaMcpServer.ModelContextProtocol
         }
 
 #if !TIA_V18
-        [McpServerTool(Name = "EnsureUnifiedHmiTag"), Description("[L2][HMI-Unified] Create or verify a Unified HMI external tag. For PLC-backed tags pass plcTag and address in the same call; the address must read back in Address/LogicalAddress, e.g. %DB200.DBX0.0. Requires: Connect + OpenProject + EnsureUnifiedHmiConnection + EnsureUnifiedHmiTagTable.")]
+        [McpServerTool(Name = "EnsureUnifiedHmiTag"), Description("[L2][HMI-Unified] Crea o verifica una variable externa de Unified HMI. Para variables vinculadas al PLC, proporciona plcTag y address en la misma llamada; la dirección debe poder leerse en Address/LogicalAddress, por ejemplo, %DB200.DBX0.0. Requiere: Connect + OpenProject + EnsureUnifiedHmiConnection + EnsureUnifiedHmiTagTable.")]
 #endif
         public static ResponseMessage EnsureUnifiedHmiTag(
             [Description("hmiSoftwarePath: path to HMI software (e.g. 'HMI_RT_1')")] string hmiSoftwarePath,
@@ -229,7 +229,7 @@ namespace TiaMcpServer.ModelContextProtocol
         }
 
 #if !TIA_V18
-        [McpServerTool(Name = "EnsureUnifiedHmiConnection"), Description("[L2][HMI-Unified] Create or verify the PLC↔HMI communication connection (HMI_Connection_1 by default). Requires: Connect + OpenProject + both PLC and Unified HMI devices. Must exist before PLC-backed HMI tags can exchange data. Call before EnsureUnifiedHmiTag with plcTag binding.")]
+        [McpServerTool(Name = "EnsureUnifiedHmiConnection"), Description("[L2][HMI-Unified] Crea o verifica la conexión de comunicación PLC↔HMI (HMI_Connection_1 de forma predeterminada). Requiere: Connect + OpenProject + dispositivos PLC y Unified HMI. Debe existir antes de que las variables HMI vinculadas al PLC puedan intercambiar datos. Llámala antes de EnsureUnifiedHmiTag con vinculación plcTag.")]
 #endif
         public static ResponseObjectDescribe EnsureUnifiedHmiConnection(
             [Description("hmiSoftwarePath: path to HMI software (e.g. 'HMI_RT_1')")] string hmiSoftwarePath,
@@ -248,7 +248,7 @@ namespace TiaMcpServer.ModelContextProtocol
             }
         }
 
-        [McpServerTool(Name = "EnsureClassicHmiConnection"), Description("[L2][HMI-Classic] Create or verify the PLC<->HMI communication connection for a Classic/Basic WinCC HMI (HMI_Connection_1 by default). Requires: Connect + OpenProject + both PLC and Classic HMI devices. Needed before importing symbolic PLC-bound HMI tags. Best-effort driver configuration; verify the connection partner in TIA if tags show unresolved binding.")]
+        [McpServerTool(Name = "EnsureClassicHmiConnection"), Description("[L2][HMI-Classic] Crea o verifica la conexión de comunicación PLC<->HMI para una HMI Classic/Basic WinCC (HMI_Connection_1 de forma predeterminada). Requiere: Connect + OpenProject + dispositivos PLC y Classic HMI. Es necesaria antes de importar variables HMI vinculadas simbólicamente al PLC. La configuración del controlador se realiza según las posibilidades disponibles; verifica el interlocutor de la conexión en TIA si las variables muestran una vinculación sin resolver.")]
         public static ResponseObjectDescribe EnsureClassicHmiConnection(
             [Description("hmiSoftwarePath: path to HMI software (e.g. 'HMI_RT_1')")] string hmiSoftwarePath,
             [Description("connectionName: HMI connection name")] string connectionName = "HMI_Connection_1",
@@ -267,7 +267,7 @@ namespace TiaMcpServer.ModelContextProtocol
         }
 
 #if !TIA_V18
-        [McpServerTool(Name = "EnsureUnifiedHmiScreenItem"), Description("[L2][HMI-Unified] Create or verify a single Unified HMI control (button, lamp, IO field, etc.) on a screen. Requires: Connect + OpenProject + EnsureUnifiedHmiScreen. itemType: Button, Rectangle (lamp/indicator), IOField (value display/entry), or full CLR type name. For a complete screen layout use ApplyUnifiedHmiScreenDesignJson instead.")]
+        [McpServerTool(Name = "EnsureUnifiedHmiScreenItem"), Description("[L2][HMI-Unified] Crea o verifica un único control de Unified HMI (botón, indicador luminoso, campo de entrada/salida, etc.) en una pantalla. Requiere: Connect + OpenProject + EnsureUnifiedHmiScreen. itemType: Button, Rectangle (indicador luminoso), IOField (visualización o entrada de valores) o nombre completo de tipo CLR. Para una disposición completa de pantalla utiliza ApplyUnifiedHmiScreenDesignJson.")]
 #endif
         public static ResponseMessage EnsureUnifiedHmiScreenItem(
             [Description("hmiSoftwarePath: path to HMI software (e.g. 'HMI_RT_1')")] string hmiSoftwarePath,
@@ -291,7 +291,7 @@ namespace TiaMcpServer.ModelContextProtocol
         }
 
 #if !TIA_V18
-        [McpServerTool(Name = "ApplyUnifiedHmiScreenDesignJson"), Description("[L2][HMI-Unified] PREFERRED for natural-language HMI design. Apply a complete JSON layout spec to a screen in one call: screen size + multiple controls (Button/Rectangle/IOField) with positions, text, and properties. Requires: Connect + OpenProject + EnsureUnifiedHmiScreen. Better than calling EnsureUnifiedHmiScreenItem multiple times. Use BuildUnifiedHmiLayoutDesignJson to generate the JSON from a grid description.")]
+        [McpServerTool(Name = "ApplyUnifiedHmiScreenDesignJson"), Description("[L2][HMI-Unified] OPCIÓN PREFERIDA para el diseño de HMI mediante lenguaje natural. Aplica en una sola llamada una especificación de diseño JSON completa a una pantalla: tamaño de pantalla y varios controles (Button/Rectangle/IOField) con posiciones, texto y propiedades. Requiere: Connect + OpenProject + EnsureUnifiedHmiScreen. Es preferible a llamar varias veces a EnsureUnifiedHmiScreenItem. Utiliza BuildUnifiedHmiLayoutDesignJson para generar el JSON a partir de una descripción de cuadrícula.")]
 #endif
         public static ResponseMessage ApplyUnifiedHmiScreenDesignJson(
             [Description("hmiSoftwarePath: path to HMI software (e.g. 'HMI_RT_1')")] string hmiSoftwarePath,
@@ -310,7 +310,7 @@ namespace TiaMcpServer.ModelContextProtocol
         }
 
 #if !TIA_V18
-        [McpServerTool(Name = "BuildUnifiedHmiThemeDesignJson"), Description("[L2][HMI-Unified][Offline] Build ApplyUnifiedHmiScreenDesignJson-compatible JSON from a theme/palette. It does not connect to TIA Portal or modify projects.")]
+        [McpServerTool(Name = "BuildUnifiedHmiThemeDesignJson"), Description("[L2][HMI-Unified][Offline] Construye JSON compatible con ApplyUnifiedHmiScreenDesignJson a partir de un tema o paleta. No se conecta a TIA Portal ni modifica proyectos.")]
 #endif
         public static ResponseJsonReport BuildUnifiedHmiThemeDesignJson(
             [Description("themeJson: JSON {name?, palette:{Page?,Surface?,Text?,Border?,...}} with TIA ARGB colors like 0xFFF4F6F8.")] string themeJson)
@@ -335,7 +335,7 @@ namespace TiaMcpServer.ModelContextProtocol
         }
 
 #if !TIA_V18
-        [McpServerTool(Name = "BuildUnifiedHmiLayoutDesignJson"), Description("[L2][HMI-Unified][Offline] Build ApplyUnifiedHmiScreenDesignJson-compatible JSON from a grid layout. It does not connect to TIA Portal or modify projects.")]
+        [McpServerTool(Name = "BuildUnifiedHmiLayoutDesignJson"), Description("[L2][HMI-Unified][Offline] Construye JSON compatible con ApplyUnifiedHmiScreenDesignJson a partir de una disposición en cuadrícula. No se conecta a TIA Portal ni modifica proyectos.")]
 #endif
         public static ResponseJsonReport BuildUnifiedHmiLayoutDesignJson(
             [Description("layoutJson: JSON {grid?,left?,top?,gap?,columns?,cellWidth?,cellHeight?,items:[{name,type?,row?,col?,rowSpan?,colSpan?,text?,properties?}]}.")] string layoutJson)
@@ -360,7 +360,7 @@ namespace TiaMcpServer.ModelContextProtocol
         }
 
 #if !TIA_V18
-        [McpServerTool(Name = "ApplyUnifiedHmiTheme"), Description("[L2][HMI-Unified] Apply a theme/palette to a real Unified HMI screen through ApplyUnifiedHmiScreenDesignJson. Requires a connected TIA project; verify with DescribeHmiScreenItem/readback before saving.")]
+        [McpServerTool(Name = "ApplyUnifiedHmiTheme"), Description("[L2][HMI-Unified] Aplica un tema o paleta a una pantalla real de Unified HMI mediante ApplyUnifiedHmiScreenDesignJson. Requiere un proyecto de TIA conectado; verifica con DescribeHmiScreenItem o mediante lectura posterior antes de guardar.")]
 #endif
         public static ResponseMessage ApplyUnifiedHmiTheme(
             [Description("hmiSoftwarePath: path to HMI software (e.g. 'HMI_RT_1')")] string hmiSoftwarePath,
@@ -379,7 +379,7 @@ namespace TiaMcpServer.ModelContextProtocol
         }
 
 #if !TIA_V18
-        [McpServerTool(Name = "ApplyUnifiedHmiLayout"), Description("[L2][HMI-Unified] Apply a grid layout to a real Unified HMI screen through ApplyUnifiedHmiScreenDesignJson. Requires a connected TIA project; verify changed items with DescribeHmiScreenItem/readback before saving.")]
+        [McpServerTool(Name = "ApplyUnifiedHmiLayout"), Description("[L2][HMI-Unified] Aplica una disposición en cuadrícula a una pantalla real de Unified HMI mediante ApplyUnifiedHmiScreenDesignJson. Requiere un proyecto de TIA conectado; verifica los elementos modificados con DescribeHmiScreenItem o mediante lectura posterior antes de guardar.")]
 #endif
         public static ResponseMessage ApplyUnifiedHmiLayout(
             [Description("hmiSoftwarePath: path to HMI software (e.g. 'HMI_RT_1')")] string hmiSoftwarePath,
@@ -397,7 +397,7 @@ namespace TiaMcpServer.ModelContextProtocol
             }
         }
 
-         [McpServerTool(Name = "BuildClassicHmiScreenXml"), Description("[L2][HMI]Offline-only helper: build a Classic/Basic WinCC HMI screen XML document from structured JSON. It does not connect to TIA Portal, import screens, or modify projects. Validate in a temporary Classic HMI project before using on a real project.")]
+         [McpServerTool(Name = "BuildClassicHmiScreenXml"), Description("[L2][HMI] Ayudante exclusivamente sin conexión: construye un documento XML de pantalla HMI de Classic/Basic WinCC a partir de JSON estructurado. No se conecta a TIA Portal, importa pantallas ni modifica proyectos. Valídalo en un proyecto Classic HMI temporal antes de utilizarlo en un proyecto real.")]
         public static ResponseXmlBuild BuildClassicHmiScreenXml(
             [Description("designJson: JSON object with Screen/Items. Items support Type=Text/Button/IOField/Lamp/Rectangle plus Name/Left/Top/Width/Height/Text/Properties.")] string designJson)
         {
@@ -411,7 +411,7 @@ namespace TiaMcpServer.ModelContextProtocol
             }
         }
 
-         [McpServerTool(Name = "BuildClassicHmiTagTableXml"), Description("[L2][HMI]Offline-only helper: build a Classic/Basic WinCC HMI tag table XML document from structured JSON. Supports plain HMI tags and symbolic PLC bindings through Connection + ControllerTag/PlcTag. It does not connect to TIA Portal, import tags, or modify projects.")]
+         [McpServerTool(Name = "BuildClassicHmiTagTableXml"), Description("[L2][HMI] Ayudante exclusivamente sin conexión: construye un documento XML de tabla de variables HMI de Classic/Basic WinCC a partir de JSON estructurado. Admite variables HMI simples y vinculaciones simbólicas de PLC mediante Connection + ControllerTag/PlcTag. No se conecta a TIA Portal, importa variables ni modifica proyectos.")]
         public static ResponseXmlBuild BuildClassicHmiTagTableXml(
             [Description("tableJson: JSON object with Name/TableName and Tags[]. Tag fields: Name, DataType, Length, optional Connection and ControllerTag/PlcTag.")] string tableJson)
         {
@@ -425,7 +425,7 @@ namespace TiaMcpServer.ModelContextProtocol
             }
         }
 
-         [McpServerTool(Name = "BuildClassicHmiMinimalPackage"), Description("[L2][HMI]Offline-only helper: build a minimal Classic/Basic HMI package from structured JSON. It returns tag-table XML, screen XML, import order, and readiness checks that screen item tag references are declared in the tag table. It does not connect to TIA Portal, import files, or modify projects.")]
+         [McpServerTool(Name = "BuildClassicHmiMinimalPackage"), Description("[L2][HMI] Ayudante exclusivamente sin conexión: construye un paquete mínimo de Classic/Basic HMI a partir de JSON estructurado. Devuelve XML de tabla de variables, XML de pantalla, orden de importación y comprobaciones de preparación que verifican que las referencias a variables de los elementos de pantalla estén declaradas en la tabla de variables. No se conecta a TIA Portal, importa archivos ni modifica proyectos.")]
         public static ResponseJsonReport BuildClassicHmiMinimalPackage(
             [Description("packageJson: JSON object with Name, ScreenDesign, and TagTable. Screen items may reference HMI tags through Tag/HmiTag/ProcessValueTag or Properties.*Tag.")] string packageJson)
         {
@@ -452,7 +452,7 @@ namespace TiaMcpServer.ModelContextProtocol
             }
         }
 
-         [McpServerTool(Name = "WriteClassicHmiMinimalPackageFiles"), Description("[L2][HMI]Offline-only helper: build a minimal Classic/Basic HMI package and write tag-table XML, screen XML, and manifest JSON to an output directory. It does not connect to TIA Portal, import files, or modify projects.")]
+         [McpServerTool(Name = "WriteClassicHmiMinimalPackageFiles"), Description("[L2][HMI] Ayudante solo offline: construye un paquete mínimo Classic/Basic HMI y escribe el XML de tablas de variables, el XML de pantallas y el JSON de manifest en un directorio de salida. No conecta a TIA Portal, importa archivos ni modifica proyectos.")]
         public static ResponseJsonReport WriteClassicHmiMinimalPackageFiles(
             [Description("packageJson: JSON object with Name, ScreenDesign, and TagTable.")] string packageJson,
             [Description("outputDirectory: directory where tag-table XML, screen XML, and manifest JSON will be written.")] string outputDirectory)
@@ -492,7 +492,7 @@ namespace TiaMcpServer.ModelContextProtocol
             }
         }
 
-         [McpServerTool(Name = "ValidateClassicHmiMinimalPackageFiles"), Description("[L2][HMI]Offline-only helper: validate an already written Classic/Basic HMI minimal package folder or manifest. It reads manifest/XML, checks parseability and HMI tag references, and does not connect to TIA Portal or modify projects.")]
+         [McpServerTool(Name = "ValidateClassicHmiMinimalPackageFiles"), Description("[L2][HMI] Ayudante solo offline: valida un paquete mínimo Classic/Basic HMI ya escrito (carpeta o manifest). Lee manifest/XML, comprueba la analizabilidad y las referencias de variables HMI, y no conecta a TIA Portal ni modifica proyectos.")]
         public static ResponseJsonReport ValidateClassicHmiMinimalPackageFiles(
             [Description("path: package output directory or *_manifest.json path to validate.")] string path)
         {
@@ -520,7 +520,7 @@ namespace TiaMcpServer.ModelContextProtocol
             }
         }
 
-         [McpServerTool(Name = "ValidateClassicHmiMinimalPackagePlcSync"), Description("[L2][HMI]Offline-only helper: validate that Classic/Basic HMI tag-table ControllerTag/PlcTag bindings exist in a caller-provided exact PLC symbol list. It does not connect to TIA Portal or modify projects.")]
+         [McpServerTool(Name = "ValidateClassicHmiMinimalPackagePlcSync"), Description("[L2][HMI] Ayudante solo offline: valida que los bindings ControllerTag/PlcTag de las tablas de variables Classic/Basic HMI existen en una lista exacta de símbolos PLC facilitada por el llamante. No conecta a TIA Portal ni modifica proyectos.")]
         public static ResponseJsonReport ValidateClassicHmiMinimalPackagePlcSync(
             [Description("path: package output directory or *_manifest.json path to validate.")] string path,
             [Description("plcSymbolsJson: JSON array of exact PLC symbols, or object with Symbols[]. Example: [\"DB1_MotorData.Motor.Start\"].")] string plcSymbolsJson)
@@ -549,7 +549,7 @@ namespace TiaMcpServer.ModelContextProtocol
             }
         }
 
-         [McpServerTool(Name = "RunClassicHmiOfflineValidationSuite"), Description("[L2][HMI]Offline-only helper: run the Classic/Basic HMI validation suite covering PLC symbol extraction, HMI package generation, HMI tag references, and PLC-HMI sync positive/negative gates. It writes reports only to the requested report directory.")]
+         [McpServerTool(Name = "RunClassicHmiOfflineValidationSuite"), Description("[L2][HMI] Ayudante solo offline: ejecuta la suite de validación Classic/Basic HMI que cubre extracción de símbolos PLC, generación del paquete HMI, referencias de variables HMI y compuertas positivas/negativas de sincronización PLC-HMI. Solo escribe informes en el directorio de informes solicitado.")]
         public static ResponseJsonReport RunClassicHmiOfflineValidationSuite(
             [Description("reportDirectory: directory where suite files and reports will be written.")] string reportDirectory)
         {
@@ -576,7 +576,7 @@ namespace TiaMcpServer.ModelContextProtocol
             }
         }
 
-         [McpServerTool(Name = "RunClassicHmiTemporaryImportPreflight"), Description("[L2][HMI]Offline-only helper: run the Classic/Basic HMI temporary-import preflight. It checks TIA V21 environment, Openness group, package files, PLC-HMI sync, and emits an import/readback plan without connecting to TIA Portal or creating projects.")]
+         [McpServerTool(Name = "RunClassicHmiTemporaryImportPreflight"), Description("[L2][HMI] Ayudante solo offline: ejecuta la comprobación previa de importación temporal de Classic/Basic HMI. Comprueba el entorno TIA V21, el grupo Openness, los archivos del paquete y la sincronización PLC-HMI, y emite un plan de importación/lectura de vuelta sin conectar a TIA Portal ni crear proyectos.")]
         public static ResponseJsonReport RunClassicHmiTemporaryImportPreflight(
             [Description("workspaceRoot: repository/workspace root.")] string workspaceRoot,
             [Description("reportDirectory: directory where preflight files and reports will be written.")] string reportDirectory)
@@ -604,7 +604,7 @@ namespace TiaMcpServer.ModelContextProtocol
             }
         }
 
-         [McpServerTool(Name = "RunHmiTemplatePlcSyncPrecheckSuite"), Description("[L2][Reports]Offline-only helper: verify Unified HMI template RequiredTags against real PLC tag/DB-member XML symbols before any HMI binding. It does not connect to TIA Portal or modify projects.")]
+         [McpServerTool(Name = "RunHmiTemplatePlcSyncPrecheckSuite"), Description("[L2][Reports] Ayudante solo offline: verifica las RequiredTags de plantillas Unified HMI contra los símbolos XML reales de variables/DB del PLC antes de cualquier binding HMI. No conecta a TIA Portal ni modifica proyectos.")]
         public static ResponseJsonReport RunHmiTemplatePlcSyncPrecheckSuite(
             [Description("templateDirectory: directory containing Unified HMI template JSON files.")] string templateDirectory,
             [Description("plcXmlPath: PLC XML file or directory exported from TIA, containing tag tables and/or GlobalDB XML.")] string plcXmlPath,
@@ -635,7 +635,7 @@ namespace TiaMcpServer.ModelContextProtocol
         }
 
 #if !TIA_V18
-        [McpServerTool(Name = "BuildUnifiedHmiTemplateApplyDesignJson"), Description("[L2][HMI-Unified]Offline-only helper: convert one Unified HMI template JSON file into the execution JSON accepted by ApplyUnifiedHmiScreenDesignJson, with layout QA attached. It does not connect to TIA Portal or modify projects.")]
+        [McpServerTool(Name = "BuildUnifiedHmiTemplateApplyDesignJson"), Description("[L2][HMI-Unified] Ayudante exclusivamente sin conexión: convierte un archivo JSON de plantilla Unified HMI en el JSON de ejecución aceptado por ApplyUnifiedHmiScreenDesignJson, con una comprobación de calidad de la disposición adjunta. No se conecta a TIA Portal ni modifica proyectos.")]
 #endif
         public static ResponseJsonReport BuildUnifiedHmiTemplateApplyDesignJson(
             [Description("templateFile: full path to a Unified HMI template JSON file")] string templateFile,
@@ -685,7 +685,7 @@ namespace TiaMcpServer.ModelContextProtocol
         }
 
 #if !TIA_V18
-        [McpServerTool(Name = "BuildUnifiedHmiTemplateApplyDesignManifest"), Description("[L2][HMI-Unified]Offline-only helper: build a directory-level manifest for Unified HMI templates. It summarizes layout QA and execution-design readiness for every unified_*.json template without returning full apply payloads. It does not connect to TIA Portal or modify projects.")]
+        [McpServerTool(Name = "BuildUnifiedHmiTemplateApplyDesignManifest"), Description("[L2][HMI-Unified] Ayudante exclusivamente sin conexión: construye un manifiesto a nivel de directorio para plantillas Unified HMI. Resume las comprobaciones de calidad de la disposición y la preparación del diseño para su ejecución para cada plantilla unified_*.json sin devolver los datos completos de aplicación. No se conecta a TIA Portal ni modifica proyectos.")]
 #endif
         public static ResponseJsonReport BuildUnifiedHmiTemplateApplyDesignManifest(
             [Description("templateDirectory: directory containing Unified HMI JSON templates")] string templateDirectory,
@@ -914,7 +914,7 @@ namespace TiaMcpServer.ModelContextProtocol
         }
 
 #if !TIA_V18
-        [McpServerTool(Name = "BindUnifiedHmiButtonPressedTag"), Description("[L2][HMI-Unified]Bind a Unified HMI button PressedStateTags entry to an HMI tag (momentary press behavior, best-effort).")]
+        [McpServerTool(Name = "BindUnifiedHmiButtonPressedTag"), Description("[L2][HMI-Unified] Vincula una entrada PressedStateTags de un botón de Unified HMI a una variable HMI (comportamiento de pulsación momentánea, sujeto a las posibilidades disponibles).")]
 #endif
         public static ResponseMessage BindUnifiedHmiButtonPressedTag(
             [Description("hmiSoftwarePath: path to HMI software (e.g. 'HMI_RT_1')")] string hmiSoftwarePath,
@@ -933,7 +933,7 @@ namespace TiaMcpServer.ModelContextProtocol
         }
 
 #if !TIA_V18
-        [McpServerTool(Name = "ListUnifiedHmiApiTypes"), Description("[L2][HMI-Unified]List loaded WinCC Unified HMI API types/enums by name filter, useful for discovering event and dynamization types.")]
+        [McpServerTool(Name = "ListUnifiedHmiApiTypes"), Description("[L2][HMI-Unified] Lista los tipos/enums cargados de la API de WinCC Unified HMI por filtro de nombre, útil para descubrir tipos de eventos y dinamizaciones.")]
 #endif
         public static ResponseStringList ListUnifiedHmiApiTypes(
             [Description("nameContains: case-insensitive substring filter, e.g. Dynamization or EventType")] string nameContains = "",
@@ -956,7 +956,7 @@ namespace TiaMcpServer.ModelContextProtocol
         }
 
 #if !TIA_V18
-        [McpServerTool(Name = "EnsureUnifiedHmiButtonEventHandler"), Description("[L2][HMI-Unified]Ensure a Unified HMI button event handler exists and return its API shape. eventType must match HmiButtonEventType.")]
+        [McpServerTool(Name = "EnsureUnifiedHmiButtonEventHandler"), Description("[L2][HMI-Unified] Garantiza que exista un controlador de eventos para un botón de Unified HMI y devuelve la estructura de su API. eventType debe coincidir con HmiButtonEventType.")]
 #endif
         public static ResponseMessage EnsureUnifiedHmiButtonEventHandler(
             [Description("hmiSoftwarePath: path to HMI software (e.g. 'HMI_RT_1')")] string hmiSoftwarePath,
@@ -975,7 +975,7 @@ namespace TiaMcpServer.ModelContextProtocol
         }
 
 #if !TIA_V18
-        [McpServerTool(Name = "DescribeUnifiedHmiButtonEventScript"), Description("[L2][HMI-Unified]Describe a Unified HMI button event handler Script property and its current object members/attributes.")]
+        [McpServerTool(Name = "DescribeUnifiedHmiButtonEventScript"), Description("[L2][HMI-Unified] Describe la propiedad Script de un controlador de eventos de botón de Unified HMI y los miembros y atributos actuales de su objeto.")]
 #endif
         public static ResponseObjectDescribe DescribeUnifiedHmiButtonEventScript(
             [Description("hmiSoftwarePath: path to HMI software (e.g. 'HMI_RT_1')")] string hmiSoftwarePath,
@@ -997,7 +997,7 @@ namespace TiaMcpServer.ModelContextProtocol
         }
 
 #if !TIA_V18
-        [McpServerTool(Name = "SetUnifiedHmiButtonEventScriptCode"), Description("[L2][HMI-Unified]Set ScriptCode on a Unified HMI button event ScriptDynamization and run SyntaxCheck.")]
+        [McpServerTool(Name = "SetUnifiedHmiButtonEventScriptCode"), Description("[L2][HMI-Unified] Establece el ScriptCode en un ScriptDynamization de evento de botón de Unified HMI y ejecuta SyntaxCheck.")]
 #endif
         public static ResponseMessage SetUnifiedHmiButtonEventScriptCode(
             [Description("hmiSoftwarePath: path to HMI software (e.g. 'HMI_RT_1')")] string hmiSoftwarePath,
@@ -1019,7 +1019,7 @@ namespace TiaMcpServer.ModelContextProtocol
         }
 
 #if !TIA_V18
-        [McpServerTool(Name = "BuildUnifiedHmiButtonActionScript"), Description("[L2][HMI-Unified]Build a safe Unified HMI button action script from a high-level action recipe without connecting to TIA.")]
+        [McpServerTool(Name = "BuildUnifiedHmiButtonActionScript"), Description("[L2][HMI-Unified] Construye un script seguro de acción para un botón de Unified HMI a partir de una receta de acciones de alto nivel, sin conectarse a TIA.")]
 #endif
         public static ResponseMessage BuildUnifiedHmiButtonActionScript(
             [Description("actionKind: set-bit, reset-bit, toggle-bit, open-popup, goto-screen, confirm-write")] string actionKind,
@@ -1048,7 +1048,7 @@ namespace TiaMcpServer.ModelContextProtocol
             }
         }
 
-         [McpServerTool(Name = "RunHmiActionScriptRecipeSafetySelfTest"), Description("[L2][Diagnostics]Offline-only helper: prove deterministic HMI button action scripts are allowed only for safe set/reset/toggle bit recipes, while high-risk writes and unverified navigation/popup recipes are blocked.")]
+         [McpServerTool(Name = "RunHmiActionScriptRecipeSafetySelfTest"), Description("[L2][Diagnostics] Ayudante solo offline: demuestra que los scripts deterministas de acción de botón HMI solo se permiten para recetas seguras de set/reset/toggle de bit, mientras que escrituras de alto riesgo y recetas de navegación/pop-up no verificadas quedan bloqueadas.")]
         public static ResponseJsonReport RunHmiActionScriptRecipeSafetySelfTest()
         {
             try
@@ -1075,7 +1075,7 @@ namespace TiaMcpServer.ModelContextProtocol
         }
 
 #if !TIA_V18
-        [McpServerTool(Name = "EnsureUnifiedHmiButtonAction"), Description("[L2][HMI-Unified]Generate and apply a deterministic Unified HMI button action. Only set-bit/reset-bit/toggle-bit are applied; high-risk or TODO recipes are rejected.")]
+        [McpServerTool(Name = "EnsureUnifiedHmiButtonAction"), Description("[L2][HMI-Unified] Genera y aplica una acción determinista para un botón de Unified HMI. Solo se aplican set-bit/reset-bit/toggle-bit; se rechazan las recetas de alto riesgo o marcadas como TODO.")]
 #endif
         public static ResponseMessage EnsureUnifiedHmiButtonAction(
             [Description("hmiSoftwarePath: path to HMI software (e.g. 'HMI_RT_1')")] string hmiSoftwarePath,
@@ -1123,7 +1123,7 @@ namespace TiaMcpServer.ModelContextProtocol
         }
 
 #if !TIA_V18
-        [McpServerTool(Name = "EnsureUnifiedHmiDynamization"), Description("[L2][HMI-Unified]Ensure a Unified HMI item property dynamization exists using a concrete dynamization type and return its API shape.")]
+        [McpServerTool(Name = "EnsureUnifiedHmiDynamization"), Description("[L2][HMI-Unified] Garantiza que exista una dinamización de propiedad de un elemento de Unified HMI utilizando un tipo de dinamización concreto y devuelve la estructura de su API.")]
 #endif
         public static ResponseMessage EnsureUnifiedHmiDynamization(
             [Description("hmiSoftwarePath: path to HMI software (e.g. 'HMI_RT_1')")] string hmiSoftwarePath,
@@ -1143,7 +1143,7 @@ namespace TiaMcpServer.ModelContextProtocol
         }
 
 #if !TIA_V18
-        [McpServerTool(Name = "BindUnifiedHmiTagDynamization"), Description("[L2][HMI-Unified]Ensure a Unified HMI TagDynamization exists for an item property and bind it to an HMI tag.")]
+        [McpServerTool(Name = "BindUnifiedHmiTagDynamization"), Description("[L2][HMI-Unified] Garantiza que exista una TagDynamization de Unified HMI para una propiedad de un elemento y la vincula a una variable HMI.")]
 #endif
         public static ResponseMessage BindUnifiedHmiTagDynamization(
             [Description("hmiSoftwarePath: path to HMI software (e.g. 'HMI_RT_1')")] string hmiSoftwarePath,
@@ -1165,7 +1165,7 @@ namespace TiaMcpServer.ModelContextProtocol
             }
         }
 
-        [McpServerTool(Name = "GetHmiScreens"), Description("[L2][HMI] List all screen names in an HMI (Classic or Unified). Requires: Connect + OpenProject. softwarePath from GetProjectTree. Use before EnsureUnifiedHmiScreen/ExportHmiScreen to confirm which screens exist.")]
+        [McpServerTool(Name = "GetHmiScreens"), Description("[L2][HMI] Enumera todos los nombres de pantalla de una HMI (Classic o Unified). Requiere: Connect + OpenProject. softwarePath procede de GetProjectTree. Utilízala antes de EnsureUnifiedHmiScreen/ExportHmiScreen para confirmar qué pantallas existen.")]
         public static ResponseStringList GetHmiScreens(
             [Description("softwarePath: path in the project structure to the HMI software")] string softwarePath)
         {
@@ -1190,7 +1190,7 @@ namespace TiaMcpServer.ModelContextProtocol
             }
         }
 
-        [McpServerTool(Name = "GetHmiTagTables"), Description("[L2][HMI]List HMI tag table names (Classic/Unified, best-effort)")]
+        [McpServerTool(Name = "GetHmiTagTables"), Description("[L2][HMI] Enumera los nombres de las tablas de variables HMI (Classic/Unified, según las posibilidades disponibles).")]
         public static ResponseStringList GetHmiTagTables(
             [Description("softwarePath: path in the project structure to the HMI software")] string softwarePath)
         {
@@ -1215,7 +1215,7 @@ namespace TiaMcpServer.ModelContextProtocol
             }
         }
 
-        [McpServerTool(Name = "GetHmiTags"), Description("[L2][HMI]List HMI tag names (best-effort). If tagTableName empty, returns tags found at root collection if available.")]
+        [McpServerTool(Name = "GetHmiTags"), Description("[L2][HMI] Enumera los nombres de las variables HMI (según las posibilidades disponibles). Si tagTableName está vacío, devuelve las variables encontradas en la colección raíz, si está disponible.")]
         public static ResponseStringList GetHmiTags(
             [Description("softwarePath: path in the project structure to the HMI software")] string softwarePath,
             [Description("tagTableName: optional tag table name to list tags from")] string tagTableName = "")
@@ -1241,7 +1241,7 @@ namespace TiaMcpServer.ModelContextProtocol
             }
         }
 
-        [McpServerTool(Name = "GetHmiConnections"), Description("[L2][HMI]List HMI connection names (Classic/Unified, best-effort)")]
+        [McpServerTool(Name = "GetHmiConnections"), Description("[L2][HMI] Enumera los nombres de las conexiones HMI (Classic/Unified, según las posibilidades disponibles).")]
         public static ResponseStringList GetHmiConnections(
             [Description("softwarePath: path in the project structure to the HMI software")] string softwarePath)
         {
@@ -1266,7 +1266,7 @@ namespace TiaMcpServer.ModelContextProtocol
             }
         }
 
-        [McpServerTool(Name = "ExportHmiScreen"), Description("[L2][HMI]Export one HMI screen to a file (best-effort; requires Openness export support)")]
+        [McpServerTool(Name = "ExportHmiScreen"), Description("[L2][HMI] Exporta una pantalla HMI a un archivo (según las posibilidades disponibles; requiere compatibilidad de exportación de Openness).")]
         public static ResponseExportFile ExportHmiScreen(
             [Description("softwarePath: path in the project structure to the HMI software")] string softwarePath,
             [Description("screenName: the screen name to export")] string screenName,
@@ -1292,7 +1292,7 @@ namespace TiaMcpServer.ModelContextProtocol
             }
         }
 
-        [McpServerTool(Name = "ExportHmiTagTable"), Description("[L2][HMI]Export one HMI tag table to a file (best-effort; requires Openness export support)")]
+        [McpServerTool(Name = "ExportHmiTagTable"), Description("[L2][HMI] Exporta una tabla de variables HMI a un archivo (según las posibilidades disponibles; requiere compatibilidad de exportación de Openness).")]
         public static ResponseExportFile ExportHmiTagTable(
             [Description("softwarePath: path in the project structure to the HMI software")] string softwarePath,
             [Description("tagTableName: the tag table name to export")] string tagTableName,
@@ -1318,7 +1318,7 @@ namespace TiaMcpServer.ModelContextProtocol
             }
         }
 
-        [McpServerTool(Name = "ExportHmiConnection"), Description("[L2][HMI]Export one HMI connection to a file (best-effort; Classic/Unified via reflection)")]
+        [McpServerTool(Name = "ExportHmiConnection"), Description("[L2][HMI] Exporta una conexión HMI a un archivo (según las posibilidades disponibles; Classic/Unified mediante reflexión).")]
         public static ResponseExportFile ExportHmiConnection(
             [Description("softwarePath: path in the project structure to the HMI software")] string softwarePath,
             [Description("connectionName: the HMI connection name to export")] string connectionName,
@@ -1344,7 +1344,7 @@ namespace TiaMcpServer.ModelContextProtocol
             }
         }
 
-        [McpServerTool(Name = "ExportHmiProgram"), Description("[L2][HMI]Batch export HMI screens/tagtables into a directory (best-effort)")]
+        [McpServerTool(Name = "ExportHmiProgram"), Description("[L2][HMI] Exporta por lotes pantallas y tablas de variables HMI a un directorio (según las posibilidades disponibles).")]
         public static ResponseBatchExport ExportHmiProgram(
             [Description("softwarePath: path in the project structure to the HMI software")] string softwarePath,
             [Description("exportDir: directory to write exported files into")] string exportDir,
@@ -1372,7 +1372,7 @@ namespace TiaMcpServer.ModelContextProtocol
             }
         }
 
-        [McpServerTool(Name = "ImportHmiScreen"), Description("[L2][HMI]Import one HMI screen XML file into an HMI program (best-effort; Classic/Unified via reflection)")]
+        [McpServerTool(Name = "ImportHmiScreen"), Description("[L2][HMI] Importa un archivo XML de pantalla HMI a un programa HMI (según las posibilidades disponibles; Classic/Unified mediante reflexión).")]
         public static ResponseMessage ImportHmiScreen(
             [Description("softwarePath: path in the project structure to the HMI software")] string softwarePath,
             [Description("folderPath: optional screen group path inside HMI (use empty for root)")] string folderPath,
@@ -1397,7 +1397,7 @@ namespace TiaMcpServer.ModelContextProtocol
             }
         }
 
-        [McpServerTool(Name = "ImportHmiTagTable"), Description("[L2][HMI]Import one HMI tag table XML file into an HMI program (best-effort; Classic/Unified via reflection)")]
+        [McpServerTool(Name = "ImportHmiTagTable"), Description("[L2][HMI] Importa un archivo XML de tabla de variables HMI a un programa HMI (según las posibilidades disponibles; Classic/Unified mediante reflexión).")]
         public static ResponseMessage ImportHmiTagTable(
             [Description("softwarePath: path in the project structure to the HMI software")] string softwarePath,
             [Description("folderPath: optional tag table group path inside HMI (use empty for root)")] string folderPath,
@@ -1422,7 +1422,7 @@ namespace TiaMcpServer.ModelContextProtocol
             }
         }
 
-        [McpServerTool(Name = "ImportHmiConnection"), Description("[L2][HMI]Import one HMI connection XML file into an HMI program (best-effort; Classic/Unified via reflection)")]
+        [McpServerTool(Name = "ImportHmiConnection"), Description("[L2][HMI] Importa un archivo XML de conexión HMI a un programa HMI (según las posibilidades disponibles; Classic/Unified mediante reflexión).")]
         public static ResponseMessage ImportHmiConnection(
             [Description("softwarePath: path in the project structure to the HMI software")] string softwarePath,
             [Description("importPath: full file path of exported HMI connection XML")] string importPath)
@@ -1446,7 +1446,7 @@ namespace TiaMcpServer.ModelContextProtocol
             }
         }
 
-        [McpServerTool(Name = "ImportHmiScreensFromDirectory"), Description("[L2][HMI]Batch import HMI screen .xml files from a directory (best-effort)")]
+        [McpServerTool(Name = "ImportHmiScreensFromDirectory"), Description("[L2][HMI] Importa por lotes archivos .xml de pantalla HMI de un directorio (según las posibilidades disponibles).")]
         public static ResponseImportBatch ImportHmiScreensFromDirectory(
             [Description("softwarePath: path in the project structure to the HMI software")] string softwarePath,
             [Description("folderPath: optional screen group path inside HMI (use empty for root)")] string folderPath,
@@ -1471,7 +1471,7 @@ namespace TiaMcpServer.ModelContextProtocol
             }
         }
 
-        [McpServerTool(Name = "ImportHmiTagTablesFromDirectory"), Description("[L2][HMI]Batch import HMI tag table .xml files from a directory (best-effort)")]
+        [McpServerTool(Name = "ImportHmiTagTablesFromDirectory"), Description("[L2][HMI] Importa por lotes archivos .xml de tablas de variables HMI desde un directorio (con mejor esfuerzo)")]
         public static ResponseImportBatch ImportHmiTagTablesFromDirectory(
             [Description("softwarePath: path in the project structure to the HMI software")] string softwarePath,
             [Description("folderPath: optional tag table group path inside HMI (use empty for root)")] string folderPath,
@@ -1496,7 +1496,7 @@ namespace TiaMcpServer.ModelContextProtocol
             }
         }
 
-        [McpServerTool(Name = "AnalyzeHmiTemplateReference"), Description("[L2][HMI-Library]Analyze local Unified HMI JSON templates against reference-project/runtime/global-library hints offline. It does not connect to TIA Portal or modify projects.")]
+        [McpServerTool(Name = "AnalyzeHmiTemplateReference"), Description("[L2][HMI-Library] Analiza sin conexión plantillas JSON locales de Unified HMI utilizando indicios de un proyecto de referencia, del entorno de ejecución y de una biblioteca global. No se conecta a TIA Portal ni modifica proyectos.")]
         public static ResponseJsonReport AnalyzeHmiTemplateReference(
             [Description("templateDirectory: directory containing Unified HMI JSON templates")] string templateDirectory,
             [Description("referenceProjectPath: reference TIA project folder containing HMI runtime export/currentConfiguration")] string referenceProjectPath,
@@ -1525,7 +1525,7 @@ namespace TiaMcpServer.ModelContextProtocol
         }
 
 #if !TIA_V18
-        [McpServerTool(Name = "AnalyzeUnifiedHmiTemplateLayout"), Description("[L2][HMI-Library]Offline-only QA for Unified HMI JSON templates. Checks theme metadata, screen bounds, duplicate item names, size issues, layout overlap warnings, density, and execution JSON shape. It does not connect to TIA Portal or modify projects.")]
+        [McpServerTool(Name = "AnalyzeUnifiedHmiTemplateLayout"), Description("[L2][HMI-Library] Comprobación de calidad exclusivamente sin conexión para plantillas JSON de Unified HMI. Comprueba los metadatos del tema, los límites de las pantallas, nombres de elementos duplicados, problemas de tamaño, advertencias de solapamiento de la disposición, densidad y estructura del JSON de ejecución. No se conecta a TIA Portal ni modifica proyectos.")]
 #endif
         public static ResponseJsonReport AnalyzeUnifiedHmiTemplateLayout(
             [Description("templateDirectory: directory containing Unified HMI JSON templates")] string templateDirectory)

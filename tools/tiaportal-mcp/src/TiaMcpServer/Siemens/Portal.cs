@@ -58,8 +58,8 @@ namespace TiaMcpServer.Siemens
         // program" ops, or when the idle sibling instance auto-disconnects and disposes the shared
         // portal). A named mutex keyed by TIA major version makes the second instance refuse to
         // attach instead of destabilizing the user's session.
-        // 锁按「目标 TIA 进程 PID」而不是「版本」：同一版本的多个 TIA 进程可以各接一个引擎
-        // （prewarm 与连接器因此不再互斥），但两个引擎抢同一个 TIA 进程仍会被拒。
+        // El bloqueo es por «PID del proceso TIA de destino», no por «versión»: varios procesos TIA de la misma versión pueden tener cada uno un motor
+        // (por eso prewarm y el conector ya no son mutuamente excluyentes), pero dos motores que compitan por el mismo proceso TIA seguirán siendo rechazados.
         private readonly Dictionary<int, System.Threading.Mutex> _attachMutexes = new Dictionary<int, System.Threading.Mutex>();
         private ProjectBase? _project;
         private LocalSession? _session;
@@ -95,7 +95,7 @@ namespace TiaMcpServer.Siemens
         /// True when the last Connect fell back to starting its own instance WITHOUT a GUI.
         /// This exists because of a real user-visible bug: the implicit fallback honoured --with-ui, so
         /// every session reconnect that failed to attach silently booted a full TIA window in the user's
-        /// face ("重连会话就弹出博图窗口"). An implicit fallback is not a request to see a window.
+        /// face ("reconectar la sesión abre la ventana de TIA Portal"). An implicit fallback is not a request to see a window.
         /// </summary>
         public bool FallbackHeadless { get; private set; }
 
@@ -115,15 +115,15 @@ namespace TiaMcpServer.Siemens
 
         /// <summary>
         /// True when Disconnect deliberately left a VISIBLE isolated instance running.
-        /// USER RULE (2026-10-28, verbatim): "断开实例只关掉工具自己打开的程序…如果是需要工具正在修改
-        /// 当然得观看，这种情况只有用户主动关闭程序即可。"
+        /// USER RULE (2026-10-28, verbatim translated): "Desconectar la instancia solo cierra el programa que abrió la propia herramienta… si la herramienta está modificando el programa,
+        /// claro que hay que observarlo; en ese caso solo el usuario debe cerrar el programa por su cuenta."
         /// ⇒ headless (read-only) instances are disposed; visible (modify) instances are kept.
         /// </summary>
         public bool IsolatedInstanceKept { get; private set; }
 
         /// <summary>
         /// True when the current portal is an engine-started instance WITHOUT a window.
-        /// Writes are refused in this state (user rule: "改程序所有内容都显示窗口").
+        /// Writes are refused in this state (user rule: "al modificar el programa, todo el contenido se muestra en la ventana").
         /// An ATTACHED portal is the user's own visible TIA, so it is never "headless" here.
         /// </summary>
         public bool IsHeadlessInstance =>
@@ -206,17 +206,17 @@ namespace TiaMcpServer.Siemens
             return _sta.Run(() => McpServer.CollectCompilerMessages(messagesRoot));
         }
 
-        // #1 STA 线程模型：所有 Openness(COM) 访问都经此单 STA 线程执行。
-        // StaExecutor 内部带重入守卫——已在 STA 线程上时直接内联执行，故 Portal 内部互调不会死锁。
+        // #1 Modelo de subproceso STA: todo el acceso Openness(COM) se ejecuta a través de este único subproceso STA.
+        // StaExecutor tiene un guardia de reentrancia: si ya se está en el subproceso STA, se ejecuta en línea, por lo que las llamadas internas de Portal no provocan interbloqueos.
         private readonly StaExecutor _sta = new StaExecutor();
 
-        // G2 COM 进程级释放：跟踪最后活动时间，空闲超时后自动断开，避免 COM 代理泄漏。
+        // G2 Liberación a nivel de proceso COM: se rastrea la última actividad y, tras un tiempo de inactividad, se desconecta automáticamente para evitar fugas de proxies COM.
         private DateTime _lastActivity = DateTime.UtcNow;
         private readonly int _idleTimeoutMinutes = AppSettings.ConnectionIdleTimeoutMinutes;
 
-        // G1 输入校验：PLC 块名/标识符白名单校验（审计 3.5）。
-        // 拒绝空、空白、超长（>64）、以及含空白/控制字符或路径类特殊字符的名称，
-        // 避免把非法标识符传入 Openness 触发异常或被用作路径注入。
+        // G1 Validación de entrada: validación de lista blanca de nombres/identificadores de bloques PLC (auditoría 3.5).
+        // Rechaza nombres vacíos, en blanco, demasiado largos (>64) y los que contengan espacios, caracteres de control o caracteres especiales de ruta,
+        // para evitar pasar identificadores no válidos a Openness (excepciones) o inyección de rutas.
         internal static void ValidateBlockName(string blockName, string context)
         {
             if (string.IsNullOrWhiteSpace(blockName))
@@ -398,7 +398,7 @@ namespace TiaMcpServer.Siemens
             }
         }
 
-        /// <summary>释放除 keepPid 之外的锁：一旦选定某个 TIA 进程，其它试探性附加拿到的锁要立刻还回去。</summary>
+        /// <summary>Libera todos los bloqueos salvo keepPid: en cuanto se elige un proceso TIA, los bloqueos obtenidos por adjuntos exploratorios se devuelven de inmediato.</summary>
         private void ReleaseAttachLocksExcept(int keepPid)
         {
             foreach (var pid in _attachMutexes.Keys.Where(p => p != keepPid).ToList())
@@ -666,8 +666,8 @@ namespace TiaMcpServer.Siemens
                 _session = null;
                 _portal = null;
 
-                // 锁不再在这里按版本抢：改为在循环里按目标 PID 抢（见 TryAcquireAttachLock），
-                // 否则 prewarm 一旦连上，连接器就永远进不来。
+                // Los bloqueos ya no se adquieren por versión aquí: ahora se adquieren por PID de destino en el bucle (ver TryAcquireAttachLock);
+                // de lo contrario, una vez que prewarm se conecta, el conector nunca podría entrar.
 
                 // connect to running TIA Portal
                 AttachAttempts.Clear();
@@ -755,7 +755,7 @@ namespace TiaMcpServer.Siemens
                                 _ownsPortal = false;   // attached, not started by us
                                 _ownsProject = false;  // user's project — never auto-close
                                 ConnectMode = "attached";
-                                ReleaseAttachLocksExcept(proc.Id);   // 其它试探性附加的锁立即归还
+                                ReleaseAttachLocksExcept(proc.Id);   // los bloqueos de los demás adjuntos exploratorios se devuelven de inmediato
                                 BoundProjectName = null;
 
                                 if (hasSession)
@@ -829,7 +829,7 @@ namespace TiaMcpServer.Siemens
                     : TiaPortalMode.WithoutUserInterface;
                 _logger?.LogInformation($"Starting a new TIA Portal instance ({launchMode}) — implicit Connect fallback "
                                       + "(headless unless TIA_MCP_AUTOSTART_UI=1).");
-                ReleaseSingleAttachLock();   // 没有附加任何进程，锁全部归还
+                ReleaseSingleAttachLock();   // no se ha adjuntado ningún proceso; se devuelven todos los bloqueos
                 _portal = new TiaPortal(launchMode);
                 _ownsPortal = true;   // we started it, so we may dispose it
 
@@ -868,7 +868,7 @@ namespace TiaMcpServer.Siemens
                 // G4: connection failed before we ever owned a portal — release the single-attach
                 // lock so a later retry can acquire it (the mutex auto-releases only on process exit).
                 ReleaseSingleAttachLock();
-                // 统一错误处理：硬失败抛结构化异常，替代 return false + LastConnectError 侧信道
+                // Manejo de errores unificado: los fallos duros lanzan excepciones estructuradas, en sustitución del canal lateral return false + LastConnectError
                 throw new PortalException(PortalErrorCode.OpennessError, $"ConnectPortal failed: {FormatExceptionDetail(ex)}", inner: ex);
             }
             });
@@ -889,8 +889,8 @@ namespace TiaMcpServer.Siemens
         /// Per-call override of <see cref="Engineering.LaunchWithUserInterface"/> (which is fixed at
         /// engine launch by --with-ui). null = use the engine default.
         /// <para>
-        /// USER RULE (2026-10-27, verbatim): "如果只需要工具读取程序结构和内容这种，只需要它在后台就行，
-        /// 如果是我需要它协助我修改和操作程序，就必须得打开GUI界面。"
+        /// USER RULE (2026-10-27, verbatim translated): "Si la herramienta solo necesita leer la estructura y el contenido del programa, basta con que se ejecute en segundo plano;
+        /// si necesita ayudar a modificar u operar el programa, debe abrirse la interfaz gráfica."
         /// Reads ⇒ headless; writes/operations ⇒ visible. Note this is an OVERSIGHT requirement, not a
         /// technical one: block import/compile works headless. Only HMI screen EDITING genuinely needs a UI.
         /// </para>
@@ -1220,8 +1220,8 @@ namespace TiaMcpServer.Siemens
             if (string.IsNullOrWhiteSpace(projectName)) return false;
             projectName = projectName.Trim();
 
-            // Connect 之后 TIA 的 LocalSessions / Projects 是异步填充的，
-            // 这里轮询最多 15s，避免 Connect+Attach 并行或刚启动时刷出 false。
+            // Tras Connect, los LocalSessions / Projects de TIA se rellenan de forma asíncrona;
+            // aquí se sondea durante un máximo de 15 s para evitar falsos negativos cuando Connect+Attach se ejecutan en paralelo o justo al iniciar.
             var deadline = DateTime.UtcNow.AddSeconds(15);
             while (true)
             {
@@ -1459,7 +1459,7 @@ namespace TiaMcpServer.Siemens
 
             if (IsPortalNull())
             {
-                // ConnectPortal 现以 PortalException 报硬失败；此处保留 OpenProject 原有 bool 契约
+                // ConnectPortal ahora informa los fallos duros con PortalException; aquí se conserva el contrato bool original de OpenProject
                 try { ConnectPortal(); }
                 catch (PortalException ex)
                 {
@@ -1785,7 +1785,7 @@ namespace TiaMcpServer.Siemens
             {
             _logger?.LogInformation("Closing project...");
 
-            // OWNERSHIP RULE (user rule 2026-10-28: "断开实例只关掉工具自己打开的程序"):
+            // OWNERSHIP RULE (regla del usuario 2026-10-28: «Desconectar la instancia solo cierra el programa que abrió la propia herramienta»):
             // a project we merely ATTACHED to belongs to the user's session. Closing it can discard
             // their unsaved work — refuse and tell them instead of doing it silently.
             if (!_ownsProject)

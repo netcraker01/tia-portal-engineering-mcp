@@ -1,4 +1,4 @@
-﻿using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using ModelContextProtocol;
 using ModelContextProtocol.Protocol;
@@ -25,7 +25,7 @@ namespace TiaMcpServer.ModelContextProtocol
     {
         #region devices
 
-        [McpServerTool(Name = "GetProjectTree"), Description("[L1][Project] Get the full project device/software tree as ASCII art. Requires: Connect + OpenProject. ALWAYS call this first after opening a project to discover the exact softwarePath (e.g. 'PLC_1') and device paths needed by all other PLC/HMI/hardware tools. Returns device names, software nodes, and HMI nodes.")]
+        [McpServerTool(Name = "GetProjectTree"), Description("[L1][Project] Obtiene el árbol completo de dispositivos y software del proyecto como dibujo ASCII. Requiere: Connect + OpenProject. Llámala SIEMPRE primero después de abrir un proyecto para descubrir el softwarePath exacto (por ejemplo, 'PLC_1') y las rutas de dispositivos necesarias para todas las demás herramientas de PLC/HMI/hardware. Devuelve nombres de dispositivos, nodos de software y nodos HMI.")]
         public static ResponseProjectTree GetProjectTree()
         {
             try
@@ -56,7 +56,7 @@ namespace TiaMcpServer.ModelContextProtocol
             }
         }
 
-        [McpServerTool(Name = "GetDeviceInfo"), Description("[L2][Hardware]Get info from a device from the current project/session")]
+        [McpServerTool(Name = "GetDeviceInfo"), Description("[L2][Hardware] Obtiene información de un dispositivo del proyecto o sesión actuales.")]
         public static ResponseDeviceInfo GetDeviceInfo(
             [Description("devicePath: defines the path in the project structure to the device")] string devicePath)
         {
@@ -85,7 +85,7 @@ namespace TiaMcpServer.ModelContextProtocol
             }
         }
 
-        [McpServerTool(Name = "GetDeviceItemInfo"), Description("[L2][Hardware]Get info from a device item from the current project/session")]
+        [McpServerTool(Name = "GetDeviceItemInfo"), Description("[L2][Hardware] Obtiene información de un elemento de dispositivo del proyecto o sesión actuales.")]
         public static ResponseDeviceItemInfo GetDeviceItemInfo(
             [Description("deviceItemPath: defines the path in the project structure to the device item")] string deviceItemPath)
         {
@@ -125,7 +125,7 @@ namespace TiaMcpServer.ModelContextProtocol
             });
         }
 
-        [McpServerTool(Name = "GetDeviceItemTree"), Description("[L2][Hardware]Get a subtree view for a device item (hardware components + sub device items)")]
+        [McpServerTool(Name = "GetDeviceItemTree"), Description("[L2][Hardware] Obtiene una vista de subárbol de un elemento de dispositivo (componentes de hardware y elementos de dispositivo subordinados).")]
         public static ResponseTree GetDeviceItemTree(
             [Description("deviceItemPath: path in the project structure to the device item")] string deviceItemPath,
             [Description("maxDepth: recursion depth, default 4")] int maxDepth = 4)
@@ -151,7 +151,7 @@ namespace TiaMcpServer.ModelContextProtocol
             }
         }
 
-        [McpServerTool(Name = "GetDeviceItemNetworkInfo"), Description("[L2][Hardware]Get network-related attributes for a device item (best-effort heuristic filter)")]
+        [McpServerTool(Name = "GetDeviceItemNetworkInfo"), Description("[L2][Hardware] Obtiene los atributos relacionados con la red de un elemento de dispositivo (filtro heurístico según las posibilidades disponibles).")]
         public static ResponseNetworkInfo GetDeviceItemNetworkInfo(
             [Description("deviceItemPath: path in the project structure to the device item")] string deviceItemPath)
         {
@@ -177,7 +177,7 @@ namespace TiaMcpServer.ModelContextProtocol
             }
         }
 
-        [McpServerTool(Name = "ExportDeviceAml"), Description("[L2][Hardware] Read-only: export a device's hardware configuration to an AutomationML (CAx) .aml file. The file contains the configured IP address, subnet/mask, PROFINET device name and topology — info GetDeviceItemNetworkInfo omits. devicePath is the station/device path from GetProjectTree (e.g. 'S7-1200 station_3'). exportPath may be a folder (file named <device>.aml) or a full .aml path. Does NOT modify the project or go online.")]
+        [McpServerTool(Name = "ExportDeviceAml"), Description("[L2][Hardware] Solo lectura: exporta la configuración de hardware de un dispositivo a un archivo .aml de AutomationML (CAx). El archivo contiene la dirección IP configurada, la subred/máscara, el nombre del dispositivo PROFINET y la topología: información que GetDeviceItemNetworkInfo omite. devicePath es la ruta de estación o dispositivo de GetProjectTree (por ejemplo, 'S7-1200 station_3'). exportPath puede ser una carpeta (archivo llamado <device>.aml) o una ruta .aml completa. NO modifica el proyecto ni pasa a modo en línea.")]
         public static ResponseExportDeviceAml ExportDeviceAml(
             [Description("devicePath: station/device path from GetProjectTree, e.g. 'S7-1200 station_3'")] string devicePath,
             [Description("exportPath: target folder or full .aml file path")] string exportPath)
@@ -208,7 +208,7 @@ namespace TiaMcpServer.ModelContextProtocol
             }
         }
 
-        [McpServerTool(Name = "SetDeviceItemAttribute"), Description("[L2][Hardware]Set one exact DeviceItem attribute by name with type coercion and detailed error return. Use GetDeviceItemInfo/GetDeviceItemNetworkInfo first.")]
+        [McpServerTool(Name = "SetDeviceItemAttribute"), Description("[L2][Hardware] Establece un atributo exacto de DeviceItem por nombre, con coerción de tipo y detalle de error devuelto. Usa primero GetDeviceItemInfo/GetDeviceItemNetworkInfo.")]
         public static ResponseMessage SetDeviceItemAttribute(
             [Description("deviceItemPath: path in the project structure to the device item")] string deviceItemPath,
             [Description("attributeName: exact attribute name from GetDeviceItemInfo/GetDeviceItemNetworkInfo")] string attributeName,
@@ -224,7 +224,7 @@ namespace TiaMcpServer.ModelContextProtocol
             }
         }
 
-        [McpServerTool(Name = "ValidateAutomationContext"), Description("[L1][Diagnostics]Preflight current project for automation: devices, software, expected PLC/HMI paths, and project tree.")]
+        [McpServerTool(Name = "ValidateAutomationContext"), Description("[L1][Diagnostics] Comprobación previa del proyecto actual para automatización: dispositivos, software, rutas PLC/HMI esperadas y árbol de proyectos.")]
         public static ResponseMessage ValidateAutomationContext(
             [Description("expectedPlcSoftwarePath: expected PLC software path, empty to skip")] string expectedPlcSoftwarePath = "PLC_1",
             [Description("expectedHmiSoftwarePath: expected HMI software path, empty to skip")] string expectedHmiSoftwarePath = "HMI_RT_1")
@@ -239,7 +239,7 @@ namespace TiaMcpServer.ModelContextProtocol
             }
         }
 
-        [McpServerTool(Name = "ConnectDeviceNodesToProfinetSubnet"), Description("[L1][Hardware] PREFERRED for PROFINET network setup. Finds the first IE/PROFINET node under two devices, creates/reuses a subnet on the first, connects the second, and returns readback evidence. Requires: Connect + OpenProject + both devices added. Typical: firstRootPath='PLC_1', secondRootPath='HMI_KTP700_1/HMI_KTP700_1.IE_CP_1'. Verified for S7-1200 + KTP700 Basic PN.")]
+        [McpServerTool(Name = "ConnectDeviceNodesToProfinetSubnet"), Description("[L1][Hardware] OPCIÓN PREFERIDA para configurar redes PROFINET. Busca el primer nodo IE/PROFINET bajo dos dispositivos, crea o reutiliza una subred en el primero, conecta el segundo y devuelve pruebas mediante lectura posterior. Requiere: Connect + OpenProject + ambos dispositivos añadidos. Ejemplo habitual: firstRootPath='PLC_1', secondRootPath='HMI_KTP700_1/HMI_KTP700_1.IE_CP_1'. Verificado para S7-1200 + KTP700 Basic PN.")]
         public static ResponseMessage ConnectDeviceNodesToProfinetSubnet(
             [Description("firstRootPath: first device/device-item root, usually PLC root, e.g. 'PLC_1'")] string firstRootPath,
             [Description("secondRootPath: second device/device-item root, e.g. 'HMI_KTP700_1/HMI_KTP700_1.IE_CP_1'")] string secondRootPath,
@@ -275,7 +275,7 @@ namespace TiaMcpServer.ModelContextProtocol
             }
         }
 
-        [McpServerTool(Name = "PlanHardwareNetworkConfiguration"), Description("[L2][Hardware][Offline] Validate a hardware network operation plan without connecting to TIA Portal or modifying a project. Use this before EnsureSubnet/AttachDeviceNodeToSubnet/SetCpuCommonSettings; rejects guessed paths, unsafe subnet types, invalid IP/mask/gateway, and CPU settings without exactAttributes.")]
+        [McpServerTool(Name = "PlanHardwareNetworkConfiguration"), Description("[L2][Hardware][Offline] Valida un plan de operación de red de hardware sin conectar a TIA Portal ni modificar un proyecto. Úsalo antes de EnsureSubnet/AttachDeviceNodeToSubnet/SetCpuCommonSettings; rechaza rutas adivinadas, tipos de subred no seguros, IP/máscara/puerta de enlace no válidos y ajustes de CPU sin exactAttributes.")]
         public static ResponseJsonReport PlanHardwareNetworkConfiguration(
             [Description("planJson: JSON with operations[]. Supported operation types: EnsureSubnet, AttachDeviceNodeToSubnet, SetCpuCommonSettings. This is offline-only and performs validation only.")] string planJson)
         {
@@ -303,7 +303,7 @@ namespace TiaMcpServer.ModelContextProtocol
             }
         }
 
-        [McpServerTool(Name = "EnsureSubnet"), Description("[L2][Hardware] Ensure an Industrial Ethernet/PROFINET subnet by anchoring on a real deviceItemPath from GetProjectTree/GetDeviceItemTree. Applies only through TIA Openness, then returns readback evidence (node path, subnet name, interface path). Does not guess paths.")]
+        [McpServerTool(Name = "EnsureSubnet"), Description("[L2][Hardware] Garantiza la existencia de una subred Industrial Ethernet/PROFINET utilizando como anclaje un deviceItemPath real de GetProjectTree/GetDeviceItemTree. Aplica los cambios únicamente mediante TIA Openness y después devuelve pruebas mediante lectura posterior (ruta del nodo, nombre de la subred y ruta de la interfaz). No adivina rutas.")]
         public static ResponseMessage EnsureSubnet(
             [Description("anchorDeviceItemPath: real device/device-item path resolved from GetProjectTree/GetDeviceItemTree; used to create/reuse the subnet from its first PROFINET node.")] string anchorDeviceItemPath,
             [Description("subnetType: IndustrialEthernet/PROFINET/PN/IE only.")] string subnetType,
@@ -319,7 +319,7 @@ namespace TiaMcpServer.ModelContextProtocol
             }
         }
 
-        [McpServerTool(Name = "AttachDeviceNodeToSubnet"), Description("[L2][Hardware] Attach one real device network node to an existing PROFINET subnet and return readback evidence. deviceItemPath must come from GetProjectTree/GetDeviceItemTree, interfaceIndex selects a discovered Industrial Ethernet/PROFINET node, and online/force operations are never used.")]
+        [McpServerTool(Name = "AttachDeviceNodeToSubnet"), Description("[L2][Hardware] Conecta un nodo de red real de un dispositivo a una subred PROFINET existente y devuelve pruebas mediante lectura posterior. deviceItemPath debe proceder de GetProjectTree/GetDeviceItemTree; interfaceIndex selecciona un nodo Industrial Ethernet/PROFINET detectado; nunca se utilizan operaciones online ni force.")]
         public static ResponseMessage AttachDeviceNodeToSubnet(
             [Description("deviceItemPath: real device/device-item path resolved from GetProjectTree/GetDeviceItemTree.")] string deviceItemPath,
             [Description("interfaceIndex: zero-based index among discovered Industrial Ethernet/PROFINET nodes under deviceItemPath.")] int interfaceIndex,
@@ -336,7 +336,7 @@ namespace TiaMcpServer.ModelContextProtocol
             }
         }
 
-        [McpServerTool(Name = "SetCpuCommonSettings"), Description("[L2][Hardware] Set CPU common settings using exactAttributes JSON only after reading exact attribute names from GetDeviceItemInfo/GetDeviceItemNetworkInfo. The tool writes only those exact attributes, rejects missing/non-writable attributes, and returns readback evidence.")]
+        [McpServerTool(Name = "SetCpuCommonSettings"), Description("[L2][Hardware] Establece los ajustes comunes de la CPU usando solo exactAttributes JSON, después de leer los nombres exactos de atributos desde GetDeviceItemInfo/GetDeviceItemNetworkInfo. La herramienta escribe solo esos atributos exactos, rechaza atributos ausentes/no grabables y devuelve evidencia de lectura de vuelta.")]
         public static ResponseMessage SetCpuCommonSettings(
             [Description("cpuPath: real CPU device-item path resolved from GetProjectTree/GetDeviceItemTree.")] string cpuPath,
             [Description("settingsJson: JSON object { \"exactAttributes\": { \"ExactAttributeNameFromReadback\": \"value\" } }. No aliases or guessed attribute names are accepted.")] string settingsJson)
@@ -351,7 +351,7 @@ namespace TiaMcpServer.ModelContextProtocol
             }
         }
 
-        [McpServerTool(Name = "ProbeHardwareHmiConnectionOwnerCandidates"), Description("[L2][Hardware]Enumerate candidate owner objects for hardware HMI connection creation without calling GetService on each high-level object.")]
+        [McpServerTool(Name = "ProbeHardwareHmiConnectionOwnerCandidates"), Description("[L2][Hardware] Enumera objetos candidatos a propietaria para la creación de conexiones HMI de hardware sin llamar a GetService sobre cada objeto de alto nivel.")]
         public static ResponseStringList ProbeHardwareHmiConnectionOwnerCandidates(
             [Description("plcRootPath: PLC device/device-item root, e.g. 'PLC_1'")] string plcRootPath,
             [Description("hmiRootPath: HMI device/device-item root, e.g. 'HMI_KTP700_1/HMI_KTP700_1.IE_CP_1'")] string hmiRootPath,
@@ -377,7 +377,7 @@ namespace TiaMcpServer.ModelContextProtocol
             }
         }
 
-        [McpServerTool(Name = "ProbeHardwareHmiConnectionWhitelistedServices"), Description("[L2][Hardware]Read-only scan of whitelisted services on safe hardware HMI connection owner candidates. Does not create connections and skips high-level project/composition objects to avoid hangs.")]
+        [McpServerTool(Name = "ProbeHardwareHmiConnectionWhitelistedServices"), Description("[L2][Hardware] Escaneo de solo lectura de los servicios en lista blanca sobre candidatos seguros a propietarios de conexiones HMI de hardware. No crea conexiones y omite objetos de alto nivel de proyecto/composición para evitar bloqueos.")]
         public static ResponseStringList ProbeHardwareHmiConnectionWhitelistedServices(
             [Description("plcRootPath: PLC device/device-item root, e.g. 'PLC_1'")] string plcRootPath,
             [Description("hmiRootPath: HMI device/device-item root, e.g. 'HMI_KTP700_1/HMI_KTP700_1.IE_CP_1'")] string hmiRootPath,
@@ -405,7 +405,7 @@ namespace TiaMcpServer.ModelContextProtocol
 
         // NOTE: Deprecated demo tools removed (GenerateStartStopBlocks / EnsureUnifiedMainScreen).
 
-        [McpServerTool(Name = "GetDevices"), Description("[L1][Hardware] List all hardware devices (PLCs, HMI panels, drives) in the project with their attributes. Requires: Connect + OpenProject. Prefer GetProjectTree for a visual overview; use this when you need the exact device Name and attribute values for subsequent operations like AddDevice or SetDeviceItemAttribute.")]
+        [McpServerTool(Name = "GetDevices"), Description("[L1][Hardware] Enumera todos los dispositivos de hardware del proyecto (PLC, paneles HMI y accionamientos) con sus atributos. Requiere: Connect + OpenProject. Prefiere GetProjectTree para una vista general visual; utiliza esta herramienta cuando necesites el Name exacto del dispositivo y los valores de sus atributos para operaciones posteriores como AddDevice o SetDeviceItemAttribute.")]
         public static ResponseDevices GetDevices()
         {
             try
@@ -436,7 +436,7 @@ namespace TiaMcpServer.ModelContextProtocol
             }
         }
 
-        [McpServerTool(Name = "AddDevice"), Description("[L2][Hardware] Add one hardware device using an exact MLFB/order number and version from the TIA hardware catalog. Requires: Connect + OpenProject. Use SearchHardwareCatalog first to find the exact MLFB/version. For unknown or approximate device names, use AddDeviceWithFallback or AddHardwareCatalogDeviceWithProbe instead.")]
+        [McpServerTool(Name = "AddDevice"), Description("[L2][Hardware] Añade un dispositivo de hardware con un MLFB/número de pedido y una versión exactos del catálogo de hardware de TIA. Requiere: Connect + OpenProject. Utiliza primero SearchHardwareCatalog para encontrar el MLFB y la versión exactos. Para nombres de dispositivo desconocidos o aproximados, utiliza AddDeviceWithFallback o AddHardwareCatalogDeviceWithProbe.")]
         public static ResponseMessage AddDevice(
             [Description("orderNumber: MLFB/order number from the TIA hardware catalog, e.g. '6ES7211-1BE40-0XB0' or '6ES7 211-1BE40-0XB0'")] string orderNumber,
             [Description("version: catalog device version, e.g. 'V4.7', 'V3.1', or empty to let TIA try defaults")] string version,
@@ -466,7 +466,7 @@ namespace TiaMcpServer.ModelContextProtocol
             }
         }
 
-        [McpServerTool(Name = "AddDeviceWithFallback"), Description("[L1][Hardware] PREFERRED for natural-language device insertion. Adds a Siemens hardware device by probing the installed TIA catalog with fallback versions. Requires: Connect + OpenProject. Example: 'add CPU 1211C AC/DC/RLY' → family='S7-1200'. Families: S7-1200, S7-1500, WinCCUnifiedPC. For third-party/GSD devices use AddGsdDeviceWithProbe.")]
+        [McpServerTool(Name = "AddDeviceWithFallback"), Description("[L1][Hardware] OPCIÓN PREFERIDA para insertar dispositivos mediante lenguaje natural. Añade un dispositivo de hardware Siemens consultando el catálogo de TIA instalado y probando versiones alternativas. Requiere: Connect + OpenProject. Ejemplo: 'añadir CPU 1211C AC/DC/RLY' → family='S7-1200'. Familias: S7-1200, S7-1500, WinCCUnifiedPC. Para dispositivos de terceros/GSD utiliza AddGsdDeviceWithProbe.")]
         public static ResponseDeviceProbe AddDeviceWithFallback(
             [Description("preferredMlfb: preferred MLFB/order number, e.g. '6ES7211-1BE40-0XB0'; empty uses family fallback list")] string preferredMlfb,
             [Description("preferredVersion: preferred catalog version, e.g. 'V4.7'; empty probes known/default versions")] string preferredVersion,
@@ -508,7 +508,7 @@ namespace TiaMcpServer.ModelContextProtocol
             }
         }
 
-        [McpServerTool(Name = "SearchInstalledGsdDevices"), Description("[L2][Hardware]Search installed TIA V21 hardware catalog and local GSDML files for third-party PROFINET/GSD devices such as AFM60A, ATV320, or DL100. Use this before inserting a non-Siemens device.")]
+        [McpServerTool(Name = "SearchInstalledGsdDevices"), Description("[L2][Hardware] Busca en el catálogo de hardware instalado de TIA V21 y en los archivos GSDML locales dispositivos PROFINET/GSD de terceros como AFM60A, ATV320 o DL100. Úsalo antes de insertar un dispositivo no Siemens.")]
         public static ResponseGsdDeviceSearch SearchInstalledGsdDevices(
             [Description("keyword: device/vendor/order/DAP keyword, e.g. 'AFM60A', 'ATV320', 'DL100', 'SICK AFM60A'")] string keyword,
             [Description("limit: maximum candidates to return")] int limit = 50)
@@ -535,7 +535,7 @@ namespace TiaMcpServer.ModelContextProtocol
             }
         }
 
-        [McpServerTool(Name = "SearchHardwareCatalog"), Description("[L1][Hardware]Search the installed TIA Portal hardware catalog for Siemens or third-party catalog entries by keyword, MLFB/order number, device family, or description. Use this before adding hardware when the exact TypeIdentifier is unknown, especially HMI panels such as KTP700 Basic.")]
+        [McpServerTool(Name = "SearchHardwareCatalog"), Description("[L1][Hardware] Busca en el catálogo de hardware instalado de TIA Portal entradas de catálogo Siemens o de terceros por palabra clave, MLFB/número de pedido, familia de dispositivo o descripción. Úsalo antes de añadir hardware cuando el TypeIdentifier exacto se desconoce, especialmente paneles HMI como KTP700 Basic.")]
         public static ResponseHardwareCatalogSearch SearchHardwareCatalog(
             [Description("keyword: MLFB/order number/device/family text, e.g. 'KTP700', '6AV2123', '1211C DC/DC/DC', '6ES7211-1AE40'")] string keyword,
             [Description("limit: maximum candidates to return")] int limit = 50)
@@ -568,7 +568,7 @@ namespace TiaMcpServer.ModelContextProtocol
             }
         }
 
-        [McpServerTool(Name = "AddGsdDeviceWithProbe"), Description("[L2][Hardware]Add a third-party GSD/GSDML hardware device by first searching the installed TIA hardware catalog, ranking candidates, and inserting with the exact catalog TypeIdentifier. Does not fall back to unrelated Siemens devices.")]
+        [McpServerTool(Name = "AddGsdDeviceWithProbe"), Description("[L2][Hardware] Añade un dispositivo de hardware GSD/GSDML de terceros: primero busca en el catálogo de hardware de TIA instalado, clasifica los candidatos y lo inserta con el TypeIdentifier exacto del catálogo. No recurre a dispositivos Siemens que no guarden relación.")]
         public static ResponseGsdDeviceProbe AddGsdDeviceWithProbe(
             [Description("keyword: device/vendor/order/DAP keyword, e.g. 'AFM60A', 'ATV320', 'DL100'")] string keyword,
             [Description("deviceName: name in project tree, e.g. 'ENC_AFM60A_1'")] string deviceName,
@@ -617,7 +617,7 @@ namespace TiaMcpServer.ModelContextProtocol
             }
         }
 
-        [McpServerTool(Name = "AddHardwareCatalogDeviceWithProbe"), Description("[L2][Hardware]Add a hardware device by searching the installed TIA hardware catalog, ranking insertable TypeIdentifier candidates, and inserting the best match. Use for Siemens devices/HMI panels when exact TypeIdentifier is unknown, e.g. KTP700 Basic PN.")]
+        [McpServerTool(Name = "AddHardwareCatalogDeviceWithProbe"), Description("[L2][Hardware] Añade un dispositivo de hardware buscando en el catálogo de hardware de TIA instalado, clasificando los TypeIdentifier candidatos que se pueden insertar e insertando la mejor coincidencia. Utilízalo para dispositivos Siemens o paneles HMI cuando se desconozca el TypeIdentifier exacto, por ejemplo, KTP700 Basic PN.")]
         public static ResponseHardwareCatalogDeviceProbe AddHardwareCatalogDeviceWithProbe(
             [Description("keyword: MLFB/order number/device/family text, e.g. 'KTP700 Basic PN', '6AV2123-2GB03', 'S7-1211C DC/DC/DC'")] string keyword,
             [Description("deviceName: name in project tree, e.g. 'HMI_KTP700_1'")] string deviceName,

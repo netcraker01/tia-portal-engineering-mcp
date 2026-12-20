@@ -1,25 +1,25 @@
 ---
-name: Bug report
-about: Report a problem with the MCP server or a tool
+name: Reporte de error
+about: Reporta un problema con el servidor MCP o una herramienta
 title: "[bug] "
 labels: bug
 ---
 
-**Environment**
-- TIA Portal version: V20 / V21
-- Executable used: `bin/Release` (V21) / `bin-v20/Release` (V20)
-- MCP client: Cursor / VS Code / Claude Desktop / other
-- Server version (from startup log, e.g. `TiaMcpServer 0.0.30`):
+**Entorno**
+- Versión de TIA Portal: V20 / V21
+- Ejecutable usado: `bin/Release` (V21) / `bin-v20/Release` (V20)
+- Cliente MCP: Cursor / VS Code / Claude Desktop / otro
+- Versión del servidor (del registro de arranque, p. ej. `TiaMcpServer 0.0.30`):
 
-**What happened**
-A clear description of the bug, including the tool name and the full error text
-(the server unwraps the real Openness exception — paste it verbatim).
+**Qué ocurrió**
+Una descripción clara del error, incluidos el nombre de la herramienta y el texto completo del error
+(el servidor desenrolla la excepción real de Openness: péguela literalmente).
 
-**To reproduce**
-1. Tool called + arguments (redact secrets)
+**Cómo reproducirlo**
+1. Herramienta llamada + argumentos (omite secretos)
 2. ...
 
-**Expected behavior**
+**Comportamiento esperado**
 
-**Logs**
-Run with `--logging 1` and paste the relevant stderr lines.
+**Registros**
+Ejecute con `--logging 1` y pegue las líneas relevantes de stderr.

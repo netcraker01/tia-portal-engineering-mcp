@@ -25,8 +25,8 @@ namespace TiaMcpServer.ModelContextProtocol
             if (!Directory.Exists(rootDir))
             {
                 info["ok"] = false;
-                info["error"] = "Global library directory not found.";
-                info["recommendations"] = new JsonArray("确认路径指向全局库目录，或传入包含 System/XRef 子目录的库根目录。");
+                info["error"] = "No se encontró el directorio de la biblioteca global.";
+                info["recommendations"] = new JsonArray("Confirma que la ruta apunta al directorio de la biblioteca global o indica el directorio raíz de la biblioteca que contiene los subdirectorios System/XRef.");
                 return info;
             }
 
@@ -70,24 +70,24 @@ namespace TiaMcpServer.ModelContextProtocol
         public static string BuildMarkdown(JsonObject root, string jsonPath)
         {
             var md = new StringBuilder();
-            md.AppendLine("# Global Library Package Analysis");
+            md.AppendLine("# Análisis del paquete de biblioteca global");
             md.AppendLine();
-            md.AppendLine("Generated: " + root["timestamp"]?.ToString());
+            md.AppendLine("Generado: " + root["timestamp"]?.ToString());
             md.AppendLine("JSON: " + jsonPath);
             md.AppendLine();
-            md.AppendLine("## Safety");
-            md.AppendLine("- Offline file-system analysis only.");
-            md.AppendLine("- TIA Portal is not connected or opened.");
-            md.AppendLine("- No global library content is imported, modified, or written.");
+            md.AppendLine("## Seguridad");
+            md.AppendLine("- Solo análisis sin conexión del sistema de archivos.");
+            md.AppendLine("- No se conecta ni se abre TIA Portal.");
+            md.AppendLine("- No se importa, modifica ni escribe contenido de la biblioteca global.");
             md.AppendLine();
-            md.AppendLine("## Summary");
-            md.AppendLine("- Input: " + root["inputPath"]);
-            md.AppendLine("- Root: " + root["rootDir"]);
-            md.AppendLine("- Exists: " + root["exists"]);
+            md.AppendLine("## Resumen");
+            md.AppendLine("- Entrada: " + root["inputPath"]);
+            md.AppendLine("- Raíz: " + root["rootDir"]);
+            md.AppendLine("- Existe: " + root["exists"]);
             md.AppendLine("- OK: " + root["ok"]);
             md.AppendLine();
 
-            md.AppendLine("## Library Files");
+            md.AppendLine("## Archivos de la biblioteca");
             if (root["libraryFiles"] is JsonArray libraryFiles && libraryFiles.Count > 0)
             {
                 foreach (var item in libraryFiles)
@@ -95,17 +95,17 @@ namespace TiaMcpServer.ModelContextProtocol
                     var obj = item as JsonObject;
                     var hashText = obj?["sha256Status"]?.ToString() == "ok"
                         ? "sha256=" + obj?["sha256"]
-                        : "sha256 unavailable: " + obj?["sha256Error"];
+                        : "sha256 no disponible: " + obj?["sha256Error"];
                     md.AppendLine("- " + obj?["relativePath"] + " (" + obj?["bytes"] + " bytes, " + hashText + ")");
                 }
             }
             else
             {
-                md.AppendLine("- No `.al*` file found at top level.");
+                md.AppendLine("- No se encontró ningún archivo `.al*` en el nivel superior.");
             }
             md.AppendLine();
 
-            md.AppendLine("## Required Files");
+            md.AppendLine("## Archivos obligatorios");
             if (root["requiredFiles"] is JsonObject requiredFiles)
             {
                 foreach (var kv in requiredFiles)
@@ -116,7 +116,7 @@ namespace TiaMcpServer.ModelContextProtocol
             }
             md.AppendLine();
 
-            md.AppendLine("## Sections");
+            md.AppendLine("## Secciones");
             AppendSectionSummary(md, root, "System", "System");
             AppendSectionSummary(md, root, "XRef", "XRef");
             AppendSectionSummary(md, root, "src", "src");
@@ -126,12 +126,12 @@ namespace TiaMcpServer.ModelContextProtocol
 
             md.AppendLine("## XRef");
             var xref = root["xref"] as JsonObject;
-            md.AppendLine("- Exists: " + xref?["exists"]);
+            md.AppendLine("- Existe: " + xref?["exists"]);
             md.AppendLine("- SQLite: " + xref?["isSqlite"]);
-            md.AppendLine("- Header: `" + xref?["header"] + "`");
+            md.AppendLine("- Cabecera: `" + xref?["header"] + "`");
             md.AppendLine();
 
-            md.AppendLine("## Recommendations");
+            md.AppendLine("## Recomendaciones");
             if (root["recommendations"] is JsonArray recs)
             {
                 foreach (var rec in recs)
@@ -286,7 +286,7 @@ namespace TiaMcpServer.ModelContextProtocol
                 }
                 catch
                 {
-                    // 全局库大多是二进制，字符串提示只做尽力扫描。
+                    // Las bibliotecas globales son en su mayoría binarias; la búsqueda de cadenas indicativas es solo un escaneo de mejor esfuerzo.
                 }
             }
 
@@ -342,14 +342,14 @@ namespace TiaMcpServer.ModelContextProtocol
         {
             var list = new JsonArray
             {
-                "离线扫描只能证明库包结构和核心文件存在，不能证明库对象可被 TIA Openness 枚举或导入。",
-                "下一步应在已连接 TIA 的前提下运行 ProbeGlobalLibrary，只读列出 MasterCopies/Types/Folders。",
-                "在 ProbeGlobalLibrary 未读回对象层级前，不要承诺从全局库批量导入 HMI 模板或面板对象。",
-                "导入类功能必须先在临时项目验证：导入、读回、编译/校验、保存报告，然后再开放给真实项目使用。"
+                "El escaneo sin conexión solo puede demostrar que existen la estructura del paquete de biblioteca y los archivos principales; no demuestra que TIA Openness pueda enumerar o importar los objetos de la biblioteca.",
+                "El siguiente paso es ejecutar ProbeGlobalLibrary con TIA conectado para listar en solo lectura MasterCopies/Types/Folders.",
+                "Hasta que ProbeGlobalLibrary no lea de vuelta la jerarquía de objetos, no prometas importar en bloque plantillas HMI u objetos de panel desde la biblioteca global.",
+                "Las funciones de importación deben verificarse primero en un proyecto temporal: importar, leer de vuelta, compilar/validar y guardar el informe; solo después pueden habilitarse para proyectos reales."
             };
             if (info["ok"]?.GetValue<bool>() != true)
             {
-                list.Add("当前库包缺少 PEData.plf、PEData.idx 或 XRef.db，优先检查参考库路径是否完整。");
+                list.Add("Al paquete de biblioteca actual le falta PEData.plf, PEData.idx o XRef.db; comprueba primero que la ruta de la biblioteca de referencia esté completa.");
             }
             return list;
         }
@@ -362,12 +362,12 @@ namespace TiaMcpServer.ModelContextProtocol
 
             md.AppendLine();
             md.AppendLine("### " + title);
-            md.AppendLine("- Exists: " + section["exists"]);
-            md.AppendLine("- File count: " + section["fileCount"]);
-            md.AppendLine("- Total bytes: " + section["totalBytes"]);
+            md.AppendLine("- Existe: " + section["exists"]);
+            md.AppendLine("- Número de archivos: " + section["fileCount"]);
+            md.AppendLine("- Bytes totales: " + section["totalBytes"]);
             if (section["samples"] is JsonArray samples && samples.Count > 0)
             {
-                md.AppendLine("- Largest samples:");
+                md.AppendLine("- Muestras más grandes:");
                 foreach (var item in samples.Take(5))
                 {
                     var obj = item as JsonObject;

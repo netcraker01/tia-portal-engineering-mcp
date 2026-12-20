@@ -1,4 +1,4 @@
-﻿using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using ModelContextProtocol;
 using ModelContextProtocol.Protocol;
@@ -25,7 +25,7 @@ namespace TiaMcpServer.ModelContextProtocol
     {
         #region types
 
-        [McpServerTool(Name = "GetTypeInfo"), Description("[L2][PLC-Software]Get a type info from the plc software")]
+        [McpServerTool(Name = "GetTypeInfo"), Description("[L2][PLC-Software] Obtiene información de un tipo del software PLC.")]
         public static ResponseTypeInfo GetTypeInfo(
             [Description("softwarePath: defines the path in the project structure to the plc software")] string softwarePath,
             [Description("typePath: defines the path in the project structure to the type")] string typePath)
@@ -54,7 +54,7 @@ namespace TiaMcpServer.ModelContextProtocol
             }
         }
 
-        [McpServerTool(Name = "GetTypes"), Description("[L2][PLC-Software]Get a list of types from the plc software")]
+        [McpServerTool(Name = "GetTypes"), Description("[L2][PLC-Software] Obtiene una lista de tipos del software PLC.")]
         public static ResponseTypes GetTypes(
             [Description("softwarePath: defines the path in the project structure to the plc software")] string softwarePath,
             [Description("regexName: defines the name or regular expression to find the block. Use empty string (default) to find all")] string regexName = "")
@@ -87,7 +87,7 @@ namespace TiaMcpServer.ModelContextProtocol
             }
         }
 
-        [McpServerTool(Name = "ExportType"), Description("[L2][PLC-Software]Export a type from the plc software")]
+        [McpServerTool(Name = "ExportType"), Description("[L2][PLC-Software] Exporta un tipo del software PLC.")]
         public static ResponseExportType ExportType(
             [Description("softwarePath: defines the path in the project structure to the plc software")] string softwarePath,
             [Description("exportPath: defines the directory where to export the type; output file will be '<type name>.xml'")] string exportPath,
@@ -169,7 +169,7 @@ namespace TiaMcpServer.ModelContextProtocol
             }
         }
 
-        [McpServerTool(Name = "ImportType"), Description("[L1][PLC-Software]Import a type from file into the plc software")]
+        [McpServerTool(Name = "ImportType"), Description("[L1][PLC-Software] Importa un tipo desde un archivo al software del PLC")]
         public static ResponseImportType ImportType(
             [Description("softwarePath: defines the path in the project structure to the plc software")] string softwarePath,
             [Description("groupPath: defines the path in the project structure to the group, where to import the type")] string groupPath,
@@ -198,7 +198,7 @@ namespace TiaMcpServer.ModelContextProtocol
             }
         }
 
-        [McpServerTool(Name = "SeedProjectFromReference"), Description("[L2][PLC-Software]Seed PLC blocks/types and HMI screens/tagtables from a reference directory (manifest.json + {{PLACEHOLDER}} replace)")]
+        [McpServerTool(Name = "SeedProjectFromReference"), Description("[L2][PLC-Software] Siembra bloques/tipos PLC y pantallas/tablas de variables HMI desde un directorio de referencia (manifest.json + reemplazo de {{PLACEHOLDER}})")]
         public static ResponseSeed SeedProjectFromReference(
             [Description("plcSoftwarePath: path in the project structure to the PLC software")] string plcSoftwarePath,
             [Description("hmiSoftwarePath: path in the project structure to the HMI software")] string hmiSoftwarePath,
@@ -219,7 +219,7 @@ namespace TiaMcpServer.ModelContextProtocol
             }
         }
 
-        [McpServerTool(Name = "ExportTypes"), Description("[L2][PLC-Software]Export types from the plc software to path")]
+        [McpServerTool(Name = "ExportTypes"), Description("[L2][PLC-Software] Exporta tipos del software PLC a una ruta.")]
         public static async Task<ResponseExportTypes> ExportTypes(
             IMcpServer server,
             RequestContext<CallToolRequestParams> context,

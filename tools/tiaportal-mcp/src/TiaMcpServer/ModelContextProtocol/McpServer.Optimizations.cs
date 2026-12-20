@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.IO;
@@ -48,7 +48,7 @@ namespace TiaMcpServer.ModelContextProtocol
 
         #region Feature 1 — AI-friendly project skeleton (replace "get_project_skeleton" draft)
 
-        [McpServerTool(Name = "GetProjectSkeleton"), Description("[L1][PLC-Software] AI-friendly PROJECT SKELETON. Returns used DB/FB/FC/OB numbers, block counts by type, top-level block names and group names — so you can auto-pick free numbers and understand structure BEFORE creating/editing. AI workflow: call this (or GetBlocksWithHierarchy) FIRST, then SuggestBlockNumber before importing, then AnalyzeBlockImpact before changing a block. Requires: Connect + OpenProject.")]
+        [McpServerTool(Name = "GetProjectSkeleton"), Description("[L1][PLC-Software] ESQUELETO DEL PROYECTO adaptado a la IA. Devuelve los números de DB/FB/FC/OB utilizados, el número de bloques por tipo, los nombres de bloques de nivel superior y los nombres de grupos, para poder elegir automáticamente números libres y comprender la estructura ANTES de crear o editar. Flujo de trabajo para IA: llama a esta herramienta (o a GetBlocksWithHierarchy) PRIMERO, después a SuggestBlockNumber antes de importar y luego a AnalyzeBlockImpact antes de cambiar un bloque. Requiere: Connect + OpenProject.")]
         public static ResponseMessage GetProjectSkeleton(
             [Description("softwarePath: PLC software path, e.g. 'PLC_1'")] string softwarePath)
         {
@@ -165,7 +165,7 @@ namespace TiaMcpServer.ModelContextProtocol
 
         #region Feature 2 — suggest / check a free block number (replace "CreateFb auto-assign" draft)
 
-        [McpServerTool(Name = "SuggestBlockNumber"), Description("[L2][PLC-Software] Returns the next FREE number for a block type (FB/FC/DB/OB) so you avoid collisions when creating/importing. If you pass preferredNumber and it is free, that number is returned; otherwise the next free one is suggested. Pair with ImportBlock / RegenerateBlockFromSource / ImportPlcProgramFromDirectory. Requires: Connect + OpenProject.")]
+        [McpServerTool(Name = "SuggestBlockNumber"), Description("[L2][PLC-Software] Devuelve el siguiente número LIBRE para un tipo de bloque (FB/FC/DB/OB) para evitar colisiones al crear/importar. Si pasas preferredNumber y está libre, se devuelve ese número; en caso contrario se sugiere el siguiente libre. Empareja con ImportBlock / RegenerateBlockFromSource / ImportPlcProgramFromDirectory. Requiere: Connect + OpenProject.")]
         public static ResponseMessage SuggestBlockNumber(
             [Description("softwarePath: PLC software path, e.g. 'PLC_1'")] string softwarePath,
             [Description("blockType: FB | FC | DB | OB (case-insensitive)")] string blockType,
@@ -208,7 +208,7 @@ namespace TiaMcpServer.ModelContextProtocol
 
         #region Feature 3 — call chain (callers via AnalyzeBlockImpact; callees via SCL parse)
 
-        [McpServerTool(Name = "GetCallChain"), Description("[L2][PLC-Software] Build a CALL relationship view for a block. direction=callers (default) returns AnalyzeBlockImpact: the block's interface + which blocks CALL it (blast radius if you change it). direction=callees parses the block's exported SCL to find which blocks it CALLs, recursively up to depth (best-effort; needs block consistent). Requires: Connect + OpenProject.")]
+        [McpServerTool(Name = "GetCallChain"), Description("[L2][PLC-Software] Construye una vista de las relaciones de LLAMADA de un bloque. direction=callers (predeterminado) devuelve AnalyzeBlockImpact: la interfaz del bloque y qué bloques lo LLAMAN (alcance del impacto si lo cambias). direction=callees analiza el SCL exportado del bloque para encontrar los bloques a los que LLAMA, recursivamente hasta depth (según las posibilidades disponibles; necesita que el bloque sea coherente). Requiere: Connect + OpenProject.")]
         public static ResponseJsonReport GetCallChain(
             [Description("softwarePath: PLC software path")] string softwarePath,
             [Description("blockName: target block name (or Group/Name)")] string blockName,
@@ -287,7 +287,7 @@ namespace TiaMcpServer.ModelContextProtocol
 
         #region Feature 4 — import interface variables from JSON (replace "ImportInterface" draft)
 
-        [McpServerTool(Name = "ImportBlockInterface"), Description("[L2][PLC-Software] Add interface variables (Input/Output/InOut/Static/Temp/Constant) to an existing block from a JSON spec, WITHOUT touching its logic. Exports the block SCL (V18-safe UTF-8+BOM), injects the VAR_* sections, regenerates via RegenerateBlockFromSource. JSON: {\"Input\":[{\"name\":\"Start\",\"type\":\"Bool\"}],\"Output\":[...],\"InOut\":[...],\"Static\":[...],\"Temp\":[...],\"Constant\":[...]}. Pair with ExportBlockSourceUtf8/RegenerateBlockFromSource. Requires: Connect + OpenProject + block consistent.")]
+        [McpServerTool(Name = "ImportBlockInterface"), Description("[L2][PLC-Software] Añade variables de interfaz (Input/Output/InOut/Static/Temp/Constant) a un bloque existente a partir de una especificación JSON, SIN tocar su lógica. Exporta el SCL del bloque (UTF-8+BOM compatible con V18), inserta las secciones VAR_* y regenera mediante RegenerateBlockFromSource. JSON: {\"Input\":[{\"name\":\"Start\",\"type\":\"Bool\"}],\"Output\":[...],\"InOut\":[...],\"Static\":[...],\"Temp\":[...],\"Constant\":[...]}. Utilízala junto con ExportBlockSourceUtf8/RegenerateBlockFromSource. Requiere: Connect + OpenProject + bloque coherente.")]
         public static ResponseMessage ImportBlockInterface(
             [Description("softwarePath: PLC software path")] string softwarePath,
             [Description("blockPath: fully qualified 'Group/Name' from GetSoftwareTree")] string blockPath,
@@ -379,7 +379,7 @@ namespace TiaMcpServer.ModelContextProtocol
 
         #region Feature 5 — compile diagnostics summary (compact form of CompileAndDiagnosePlc)
 
-        [McpServerTool(Name = "GetCompileDiagnostics"), Description("[L1][PLC-Software] Compile the PLC and return a CATEGORIZED diagnostic summary (error/warning/info counts + leaf messages) so an AI can auto-fix. Compact form of CompileAndDiagnosePlc. Requires: Connect + OpenProject.")]
+        [McpServerTool(Name = "GetCompileDiagnostics"), Description("[L1][PLC-Software] Compila el PLC y devuelve un resumen de diagnóstico CATEGORIZADO (recuento de errores, advertencias e información, más mensajes de los nodos hoja) para que una IA pueda corregirlos automáticamente. Es la forma compacta de CompileAndDiagnosePlc. Requiere: Connect + OpenProject.")]
         public static ResponseMessage GetCompileDiagnostics(
             [Description("softwarePath: PLC software path, e.g. 'PLC_1'")] string softwarePath,
             [Description("password: optional safety password")] string password = "")

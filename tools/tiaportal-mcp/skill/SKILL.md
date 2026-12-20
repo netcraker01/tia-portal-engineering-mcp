@@ -1,6 +1,6 @@
 ---
 name: tiaportal-mcp
-description: Drive Siemens TIA Portal (博途) end-to-end through the TiaMcpServer MCP plugin. Use whenever the user mentions TIA Portal, 博途, STEP 7, WinCC, S7-1200/1500, PLC, HMI, SCL, LAD, STL, Openness, or asks to create/modify/compile/download a project. For TIA-related tasks start with the `Bootstrap` tool — it returns environment status and the recommended next tool. Do not call any tool from this server for requests unrelated to TIA Portal.
+description: Controla Siemens TIA Portal (博途) de extremo a extremo mediante el plugin MCP TiaMcpServer. Úsala cuando el usuario mencione TIA Portal, 博途, STEP 7, WinCC, S7-1200/1500, PLC, HMI, SCL, LAD, STL u Openness, o pida crear/modificar/compilar/descargar un proyecto. Para tareas de TIA empieza con la herramienta `Bootstrap`: devuelve el estado del entorno y la siguiente herramienta recomendada. No llames a ninguna herramienta de este servidor para solicitudes no relacionadas con TIA Portal.
 ---
 
 # TIA Portal MCP — Habilidad única
@@ -13,10 +13,10 @@ operaciones de proyecto, hardware, PLC, HMI y conexión en línea.
 ## 0. Empiece siempre aquí (solo para tareas relacionadas con TIA; nunca se conecte de forma proactiva para solicitudes ajenas)
 
 ```
-1. Call Bootstrap                        ← returns env, project state, next step (read-only, does NOT connect)
-2. Follow RecommendedNextTool            ← e.g. AttachToOpenProject, GetProjectTree; Connect only when no TIA is running
-3. Call GetProjectTree                   ← resolve real paths (PLC_1, HMI_RT_1)
-4. Read-before-write loop                ← inspect, smallest change, compile, save
+1. Llame a Bootstrap                     ← devuelve entorno, estado del proyecto y siguiente paso (solo lectura, NO conecta)
+2. Siga RecommendedNextTool              ← p. ej. AttachToOpenProject, GetProjectTree; Connect solo si no hay TIA en ejecución
+3. Llame a GetProjectTree                ← resuelva las rutas reales (PLC_1, HMI_RT_1)
+4. Ciclo leer-antes-de-escribir          ← inspeccione, cambio mínimo, compile, guarde
 ```
 
 **Ruta más corta dentro del paquete (si solo se leen archivos incluidos)**  
@@ -742,7 +742,7 @@ DSL admitido. Operaciones verificadas: `assignment`, `if`, `else`, `endif`, `lin
   de variable**, NO expresiones como `Mode = 1`, `Setpoint - Actual`,
   `Disable OR FaultLatch`, `ABS(x)` ni los literales `TRUE`/`FALSE`.
   **El generador ahora produce un error inmediato durante la construcción o `dryRun`** con esas entradas (por ejemplo,
-  `SCL 局部符号非法："RawMax <> RawMin"`) en vez de emitir silenciosamente una
+  `Símbolo local SCL no válido: "RawMax <> RawMin"`) en vez de emitir silenciosamente una
   variable cuyo nombre sea toda la expresión; antes esto superaba
   `dryRun` y fallaba solo al compilar en TIA como `Tag #"…" not defined`.
 - Para condiciones con varias variables, recurra a `op:"line"` (lista de tokens

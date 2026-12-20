@@ -1,4 +1,4 @@
-using Microsoft.Extensions.DependencyInjection;
+﻿using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using System;
@@ -44,7 +44,7 @@ namespace TiaMcpServer
 
                 AppDomain.CurrentDomain.AssemblyResolve += ResolveFromBaseDir;
 
-                // 启动时清掉本服务器上次会话留在 %TEMP% 里的工程数据副本（只碰自家带唯一后缀的产物）。
+                // Al iniciar, limpia las copias de datos de proyecto que dejó la sesión anterior de este servidor en %TEMP% (solo toca sus propios artefactos con sufijo único).
                 TempArtifactSweeper.Sweep(24, m => LogDiag("INFO: " + m));
 
                 // Top-level last-resort handler: capture any exception that escapes the host
@@ -75,7 +75,7 @@ namespace TiaMcpServer
 
                 var options = CliOptions.ParseArgs(args);
 
-                // Q6: appsettings.json 提供默认配置（命令行参数优先级最高，仅在其未指定时采用）。
+                // Q6: appsettings.json aporta la configuración predeterminada (los argumentos de línea de comandos tienen la máxima prioridad y solo se usa el archivo cuando no se especifican).
                 AppSettings.Load();
                 if (!options.TiaMajorVersion.HasValue && AppSettings.TiaMajorVersion.HasValue)
                 {
@@ -174,8 +174,8 @@ namespace TiaMcpServer
                     }
                 }
 
-                // 静态自检也会枚举 MCP 工具特性，方法签名里引用的 Siemens 程序集需要先能被解析。
-                // 这里只注册程序集解析器，不初始化 Openness，也不连接或打开 TIA 项目。
+                // La autocomprobación estática también enumera las características de herramientas MCP; los ensamblados de Siemens referenciados en las firmas de métodos deben poder resolverse primero.
+                // Aquí solo se registra el resolvedor de ensamblados: no inicializa Openness ni conecta ni abre proyectos de TIA.
                 AppDomain.CurrentDomain.AssemblyResolve += Engineering.Resolver;
 
                 // Headless by default for fast startup; --with-ui launches the full GUI for inspection.
@@ -378,7 +378,7 @@ namespace TiaMcpServer
                     {
                         LogDiag("Openness.Initialize failed: FileNotFoundException");
                         LogDiag($"FIX: TIA Portal V{Engineering.TiaMajorVersion} (with the Openness option) was not found on this machine. Install it, or pass --tia-major-version <n> matching the installed version, or set the TiaPortalLocation environment variable to the install path. Run `tia.cmd doctor` for a full check.");
-                        LogDiag($"修复：本机未找到 TIA Portal V{Engineering.TiaMajorVersion}（含 Openness 组件）。请安装对应版本，或用 --tia-major-version 指定已装版本，或设置 TiaPortalLocation 环境变量指向安装目录。可运行 tia.cmd doctor 一键体检。");
+                        LogDiag($"Corrección: no se encontró TIA Portal V{Engineering.TiaMajorVersion} (con el componente Openness) en este equipo. Instala la versión correspondiente, o usa --tia-major-version para indicar una versión instalada, o
                         LogDiag($"FileName: {ex.FileName}");
                         if (!string.IsNullOrWhiteSpace(ex.FusionLog))
                         {
@@ -602,7 +602,7 @@ namespace TiaMcpServer
                 {
                     LogDiag("User is not in the required group 'Siemens TIA Openness'. Exiting.");
                     LogDiag("FIX: run this exe with `doctor` (e.g. tia.cmd doctor --fix) or add your Windows user to the local group 'Siemens TIA Openness' (lusrmgr.msc), then sign out/in and restart the AI client.");
-                    LogDiag("修复：运行 tia.cmd doctor --fix，或手动把当前 Windows 用户加入本地组 'Siemens TIA Openness'（lusrmgr.msc），注销重登后重启 AI 客户端。");
+                    LogDiag("Corrección: ejecuta tia.cmd doctor --fix, o agrega manualmente el usuario Windows actual al grupo local 'Siemens TIA Openness' (lusrmgr.msc), cierra y vuelve a iniciar sesión y reinicia el cliente de IA.");
                     Environment.ExitCode = 2;
                 }
             }
@@ -674,8 +674,8 @@ namespace TiaMcpServer
                         })
                         .WithStdioServerTransport();
                     // TIA_MCP_PROFILE=lite → only [L0]/[L1] essentials (weak models / capped hosts).
-                    // 两个档都过 WrapTools 的两层：**参数诊断**在最外（参数写错就拦住、一点副作用都不发生），
-                    // **大响应寄存**在里层（超阈值响应被寄存成「句柄 + 头部切片」，而不是被一刀截断丢掉后文）。
+                    // Ambos perfiles pasan por las dos capas de WrapTools: **diagnóstico de parámetros** en la capa externa (si un parámetro está mal escrito, se bloquea sin que ocurra ninguna repercusión),
+                    // **depósito de respuestas grandes** en la capa interna (las respuestas que superan el umbral se depositan como «identificador + porción de cabecera», en vez de cortarse en seco y perder el resto).
                     if (ModelContextProtocol.McpServer.IsLiteProfile())
                         mcp.WithTools(ModelContextProtocol.McpServer.WrapTools(
                             ModelContextProtocol.McpServer.GetLiteTools()));

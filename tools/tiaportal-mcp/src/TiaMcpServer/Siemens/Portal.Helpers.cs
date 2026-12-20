@@ -1147,7 +1147,7 @@ namespace TiaMcpServer.Siemens
 
                 PlcBlockGroup? currentGroup = plcSoftware.BlockGroup;
 
-                // GetSoftwareTree labels the root user block group "Program blocks" (localized "程序块").
+                // GetSoftwareTree etiqueta el grupo raíz de bloques de usuario «Program blocks» (localizado «程序块»).
                 // Callers naturally copy that full path, so skip a leading segment that denotes the root itself.
                 var startIndex = 0;
                 if (groupNames.Length > 0 &&
@@ -1212,7 +1212,7 @@ namespace TiaMcpServer.Siemens
             var groupNames = groupPath.Split(['/'], StringSplitOptions.RemoveEmptyEntries);
 
             // GetPlcBlockGroupByPath (used for the post-move verification) skips a leading
-            // "Program blocks"/"程序块" root segment, because callers often copy the full
+            // el segmento raíz «Program blocks»/«程序块», porque quienes llaman suelen copiar la ruta completa
             // IDE path. Stay consistent here, otherwise a group created WITH that leading
             // segment would never resolve on the verify pass (MoveBlockToGroup then throws
             // "could not be verified"). This was the root cause of "FBs never move".
@@ -1274,14 +1274,14 @@ namespace TiaMcpServer.Siemens
                     block.Export(new FileInfo(xmlPath), ExportOptions.None);
                 }
 
-                // 注意：删除必须放在 try 里面。只要"删除"这一步已经执行，之后任何异常
-                // （导入失败、反射异常、意外错误）都必须走恢复，否则块就凭空消失了。
+                // Nota: el borrado debe estar dentro del try. En cuanto el paso «borrar» se ha ejecutado, cualquier excepción posterior
+                // (fallo de importación, excepción de reflexión, error inesperado) debe pasar por la recuperación; si no, el bloque desaparece sin rastro.
                 try
                 {
                     block.Delete();
 
-                    // 故障注入（仅测试）：把"删除成功 + 之后失败"这条路径跑起来，
-                    // 验证恢复逻辑是否真的能救回块。生产环境不要设这个变量。
+                    // Inyección de fallos (solo pruebas): ejecuta la ruta «borrado correcto + fallo posterior»
+                    // para verificar que la lógica de recuperación realmente puede rescatar el bloque. No establezcas esta variable en producción.
                     if (Environment.GetEnvironmentVariable("TIA_MCP_FAULT_MOVE_IMPORT") == "1")
                     {
                         throw new InvalidOperationException(
@@ -1464,7 +1464,7 @@ namespace TiaMcpServer.Siemens
         }
 
         /// <summary>
-        /// Sets the "Number" (编号) attribute of a PLC block (found anywhere by exact name) and
+        /// Establece el atributo «Number» (número) de un bloque PLC (localizado en cualquier parte por nombre exacto) y
         /// returns the previous number. The new number must stay unique within the PLC software,
         /// otherwise Openness rejects it (we pre-check and surface a clear error).
         /// </summary>
@@ -1699,7 +1699,7 @@ namespace TiaMcpServer.Siemens
                 }
                 finally
                 {
-                    // 失败时保留导出文件：先删后导的往返一旦导入失败，这份就是唯一副本。
+                    // En caso de fallo se conserva el archivo exportado: si la ida y vuelta de borrar-then-importar falla al importar, esta es la única copia.
                     if (ok) { try { if (Directory.Exists(tempDir)) Directory.Delete(tempDir, true); } catch { } }
                     else { _logger?.LogWarning($"Type move failed; export kept at {xml}"); }
                 }
@@ -1852,7 +1852,7 @@ namespace TiaMcpServer.Siemens
         // (FB/FC/DB/OB, UDT/Struct/Alias, screen-type...), creating the folder if
         // missing. folderMappingJson lets the caller override the subtype -> folder
         // name mapping so it matches ALREADY-BUILT folders, e.g.
-        //   {"FB":"功能块","FC":"函数","DB":"数据块","OB":"组织块"}
+        //   {"FB":"bloque funcional","FC":"función","DB":"bloque de datos","OB":"bloque de organización"}
         // Each item is moved via the same export -> delete -> import round-trip.
         // ======================================================================
 
@@ -2382,10 +2382,10 @@ namespace TiaMcpServer.Siemens
                 case "plc_software":
                 case "plc-software":
                 {
-                    // PLC 优先
+                    // PLC primero
                     var plcsw = GetPlcSoftware(objectPath);
                     if (plcsw != null) return plcsw;
-                    // HMI 兜底（Unified / Classic），让 DescribeObject/InvokeObject 也能操作 HMI
+                    // HMI como respaldo (Unified / Classic), para que DescribeObject/InvokeObject también pueda operar HMI
                     try
                     {
                         var sc = GetSoftwareContainer(objectPath);

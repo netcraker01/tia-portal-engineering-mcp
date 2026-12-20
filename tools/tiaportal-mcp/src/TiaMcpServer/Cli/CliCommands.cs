@@ -89,7 +89,7 @@ namespace TiaMcpServer.Cli
                 {
                     var blocks = McpServer.GetBlocks(plc!, "");
                     Console.WriteLine();
-                    Console.WriteLine($"== {plc} · 程序块 ==");
+                    Console.WriteLine($"== {plc} · bloques de programa ==");
                     if (blocks.Items != null)
                         foreach (var b in blocks.Items)
                             Console.WriteLine($"  {b.TypeName,-12} {b.Name}  [{b.ProgrammingLanguage}]");

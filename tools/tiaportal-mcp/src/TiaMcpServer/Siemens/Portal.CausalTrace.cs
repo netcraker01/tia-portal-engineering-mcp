@@ -11,12 +11,12 @@ using TiaMcpServer.Runtime;
 
 namespace TiaMcpServer.Siemens
 {
-    // Static causal tracer orchestration: answers "why is tag X this value / what
-    // sets it" by analysing the OFFLINE project logic. Fully read-only on the
-    // project; never touches the live CPU. The returned gating operands can then be
-    // live-read with ReadPlcLiveValuesS7 to see which condition is currently driving
-    // the value. Cross-reference service is unavailable via Openness here, so we
-    // export each code block to SimaticML and parse it with CausalTraceParser.
+    // Orquestación del trazador causal estático: responde «por qué la variable X tiene este valor / qué
+    // la modifica» analizando la lógica OFFLINE del proyecto. Es de solo lectura sobre el
+    // proyecto y nunca toca la CPU en vivo. Los operandos de condición obtenidos pueden leerse
+    // en vivo con ReadPlcLiveValuesS7 para ver qué condición está determinando ahora
+    // el valor. El servicio de referencias cruzadas no está disponible aquí mediante Openness, así que
+    // se exporta cada bloque de código a SimaticML y se analiza con CausalTraceParser.
     public partial class Portal
     {
         public ModelContextProtocol.ResponseJsonReport TraceTagCause(string softwarePath, string tag, string blockScope = "")
@@ -35,13 +35,13 @@ namespace TiaMcpServer.Siemens
             if (IsProjectNull())
                 return new ModelContextProtocol.ResponseJsonReport { Ok = false, Message = "No project open. Attach first.", Data = data };
             if (string.IsNullOrWhiteSpace(tag))
-                return new ModelContextProtocol.ResponseJsonReport { Ok = false, Message = "tag is required.", Data = data };
+                return new ModelContextProtocol.ResponseJsonReport { Ok = false, Message = "tag es obligatorio.", Data = data };
 
             string normTag = CausalTraceParser.NormalizeOperand(tag);
 
             List<PlcBlock> blocks;
             try { blocks = GetBlockRcwList(softwarePath, blockScope ?? ""); }
-            catch (Exception ex) { return new ModelContextProtocol.ResponseJsonReport { Ok = false, Message = $"GetBlocks failed: {ex.Message}", Data = data }; }
+            catch (Exception ex) { return new ModelContextProtocol.ResponseJsonReport { Ok = false, Message = $"GetBlocks falló: {ex.Message}", Data = data }; }
 
             var codeBlocks = blocks.Where(b => !(b is DataBlock)).ToList();
             data["scannedBlockCount"] = codeBlocks.Count;
@@ -60,15 +60,15 @@ namespace TiaMcpServer.Siemens
                 {
                     string blockName = block.Name;
                     string blockPath = GetBlockPath(block);
-                    if (!block.IsConsistent) { warnings.Add($"Skipped inconsistent block '{blockName}' (compile first)."); continue; }
+                    if (!block.IsConsistent) { warnings.Add($"Se omitió el bloque incoherente '{blockName}' (compile primero)."); continue; }
 
                     string xmlPath = Path.Combine(tmpDir, blockName + ".xml");
                     try { block.Export(new FileInfo(xmlPath), ExportOptions.None); }
-                    catch (Exception ex) { warnings.Add($"Export failed for '{blockName}': {ex.Message}"); continue; }
+                    catch (Exception ex) { warnings.Add($"Error al exportar '{blockName}': {ex.Message}"); continue; }
 
                     XDocument doc;
                     try { doc = XDocument.Load(xmlPath); }
-                    catch (Exception ex) { warnings.Add($"Parse failed for '{blockName}': {ex.Message}"); continue; }
+                    catch (Exception ex) { warnings.Add($"Error al analizar '{blockName}': {ex.Message}"); continue; }
 
                     CausalTraceParser.AnalyzeBlock(doc, blockName, blockPath, normTag, tag, writeSites, readSites, allConditions);
                     analyzedOk++;
@@ -90,14 +90,14 @@ namespace TiaMcpServer.Siemens
             {
                 bool onlineMode = warnings.Any(w => w!.ToString().IndexOf("online mode", StringComparison.OrdinalIgnoreCase) >= 0);
                 summary = onlineMode
-                    ? "INCONCLUSIVE: no block could be exported because TIA is connected ONLINE to the PLC (Openness cannot export blocks in online mode). Go offline in TIA (Online ▸ Go offline) — the project stays open and the S7 live-read is a separate direct connection — then retry."
-                    : $"INCONCLUSIVE: none of {codeBlocks.Count} code block(s) could be exported/parsed (see warnings); no trace was performed.";
+                    ? "NO CONCLUYENTE: no se pudo exportar ningún bloque porque TIA está conectado EN LÍNEA al PLC (Openness no puede exportar bloques en modo en línea). Pase a modo fuera de línea en TIA (En línea ▸ Ir a fuera de línea): el proyecto sigue abierto y la lectura en vivo S7 es una conexión directa independiente; después reintente."
+                    : $"NO CONCLUYENTE: no se pudo exportar o analizar ninguno de los {codeBlocks.Count} bloque(s) de código (consulte las advertencias); no se realizó ningún rastreo.";
             }
             else if (writeSites.Count == 0)
-                summary = $"No block writes '{tag}'. It may be set by HMI, an instruction's output, an indirect/optimized access this parser does not resolve, or the name differs from the project symbol.";
+                summary = $"Ningún bloque escribe '{tag}'. Puede establecerlo el HMI, la salida de una instrucción, un acceso indirecto u optimizado que este analizador no resuelve, o el nombre difiere del símbolo del proyecto.";
             else
-                summary = $"'{tag}' is written at {writeSites.Count} site(s). {allConditions.Count} distinct gating condition operand(s) found. " +
-                          "Live-read those with ReadPlcLiveValuesS7 to see which is currently driving the value.";
+                summary = $"'{tag}' se escribe en {writeSites.Count} punto(s). Se encontraron {allConditions.Count} operando(s) de condición de habilitación distintos. " +
+                          "Léalos en vivo con ReadPlcLiveValuesS7 para ver cuál determina actualmente el valor.";
 
             return new ModelContextProtocol.ResponseJsonReport
             {
@@ -110,10 +110,10 @@ namespace TiaMcpServer.Siemens
             });
         }
 
-        // Live variant: run the offline trace, then resolve each gating-condition operand
-        // to an absolute address via the PLC tag table and live-read the resolvable ones
-        // over S7. DB members / optimized / symbolic operands have no absolute PLC-tag
-        // address and are returned unresolved (read those via OPC UA symbolic). Read-only.
+        // Variante en vivo: ejecuta el rastreo offline, resuelve cada operando de condición de habilitación
+        // a una dirección absoluta mediante la tabla de variables PLC y lee en vivo los que se pueden resolver
+        // por S7. Los operandos de miembros DB, optimizados o simbólicos no tienen dirección absoluta de variable PLC
+        // y se devuelven sin resolver (léalos mediante OPC UA simbólico). Solo lectura.
         public ModelContextProtocol.ResponseJsonReport TraceTagCauseLive(
             string softwarePath, string tag, string ip, int rack = 0, int slot = 1,
             string blockScope = "", string expectModuleContains = "")
@@ -124,7 +124,7 @@ namespace TiaMcpServer.Siemens
                 return new ModelContextProtocol.ResponseJsonReport
                 {
                     Ok = false,
-                    Message = "ip is required for live tracing. For the offline-only trace, use TraceTagCause."
+                    Message = "ip es obligatorio para el rastreo en vivo. Para el rastreo solo offline, use TraceTagCause."
                 };
 
             var trace = TraceTagCause(softwarePath, tag, blockScope);
@@ -160,7 +160,7 @@ namespace TiaMcpServer.Siemens
                     {
                         ["operand"] = operand,
                         ["resolved"] = false,
-                        ["hint"] = "no absolute PLC-tag address (DB member / optimized / symbolic) — read via OPC UA symbolic or a watch table"
+                        ["sin dirección absoluta de variable PLC (miembro DB / optimizado / simbólico): léalo mediante OPC UA simbólico o una tabla de observación"] = "no absolute PLC-tag address (DB member / optimized / symbolic) — read via OPC UA symbolic or a watch table"
                     });
                 }
             }
@@ -187,20 +187,20 @@ namespace TiaMcpServer.Siemens
                 }
             }
 
-            trace.Data["liveChannel"] = "S7 / ISO-on-TCP (read-only)";
+            trace.Data["liveChannel"] = "S7 / ISO-on-TCP (solo lectura)";
             trace.Data["liveGatingConditions"] = live;
             trace.Data["liveElapsedMs"] = elapsed;
             trace.Data["safety"] = new JsonObject { ["readOnly"] = true, ["writesValues"] = false, ["usesForce"] = false, ["changesCpuMode"] = false };
 
             int total = conditions?.Count ?? 0;
-            trace.Message = $"{trace.Message} Live-read {specs.Count}/{total} gating condition(s) over S7 ({total - specs.Count} unresolved).";
+            trace.Message = $"{trace.Message} Lectura en vivo de {specs.Count}/{total} condición(es) de habilitación por S7 ({total - specs.Count} sin resolver).";
             return trace;
             });
         }
 
-        // name (normalized) -> (raw name, absolute LogicalAddress, TIA DataTypeName) for
-        // every PLC tag in the software's tag tables (recursing user group folders).
-        // Read-only reflection; tolerant of V20/V21 shape differences.
+        // nombre (normalizado) -> (nombre original, LogicalAddress absoluta, DataTypeName de TIA) de
+        // cada variable PLC de las tablas de variables del software (recorriendo carpetas de grupos de usuario).
+        // Reflexión de solo lectura; tolera diferencias de forma entre V20 y V21.
         private Dictionary<string, (string name, string address, string dataType)> BuildPlcTagAddressMap(object plc)
         {
             var map = new Dictionary<string, (string name, string address, string dataType)>(StringComparer.Ordinal);

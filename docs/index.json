@@ -68,9 +68,9 @@
   },
   {
    "path": "docs/HMI_Unified_画面生成规范与模板.md",
-   "title": "WinCC Unified 画面生成规范",
+   "title": "Especificación de generación de pantallas WinCC Unified",
    "kind": "doc",
-   "summary": "本规范用于生成 WinCC Unified 画面、标签、按钮动作和动态化绑定。模板文件位于 templates/hmi/，均为可读、可修改、可直接应用的 designJson。",
+   "summary": "Esta especificación sirve para generar pantallas, variables, acciones de botón y enlaces de dinamización de WinCC Unifie…",
    "when": "",
    "env": "none"
   },
@@ -108,18 +108,18 @@
   },
   {
    "path": "docs/mcp-ide-and-tool-visibility.md",
-   "title": "MCP client and tool visibility",
+   "title": "Visibilidad de clientes MCP y herramientas",
    "kind": "doc",
-   "summary": "Configure MCP clients and control which TIA Portal tools are exposed to an agent.",
-   "when": "Connecting an MCP client or reducing the visible tool surface.",
+   "summary": "Configura los clientes MCP y controla qué herramientas de TIA Portal se exponen a un agente.",
+   "when": "Al conectar un cliente MCP o al reducir la superficie de herramientas visibles.",
    "env": "none"
   },
   {
    "path": "docs/optional-reference-materials.md",
-   "title": "Optional reference materials",
+   "title": "Materiales de referencia opcionales",
    "kind": "doc",
-   "summary": "Guidelines for keeping optional TIA Portal reference projects and libraries outside the delivery bundle.",
-   "when": "Adding project-specific examples, exported blocks, or reference libraries.",
+   "summary": "Directrices para mantener proyectos y bibliotecas de referencia opcionales de TIA Portal fuera del paquete de entrega.",
+   "when": "Al añadir ejemplos específicos de proyecto, bloques exportados o bibliotecas de referencia.",
    "env": "tia"
   },
   {
@@ -132,10 +132,10 @@
   },
   {
    "path": "docs/project-roadmap.md",
-   "title": "TIA Portal Engineering MCP — Project Roadmap",
+   "title": "MCP de ingeniería de TIA Portal — Hoja de ruta del proyecto",
    "kind": "doc",
-   "summary": "Project identity, scope, architecture, and phased plan for TIA Portal V19 support.",
-   "when": "Planning implementation, deployment, or verification of this project.",
+   "summary": "Identidad, alcance, arquitectura y plan por fases del proyecto para el soporte de TIA Portal V19.",
+   "when": "Al planificar la implementación, el despliegue o la verificación de este proyecto.",
    "env": "none"
   },
   {

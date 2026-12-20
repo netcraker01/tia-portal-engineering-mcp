@@ -1,23 +1,23 @@
-# Quick Start — TIA Portal MCP（交付包版）
+# Inicio rápido — TIA Portal MCP (edición paquete de entrega)
 
-本文件与**根目录英文/中文 `README.md`** 一致：交付包已包含 **`TiaMcpServer.exe`**，一般**无需**自行 `dotnet build`。若你要二次开发服务端，才需要从西门子提供的源码工程编译（不在本包步骤内）。
-
----
-
-## 1. Prerequisites
-
-- **Windows**，**.NET Framework 4.8**
-- **TIA Portal**（推荐 **V21**；其它主版本视环境与 PublicAPI 而定）
-- 用户属于 **`Siemens TIA Openness`**：`whoami /groups | findstr Openness`
-- 用户环境变量 **`TiaPortalLocation`** = Portal 安装根，例如：  
-  `D:\app\TIA21\Portal V21` 或 `C:\Program Files\Siemens\Automation\Portal V21`
-- 首次连接时在 TIA 内允许 **Openness** 访问
+Este documento está alineado con el **`README.md` de la raíz del paquete**: el paquete de entrega ya incluye **`TiaMcpServer.exe`**, por lo que en general **no necesitas** ejecutar `dotnet build` tú mismo. Solo si vas a desarrollar el servidor a partir del código fuente proporcionado por Siemens tendrás que compilarlo (fuera del alcance de los pasos de este paquete).
 
 ---
 
-## 2. Bundle sanity check（offline）
+## 1. Requisitos previos
 
-From the **delivery package root** (folder containing `README.md`):
+- **Windows**, **.NET Framework 4.8**
+- **TIA Portal** (recomendado **V21**; otros versiones principales según el entorno y el PublicAPI)
+- El usuario pertenece al grupo **`Siemens TIA Openness`**: `whoami /groups | findstr Openness`
+- Variable de entorno de usuario **`TiaPortalLocation`** = raíz de instalación de Portal, por ejemplo:  
+  `D:\app\TIA21\Portal V21` o `C:\Program Files\Siemens\Automation\Portal V21`
+- En la primera conexión, permite el acceso de **Openness** dentro de TIA
+
+---
+
+## 2. Verificación del paquete (sin conexión)
+
+Desde la **raíz del paquete de entrega** (la carpeta que contiene `README.md`):
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\Validate-Bundle.ps1
@@ -25,56 +25,56 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\Validate-Bundle.ps
 
 ---
 
-## 3. Wire MCP — **stdio recommended**
+## 3. Conectar el MCP — **se recomienda stdio**
 
-Copy `cursor-mcp.example.json` into your client config. Set `command` to the **absolute path** of:
+Copia `cursor-mcp.example.json` en la configuración de tu cliente. Indica en `command` la **ruta absoluta** de:
 
 `tools\tiaportal-mcp\src\TiaMcpServer\bin\Release\net48\TiaMcpServer.exe`
 
-Restart the client. First automation calls: **`Bootstrap`** → **`Connect`** → **`GetProjectTree`**.
+Reinicia el cliente. Primeras llamadas de automatización: **`Bootstrap`** → **`Connect`** → **`GetProjectTree`**.
 
-**Static docs shipped in this bundle:**
+**Documentación estática incluida en este paquete:**
 
-- `manifest/tools-list.json` — tool names / layers  
-- `docs/tool-capability-matrix.md` — capability matrix  
+- `manifest/tools-list.json` — nombres de herramientas / capas  
+- `docs/tool-capability-matrix.md` — matriz de capacidades  
 
-When the server is running, **`tools/list`** (or your client’s tool picker) is the **authoritative** runtime roster — counts may drift slightly across builds.
+Cuando el servidor esté en ejecución, **`tools/list`** (o el selector de herramientas de tu cliente) es la lista **autoritativa** en tiempo de ejecución: los recuentos pueden variar ligeramente entre compilaciones.
 
 ---
 
-## 4. HTTP transport（advanced）
+## 4. Transporte HTTP (avanzado)
 
 ```powershell
 TiaMcpServer.exe --transport http --http-prefix http://127.0.0.1:8765/ --http-api-key <secret>
 ```
 
-- **`GET /mcp/health`** — liveness only  
-- **`POST /mcp`** — full **MCP JSON-RPC session** (not a single bare `tools/call`). Custom scripts must implement the protocol (initialize, session/SSE as required). See **`tools/tiaportal-mcp/skill/SKILL.md`** §2 and the “调用方式怎么选” table.
+- **`GET /mcp/health`** — solo comprobación de vida  
+- **`POST /mcp`** — sesión **MCP JSON-RPC** completa (no una sola llamada `tools/call` suelta). Los scripts personalizados deben implementar el protocolo (initialize, session/SSE según corresponda). Consulta **`tools/tiaportal-mcp/skill/SKILL.md`** §2.
 
 ---
 
-## 5. First checks inside TIA session
+## 5. Primeras comprobaciones dentro de la sesión de TIA
 
-Ask your assistant to run:
+Pídele a tu asistente que ejecute:
 
-1. `RunCapabilitySelfTest` — environment smoke test  
-2. With a project open: `Connect` → `AttachToOpenProject` or create via `CreateProject` → `GetProjectTree`
-
----
-
-## 6. What Openness cannot do
-
-CPU RUN/STOP read/write, diagnostic buffer, clear selective forces as discrete runtime ops — see **`openness-limitations.md`**. Prefer **OPC UA** for runtime data.
+1. `RunCapabilitySelfTest` — prueba de humo del entorno  
+2. Con un proyecto abierto: `Connect` → `AttachToOpenProject`, o créalo con `CreateProject` → `GetProjectTree`
 
 ---
 
-## 7. Troubleshooting
+## 6. Lo que Openness no puede hacer
 
-| Symptom | Fix |
+Leer/escribir RUN/STOP de la CPU, buffer de diagnósticos y borrar forces selectivos como operaciones discretas en tiempo de ejecución — consulta **`openness-limitations.md`**. Para datos en ejecución, prefiere **OPC UA**.
+
+---
+
+## 7. Solución de problemas
+
+| Síntoma | Solución |
 |---------|-----|
-| `TIA Portal not running` | Start TIA first |
-| Empty tree | Open a project or use `CreateProject` / `AttachToOpenProject` |
-| Openness denied | Windows group + TIA authorization dialog |
-| MCP HTTP hangs | Do not use naked POST; use stdio client or full MCP client |
+| `TIA Portal not running` | Inicia TIA primero |
+| Árbol vacío | Abre un proyecto o usa `CreateProject` / `AttachToOpenProject` |
+| Openness denegado | Grupo de Windows + diálogo de autorización de TIA |
+| MCP HTTP se cuelga | No uses un POST suelto; usa un cliente stdio o un cliente MCP completo |
 
-More: **`error-model.md`**. NL recipes: **`TIA_NL_INTENT_RECIPES.md`**.
+Más información: **`error-model.md`**. Recetas de lenguaje natural: **`TIA_NL_INTENT_RECIPES.md`**.

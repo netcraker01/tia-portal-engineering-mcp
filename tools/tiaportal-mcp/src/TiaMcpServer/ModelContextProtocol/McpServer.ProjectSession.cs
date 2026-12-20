@@ -1,4 +1,4 @@
-﻿using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using ModelContextProtocol;
 using ModelContextProtocol.Protocol;
@@ -25,7 +25,7 @@ namespace TiaMcpServer.ModelContextProtocol
     {
         #region project/session
 
-        [McpServerTool(Name = "GetProject"), Description("[L1][Project] List all open local projects and multi-user sessions with their attributes. Requires: Connect. Use this to confirm which project is active, or to find the project name for AttachToOpenProject.")]
+        [McpServerTool(Name = "GetProject"), Description("[L1][Project] Enumera todos los proyectos locales abiertos y las sesiones multiusuario con sus atributos. Requiere: Connect. Utilízala para confirmar qué proyecto está activo o para encontrar el nombre de proyecto para AttachToOpenProject.")]
         public static ResponseGetProjects GetProjects()
         {
             try
@@ -54,7 +54,7 @@ namespace TiaMcpServer.ModelContextProtocol
             }
         }
 
-        [McpServerTool(Name = "OpenProject"), Description("[L1][Project] Open a local TIA Portal project (.apXX) or multi-user session (.alsXX) file, where XX is the TIA version number (e.g. .ap21, .als21). Requires: Connect. Closes any currently open project first. After success, call GetProjectTree to explore its structure.")]
+        [McpServerTool(Name = "OpenProject"), Description("[L1][Project] Abre un archivo de proyecto local de TIA Portal (.apXX) o de sesión multiusuario (.alsXX), donde XX es el número de versión de TIA (p. ej. .ap21, .als21). Requiere: Connect. Cierra primero cualquier proyecto abierto actualmente. Tras el éxito, llama a GetProjectTree para explorar su estructura.")]
         public static ResponseOpenProject OpenProject(
             [Description("path: defines the path where to the project/session")] string path)
         {
@@ -116,9 +116,9 @@ namespace TiaMcpServer.ModelContextProtocol
             }
         }
 
-        [McpServerTool(Name = "AttachToOpenProject"), Description("[L1][Project]Attach MCP to an already-open TIA Portal project by name (avoids disposed project handles).")]
+        [McpServerTool(Name = "AttachToOpenProject"), Description("[L1][Project] Conecta MCP por nombre a un proyecto de TIA Portal ya abierto (evita identificadores de proyecto liberados).")]
         public static ResponseMessage AttachToOpenProject(
-            [Description("projectName: name shown in TIA (e.g. '项目1')")] string projectName)
+            [Description("projectName: nombre mostrado en TIA (p. ej. '项目1')")] string projectName)
         {
             try
             {
@@ -140,7 +140,7 @@ namespace TiaMcpServer.ModelContextProtocol
             }
         }
 
-        [McpServerTool(Name = "CreateProject"), Description("[L1][Project] Create a new empty TIA Portal project. Requires: Connect. After creation, call AddDevice to add PLCs/HMIs, then GetProjectTree to verify. The project is automatically opened after creation — no separate OpenProject call needed.")]
+        [McpServerTool(Name = "CreateProject"), Description("[L1][Project] Crea un proyecto de TIA Portal nuevo y vacío. Requiere: Connect. Después de crearlo, llama a AddDevice para añadir PLC o HMI y luego a GetProjectTree para verificar. El proyecto se abre automáticamente después de crearlo; no hace falta llamar por separado a OpenProject.")]
         public static ResponseMessage CreateProject(
             [Description("directoryPath: folder where project will be created")] string directoryPath,
             [Description("projectName: project name")] string projectName)
@@ -174,7 +174,7 @@ namespace TiaMcpServer.ModelContextProtocol
         // NOTE: Deprecated demo tool removed.
         // In V21, prefer importing block XML via ImportBlock/ImportBlocksFromDirectory, then CompileSoftware.
 
-        [McpServerTool(Name = "ScaffoldProject"), Description("[L1][Project] One-shot project generator: from a single JSON spec it creates the project, adds PLC (and optional Unified HMI) hardware, builds UDTs/global DBs/PLC tag tables, imports SCL external sources and LAD S7DCL documents, compiles, sets up the HMI connection/screens/tags, and saves — collapsing the ~20-step runbook into one call. Auto-connects if needed. Critical-step failures (connect/createProject/PLC device) abort; per-element failures are collected and reported. Spec keys: projectName(required); directoryPath?(default %TEMP%); plcName?(PLC_1); plcFamily?(S7-1500); plcMlfb?; hmiName?(omit to skip all HMI); hmiFamily?(WinCCUnifiedPC); hmiSoftwarePath?(HMI_RT_1); connectionName?(HMI_Connection_1); udt?/globalDb?/tagTable? = arrays of the same json objects PlcBuildAndImport accepts; sclSourceFiles? = array of .scl file paths; ladDocs? = array of {importPath,name}; hmiScreens? = array of {screenName,width,height,designJson(object)}; hmiTags? = array of {tagTableName?,tagName,hmiDataType?,plcTag?,address?}; compile?(true); save?(true). Returns a per-step report with compile error/warning counts. dryRun DEFAULTS TO TRUE (safety): the default call only validates the spec offline (PLC block JSON shapes, SCL/LAD file paths, designJson) WITHOUT connecting to TIA or creating anything; after a clean dry run, call again with dryRun=false to actually create the project.")]
+        [McpServerTool(Name = "ScaffoldProject"), Description("[L1][Project] Generador de proyectos en una sola pasada: desde un único JSON spec crea el proyecto, añade el hardware PLC (y Unified HMI opcional), construye UDTs/DBs globales/tablas de variables PLC, importa fuentes externas SCL y documentos LAD S7DCL, compila, configura la conexión/pantallas/variables HMI y guarda — condensando el runbook de ~20 pasos en una llamada. Se autoconecta si es necesario. Los fallos en pasos críticos (connect/createProject/dispositivo PLC) abortan; los fallos por elemento se recogen e informan. Claves del spec: projectName(obligatoria); directoryPath?(predeterminado %TEMP%); plcName?(PLC_1); plcFamily?(S7-1500); plcMlfb?; hmiName?(omítelo para saltar todo HMI); hmiFamily?(WinCCUnifiedPC); hmiSoftwarePath?(HMI_RT_1); connectionName?(HMI_Connection_1); udt?/globalDb?/tagTable? = matrices de los mismos objetos json que acepta PlcBuildAndImport; sclSourceFiles? = matriz de rutas de archivos .scl; ladDocs? = matriz de {importPath,name}; hmiScreens? = matriz de {screenName,width,height,designJson(objeto)}; hmiTags? = matriz de {tagTableName?,tagName,hmiDataType?,plcTag?,address?}; compile?(true); save?(true). Devuelve un informe por paso con recuentos de errores/avisos de compilación. dryRun VALE PREDETERMINADO TRUE (seguridad): la llamada predeterminada solo valida el spec offline (formas JSON de bloques PLC, rutas de archivos SCL/LAD, designJson) SIN conectar a TIA ni crear nada; tras un dry run limpio, vuelve a llamar con dryRun=false para crear realmente el proyecto.")]
         public static ResponseScaffold ScaffoldProject(
             [Description("spec: JSON object describing the project to generate. See tool description for keys.")] string spec,
             [Description("dryRun: DEFAULT true — validates the spec offline (no TIA connection, nothing created). Pass dryRun=false explicitly to actually create the project (after a clean dry run).")] bool dryRun = true)
@@ -397,7 +397,7 @@ namespace TiaMcpServer.ModelContextProtocol
             return resp;
         }
 
-        [McpServerTool(Name = "SaveProject"), Description("[L1][Project] Save the currently open project or session to disk. Requires: Connect + OpenProject. Call after any significant change (device add, block import, HMI edit). Compile first if there are pending changes to ensure consistency.")]
+        [McpServerTool(Name = "SaveProject"), Description("[L1][Project] Guarda en disco el proyecto o sesión abierto actualmente. Requiere: Connect + OpenProject. Llámala tras cualquier cambio significativo (añadir dispositivo, importar bloque, editar HMI). Compila primero si hay cambios pendientes para asegurar la consistencia.")]
         public static ResponseSaveProject SaveProject()
         {
             try
@@ -447,7 +447,7 @@ namespace TiaMcpServer.ModelContextProtocol
             }
         }
 
-        [McpServerTool(Name = "SaveAsProject"), Description("[L2][Project]Save current TIA-Portal project/session with a new name")]
+        [McpServerTool(Name = "SaveAsProject"), Description("[L2][Project] Guarda el proyecto/sesión actual de TIA Portal con un nombre nuevo")]
         public static ResponseSaveAsProject SaveAsProject(
             [Description("newProjectPath: defines the new path where to save the project")] string newProjectPath)
         {
@@ -484,7 +484,7 @@ namespace TiaMcpServer.ModelContextProtocol
             }
         }
 
-        [McpServerTool(Name = "ArchiveProject"), Description("[L2][Project] Archive (export) the currently open TIA Portal project to a .zap file for backup/version handoff. Requires: Connect + OpenProject. The archive is created at archivePath (parent directory is created automatically). This is a SAFE read-only export — it does NOT modify or close the open project. Prefer this over SaveAsProject when you only need a distributable snapshot.")]
+        [McpServerTool(Name = "ArchiveProject"), Description("[L2][Project] Archiva (exporta) el proyecto de TIA Portal abierto actualmente a un archivo .zap para copia de seguridad o entrega de una versión. Requiere: Connect + OpenProject. El archivo se crea en archivePath (el directorio padre se crea automáticamente). Es una exportación SEGURA y de solo lectura: NO modifica ni cierra el proyecto abierto. Prefiérela a SaveAsProject cuando solo necesites una copia distribuible.")]
         public static ResponseArchiveProject ArchiveProject(
             [Description("archivePath: full path of the target .zap file, e.g. 'C:/Backups/MyProject_2026-08-21.zap'")] string archivePath)
         {
@@ -521,7 +521,7 @@ namespace TiaMcpServer.ModelContextProtocol
             }
         }
 
-        [McpServerTool(Name = "CloseProject"), Description("[L1][Project] Close the currently open project or multi-user session. Requires: Connect + OpenProject. By default the project/session is auto-saved before closing (no data loss). Set saveBeforeClose=false only if you intentionally want to discard unsaved changes. After closing, the connection remains active but no project is open.")]
+        [McpServerTool(Name = "CloseProject"), Description("[L1][Project] Cierra el proyecto abierto o la sesión multiusuario actual. Requiere: Connect + OpenProject. De forma predeterminada el proyecto o sesión se guarda automáticamente antes de cerrar (sin pérdida de datos). Establece saveBeforeClose=false solo si quieres descartar deliberadamente los cambios sin guardar. Tras el cierre, la conexión permanece activa, pero no hay ningún proyecto abierto.")]
         public static ResponseCloseProject CloseProject(
             [Description("saveBeforeClose: if true (default), the project/session is saved before closing to avoid data loss. Set false to discard unsaved changes.")] bool saveBeforeClose = true)
         {

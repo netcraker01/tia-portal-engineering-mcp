@@ -1,94 +1,94 @@
-# TIA Openness — Capability Boundaries
+# TIA Openness — Límites de capacidades
 
-This document lists what the Siemens TIA Openness Public API **cannot do**, based on
-static inspection of `D:\app\TIA21\Portal V21\PublicAPI\V21\net48\*.xml`.
+Este documento lista lo que la API pública Siemens TIA Openness **no puede hacer**, a partir de
+la inspección estática de `D:\app\TIA21\Portal V21\PublicAPI\V21\net48\*.xml`.
 
-If a capability is listed as **NOT SUPPORTED**, do not attempt to add an MCP tool
-that pretends to do it via reflection — there is no documented path. These
-operations require an alternate channel (OPC UA server on the CPU, S7
-communication library, or physical-panel interaction).
+Si una capacidad aparece como **NO ADMITIDA**, no intente añadir una herramienta MCP
+que finja hacerla por reflexión: no existe ninguna ruta documentada. Estas
+operaciones requieren un canal alternativo (servidor OPC UA en la CPU, biblioteca
+de comunicación S7 o interacción con el panel físico).
 
-> Last verified: 2026-05-09 against TIA Portal V21.0 PublicAPI
+> Última verificación: 2026-05-09 contra TIA Portal V21.0 PublicAPI
 
 ---
 
-## Online operations: what is supported
+## Operaciones en línea: lo que sí se admite
 
-| Capability | API Type/Method | MCP Tool |
+| Capacidad | Tipo/Método API | Herramienta MCP |
 |---|---|---|
-| Go online / offline | `OnlineProvider.GoOnline / GoOffline` | `GoOnline`, `GoOffline` |
-| Read connection state (Offline/Online/Connecting/...) | `OnlineProvider.State` | `GetOnlineState` |
-| Download project to CPU (full) | `DownloadProvider.Download(...)` | `DownloadToPlc` |
-| Pre-download readiness check | (custom probe) | `CheckDownloadReadiness` |
-| Compare offline project vs live CPU | `PlcSoftware.CompareToOnline()` | `CompareSoftwareToOnline` |
-| Set CPU access password (for protected modules) | `OnlinePasswordConfiguration.SetPassword(SecureString)` | `password` parameter on `GoOnline` and `DownloadToPlc` |
-| Read watch-table values online | reflection over `PlcWatchTableEntry` | `ReadPlcWatchTableCurrentValuesReadOnly` |
-| Edit watch-table modify values (offline definition) | `PlcWatchTableEntry.ModifyValue` | `SetWatchTableModifyValue` |
-| Edit force-table values (offline definition) | `PlcForceTableEntry.ForceValue` | `SetForceTableEntry` |
+| Ir en línea / sin conexión | `OnlineProvider.GoOnline / GoOffline` | `GoOnline`, `GoOffline` |
+| Leer estado de conexión (Offline/Online/Connecting/...) | `OnlineProvider.State` | `GetOnlineState` |
+| Descargar el proyecto a la CPU (completa) | `DownloadProvider.Download(...)` | `DownloadToPlc` |
+| Comprobación de preparación previa a la descarga | (sonda propia) | `CheckDownloadReadiness` |
+| Comparar proyecto sin conexión vs CPU real | `PlcSoftware.CompareToOnline()` | `CompareSoftwareToOnline` |
+| Establecer contraseña de acceso a la CPU (para módulos protegidos) | `OnlinePasswordConfiguration.SetPassword(SecureString)` | parámetro `password` en `GoOnline` y `DownloadToPlc` |
+| Leer valores de tablas de observación en línea | reflexión sobre `PlcWatchTableEntry` | `ReadPlcWatchTableCurrentValuesReadOnly` |
+| Editar valores de modificación de tablas de observación (definición sin conexión) | `PlcWatchTableEntry.ModifyValue` | `SetWatchTableModifyValue` |
+| Editar valores de tablas de forces (definición sin conexión) | `PlcForceTableEntry.ForceValue` | `SetForceTableEntry` |
 
-> Note on Watch/Force: TIA Openness exposes the **table definition**, but no
-> documented method to "send modify now" or "apply force now" as a discrete
-> runtime command. The values become effective when TIA Portal is online and
-> the table's trigger fires. If you need precise runtime push, use OPC UA.
+> Nota sobre Watch/Force: TIA Openness expone la **definición de la tabla**, pero ningún
+> método documentado para «enviar modificación ahora» o «aplicar force ahora» como
+> comando discreto de tiempo de ejecución. Los valores surten efecto cuando TIA Portal está
+> en línea y se activa el disparador de la tabla. Si necesita un push preciso de runtime, use OPC UA.
 
 ---
 
-## Online operations: NOT supported via Openness
+## Operaciones en línea: NO admitidas vía Openness
 
-These were investigated and are **not present** in V21 PublicAPI XML:
+Se investigaron y **no están presentes** en el XML PublicAPI de V21:
 
-| Capability | What was searched | Workaround |
+| Capacidad | Qué se buscó | Solución alternativa |
 |---|---|---|
-| **Read CPU operating mode (RUN/STOP/STARTUP)** | `CpuOperatingState`, `OperatingMode`, `RequestStateChange` — none found | OPC UA client; or physical panel readback |
-| **Change CPU operating mode (Run/Stop)** | `Run()`, `Stop()`, `RequestStateChange()` on online providers — none found | OPC UA client; manual via TIA Portal UI |
-| **Clear all forces / unforce** | `ClearForces`, `Unforce`, `RemoveForce` — none found | Delete force-table entries via project, then download |
-| **Read diagnostic / fault buffer** | `DiagnosticBuffer`, `FaultBuffer`, `DiagnosticEntry` — none found in any XML | OPC UA `Server` namespace; or S7 SZL request |
-| **Selective per-block download** | `DownloadSelectionConfiguration` exists, but no documented filter API | Use full `DownloadToPlc`; reflection probe is fragile |
+| **Leer el modo de operación de la CPU (RUN/STOP/STARTUP)** | `CpuOperatingState`, `OperatingMode`, `RequestStateChange` — nada | cliente OPC UA; o lectura del panel físico |
+| **Cambiar el modo de operación de la CPU (Run/Stop)** | `Run()`, `Stop()`, `RequestStateChange()` en proveedores en línea — nada | cliente OPC UA; manual vía UI de TIA Portal |
+| **Borrar todos los forces / unforce** | `ClearForces`, `Unforce`, `RemoveForce` — nada | borrar las entradas de la tabla de forces desde el proyecto y descargar después |
+| **Leer buffer de diagnóstico / de fallos** | `DiagnosticBuffer`, `FaultBuffer`, `DiagnosticEntry` — nada en ningún XML | namespace `Server` de OPC UA; o petición S7 SZL |
+| **Descarga selectiva por bloque** | `DownloadSelectionConfiguration` existe, pero sin API de filtrado documentada | use `DownloadToPlc` completa; la sonda por reflexión es frágil |
 
-If a user asks for any of these, the MCP server should politely refuse with a
-pointer to this document, **not** silently fail or return a misleading
-"success". Do not implement reflection-based stubs that look like they work.
+Si un usuario pide una de estas, el servidor MCP debe rechazarlo cortésmente con una
+referencia a este documento, **no** fallar en silencio ni devolver un
+«éxito» engañoso. No implemente stubs basados en reflexión que parezcan funcionar.
 
 ---
 
-## Hardware operations: NOT supported
+## Operaciones de hardware: NO admitidas
 
-| Capability | Status |
+| Capacidad | Estado |
 |---|---|
-| Read CPU diagnostic LEDs status remotely | Not exposed |
-| Read module slot health (online) | Not exposed |
-| Identify online PROFINET nodes from a discovery scan | Limited; only what's in project hardware config |
+| Leer en remoto el estado de los LED de diagnóstico de la CPU | No expuesto |
+| Leer la salud de ranuras de módulo (en línea) | No expuesto |
+| Identificar nodos PROFINET en línea desde un escaneo de descubrimiento | Limitado; solo lo que hay en la configuración de hardware del proyecto |
 
 ---
 
-## When to suggest OPC UA instead
+## Cuándo sugerir OPC UA en su lugar
 
-The TIA Openness API is fundamentally an **engineering / project-modification**
-API. It models "the project I am editing in TIA Portal", not "the CPU running
-right now". When a user asks for runtime data (current variable value, RUN
-state, alarms, diagnostics history), redirect them to:
+La API TIA Openness es fundamentalmente una API de **ingeniería / modificación de proyectos**.
+Modela «el proyecto que estoy editando en TIA Portal», no «la CPU que se está ejecutando
+ahora mismo». Cuando un usuario pida datos de runtime (valor actual de una variable, estado
+RUN, alarmas, historial de diagnósticos), rediríjalo a:
 
-1. Enable the CPU's OPC UA server (`SetOpcUaInterfaceEnabled` MCP tool)
-2. Connect with an OPC UA client (separate component, not this MCP server)
+1. Habilitar el servidor OPC UA de la CPU (herramienta MCP `SetOpcUaInterfaceEnabled`)
+2. Conectar con un cliente OPC UA (componente aparte, no este servidor MCP)
 
-This boundary is by design — Siemens publishes OPC UA as the runtime data
-channel and Openness as the engineering channel.
+Esta frontera es por diseño: Siemens publica OPC UA como canal de datos de
+runtime y Openness como canal de ingeniería.
 
 ---
 
-## How to keep this document accurate
+## Cómo mantener este documento exacto
 
-When a new TIA Portal version is released:
+Cuando se publique una nueva versión de TIA Portal:
 
-1. Re-run the static API inspection against the new `PublicAPI\V<n>\net48` directory
-2. Diff against the current "supported" / "not supported" lists
-3. Update this file before announcing version support
+1. Vaya a ejecutar la inspección estática de la API sobre el nuevo directorio `PublicAPI\V<n>\net48`
+2. Compare con las listas actuales de «admitido» / «no admitido»
+3. Actualice este archivo antes de anunciar soporte de la versión
 
-Search patterns that proved useful (use over `*.xml` files):
+Patrones de búsqueda que resultaron útiles (úselos sobre los archivos `*.xml`):
 
-- `OperatingState|OperatingMode|RunStop|RequestStateChange` — CPU mode
+- `OperatingState|OperatingMode|RunStop|RequestStateChange` — modo de CPU
 - `ForceValue|ModifyValue|ClearForce|ApplyForce` — force/watch
-- `CompareToOnline|CompareTo` — compare APIs
-- `OnlinePassword|SetPassword|OnlineCredentials` — auth
-- `DiagnosticBuffer|FaultBuffer|DiagnosticEntry` — diagnostics
-- `DownloadSelectionConfiguration|DownloadConfiguration` — download configs
+- `CompareToOnline|CompareTo` — APIs de comparación
+- `OnlinePassword|SetPassword|OnlineCredentials` — autenticación
+- `DiagnosticBuffer|FaultBuffer|DiagnosticEntry` — diagnósticos
+- `DownloadSelectionConfiguration|DownloadConfiguration` — configuraciones de descarga

@@ -655,7 +655,7 @@ namespace TiaMcpServer.ModelContextProtocol
 
         [McpServerTool(Name = "ListDriveModel"), Description("[L2][Drive] Enumerate the SINAMICS drive component tree of a device item added via Startdrive using the PUBLIC Openness HW API (no Startdrive Openness license required). Returns each child module (motor / measuring system / encoder / axis application) with its TypeName, OrderNumber, TypeIdentifier, PositionNumber and the full settable attribute list (e.g. Name, Comment). Use the output to learn exact module paths and writable attributes before calling SetDriveParameter. Requires an open TIA project.")]
         public static ResponseJsonReport ListDriveModel(
-            [System.ComponentModel.Description("deviceItemPath: SINAMICS application device item path, e.g. 'SINAMICS S_1/驱动闭环控制' (the drive-application container that holds motor/encoder modules)")] string deviceItemPath)
+            [System.ComponentModel.Description("deviceItemPath: ruta del elemento de dispositivo de aplicación SINAMICS, p. ej. 'SINAMICS S_1/Control de lazo cerrado de accionamiento' (the drive-application container that holds motor/encoder modules)")] string deviceItemPath)
         {
             DriveLog("=== ListDriveModel(HW) START ===");
             // Openness compliance: resolve and walk the DeviceItem tree on the STA thread.
@@ -742,14 +742,14 @@ namespace TiaMcpServer.ModelContextProtocol
 
         // ---- writes ----
 
-        [McpServerTool(Name = "SetDriveParameter"), Description("[L2][Drive] Set a writable module attribute (e.g. Name, Comment) on a SINAMICS drive component resolved via the PUBLIC Openness HW API. deviceItemPath must be a module path returned by ListDriveModel/GetDeviceItemTree, e.g. 'SINAMICS S_1/驱动闭环控制/电机_1'. parameter = the attribute name from ListDriveModel writableAttributes. NOTE: Startdrive P-parameters (P0840 etc.) and telegrams are NOT reachable on this HW layer - they require the Startdrive Openness public API. Requires an open TIA project. DEFAULTS TO dryRun=true: the default call only reports the intended change; pass dryRun=false to write.")]
+        [McpServerTool(Name = "SetDriveParameter"), Description("[L2][Drive] Establece un atributo de módulo grabable (p. ej. Nombre, Comentario) en un componente de accionamiento SINAMICS resuelto a través de la API de hardware pública de Openness. deviceItemPath debe ser una ruta de módulo devuelta por ListDriveModel/GetDeviceItemTree, p. ej. 'SINAMICS S_1/Control de lazo cerrado de accionamiento/Motor_1'. parameter = el nombre del atributo de ListDriveModel writableAttributes. NOTA: Los parámetros P (P0840 etc.) de Startdrive y los telegramas NO son accesibles en esta capa de hardware —— requieren la API pública de Openness de Startdrive. Requiere un proyecto TIA abierto. POR DEFECTO dryRun=true: la llamada predeterminada solo informa del cambio previsto; pasa dryRun=false para escribir.")]
         public static ResponseJsonReport SetDriveParameter(
-            [System.ComponentModel.Description("deviceItemPath: module path resolved from ListDriveModel/GetDeviceItemTree, e.g. 'SINAMICS S_1/驱动闭环控制/电机_1'")] string deviceItemPath,
-            [System.ComponentModel.Description("driveObject: ignored on the HW layer; kept for signature compatibility. Use deviceItemPath to address the module directly.")] string driveObject,
-            [System.ComponentModel.Description("parameter: the writable attribute name from ListDriveModel (e.g. 'Comment', 'Name').")] string parameter,
-            [System.ComponentModel.Description("property: ignored on the HW layer; kept for signature compatibility.")] string property = "Value",
-            [System.ComponentModel.Description("value: the new attribute value as string (converted to the attribute's native type automatically).")] string value = "",
-            [System.ComponentModel.Description("dryRun: DEFAULT true - reports the intended change and writes nothing. Pass false to actually set the attribute.")] bool dryRun = true)
+            [System.ComponentModel.Description("deviceItemPath: ruta de módulo resuelta desde ListDriveModel/GetDeviceItemTree, p. ej. 'SINAMICS S_1/Control de lazo cerrado de accionamiento/Motor_1'")] string deviceItemPath,
+            [System.ComponentModel.Description("driveObject: se ignora en la capa de hardware; se conserva por compatibilidad de firma. Usa deviceItemPath para dirigirte al módulo directamente.")] string driveObject,
+            [System.ComponentModel.Description("parameter: nombre del atributo grabable de ListDriveModel (p. ej. 'Comment', 'Name').")] string parameter,
+            [System.ComponentModel.Description("property: se ignora en la capa de hardware; se conserva por compatibilidad de firma.")] string property = "Value",
+            [System.ComponentModel.Description("value: el nuevo valor del atributo como cadena (se convierte automáticamente al tipo nativo del atributo).")] string value = "",
+            [System.ComponentModel.Description("dryRun: PREDETERMINADO true - informa del cambio previsto y no escribe nada. Pasa false para establecer realmente el atributo.")] bool dryRun = true)
         {
             DriveLog("=== SetDriveParameter(HW) START ===");
             RequireConnected();
@@ -796,13 +796,13 @@ namespace TiaMcpServer.ModelContextProtocol
             }
         }
 
-        [McpServerTool(Name = "SetDriveTelegram"), Description("[L2][Drive] Telegram (报文) configuration is NOT supported by the public Openness HW API on this machine - it requires the Startdrive Openness public API (Siemens.Engineering.Sinamics.dll) which is not installed. This tool always returns a clear unsupported error. Use ListDriveModel + SetDriveParameter for module attributes, or install Startdrive Openness for telegram/P-parameter support.")]
+        [McpServerTool(Name = "SetDriveTelegram"), Description("[L2][Drive] La configuración del telegrama NO es compatible con la API de hardware pública de Openness en esta máquina —— requiere la API pública de Openness de Startdrive (Siemens.Engineering.Sinamics.dll) que no está instalada. Esta herramienta siempre devuelve un error claro no compatible. Utiliza ListDriveModel + SetDriveParameter para atributos de módulo, o instala Openness de Startdrive para soporte de telegrama/parámetro P.")]
         public static ResponseJsonReport SetDriveTelegram(
-            [System.ComponentModel.Description("deviceItemPath: SINAMICS application device item path.")] string deviceItemPath,
-            [System.ComponentModel.Description("driveObject: drive object target (unused).")] string driveObject,
-            [System.ComponentModel.Description("telegram: telegram identifier (unused).")] string telegram,
-            [System.ComponentModel.Description("property: attribute name (unused).")] string property = "Value",
-            [System.ComponentModel.Description("value: value (unused).")] string value = "")
+            [System.ComponentModel.Description("deviceItemPath: ruta del elemento de dispositivo de aplicación SINAMICS.")] string deviceItemPath,
+            [System.ComponentModel.Description("driveObject: destino del objeto de accionamiento (sin uso).")] string driveObject,
+            [System.ComponentModel.Description("telegram: identificador de telegrama (sin uso).")] string telegram,
+            [System.ComponentModel.Description("property: nombre del atributo (sin uso).")] string property = "Value",
+            [System.ComponentModel.Description("value: valor (sin uso).")] string value = "")
         {
             RequireConnected();
             var data = new JsonObject
@@ -820,13 +820,13 @@ namespace TiaMcpServer.ModelContextProtocol
             };
         }
 
-        [McpServerTool(Name = "AddDriveComponent"), Description("[L2][Drive] Add a drive hardware component under a SINAMICS device item via the public Openness DeviceItem.PlugNew. Requires an exact, catalog-resolvable typeIdentifier - the OrderNumber shown by GetDeviceItemInfo (e.g. 'OrderNumber:1FK2102-1AG1x-xMxx' with wildcards) is a family placeholder and usually NOT pluggable; obtain a concrete identifier from the hardware catalog or an existing module's TypeIdentifierNormalized. NOTE: compact single-axis drives like S210 have a fixed topology (one motor / one encoder DRIVE-CLiQ port) - PlugNew for a second motor fails with 'Could not create the device item at the container'. Component addition is mainly meaningful on expandable drive units (S120/G120 etc.). DEFAULTS TO dryRun=true: the default call only reports what WOULD be added. Pass dryRun=false to plug it for real; the result is then verified by re-reading the module back BY PATH (a freshly plugged child does not always appear in the host's DeviceItems composition immediately).")]
+        [McpServerTool(Name = "AddDriveComponent"), Description("[L2][Drive] Añade un componente de hardware de accionamiento bajo un elemento de dispositivo SINAMICS mediante la API pública de Openness DeviceItem.PlugNew. Requiere un typeIdentifier exacto que pueda resolverse en el catálogo: el OrderNumber mostrado por GetDeviceItemInfo (por ejemplo, 'OrderNumber:1FK2102-1AG1x-xMxx' con comodines) representa una familia y normalmente NO permite insertar el componente; obtén un identificador concreto del catálogo de hardware o del TypeIdentifierNormalized de un módulo existente. NOTA: los accionamientos compactos de un solo eje como S210 tienen una topología fija (un puerto DRIVE-CLiQ para motor y otro para encoder): PlugNew para un segundo motor falla con 'Could not create the device item at the container'. Añadir componentes resulta útil principalmente en unidades de accionamiento ampliables (S120/G120, etc.). EL VALOR PREDETERMINADO ES dryRun=true: la llamada predeterminada solo informa de lo que SE añadiría. Indica dryRun=false para insertarlo realmente; después se verifica el resultado volviendo a leer el módulo POR SU RUTA (un elemento recién insertado no siempre aparece inmediatamente en la composición DeviceItems del elemento padre).")]
         public static ResponseMessage AddDriveComponent(
-            [System.ComponentModel.Description("deviceItemPath: SINAMICS application device item path, e.g. 'SINAMICS S_1/驱动闭环控制'")] string deviceItemPath,
-            [System.ComponentModel.Description("typeIdentifier: exact component type identifier / MLFB, e.g. 'DriveUnit' or a catalog MLFB")] string typeIdentifier,
-            [System.ComponentModel.Description("name: name for the new component")] string name,
-            [System.ComponentModel.Description("positionNumber: plug position (1-based); 0 lets TIA auto-place")] int positionNumber = 0,
-            [System.ComponentModel.Description("dryRun: DEFAULT true - reports what would be added and changes nothing. Pass false to actually plug the component.")] bool dryRun = true)
+            [System.ComponentModel.Description("deviceItemPath: ruta del elemento de dispositivo de aplicación SINAMICS, p. ej. 'SINAMICS S_1/Control de lazo cerrado de accionamiento'")] string deviceItemPath,
+            [System.ComponentModel.Description("typeIdentifier: identificador exacto de tipo de componente / MLFB, p. ej. 'DriveUnit' o un MLFB del catálogo")] string typeIdentifier,
+            [System.ComponentModel.Description("name: nombre del nuevo componente")] string name,
+            [System.ComponentModel.Description("positionNumber: posición de inserción (base 1); 0 deja que TIA la coloque automáticamente")] int positionNumber = 0,
+            [System.ComponentModel.Description("dryRun: PREDETERMINADO true - informa de lo que se añadiría y no cambia nada. Pasa false para insertar realmente el componente.")] bool dryRun = true)
         {
             // Openness compliance: resolve the DeviceItem and invoke PlugNew on the STA thread.
             return Portal.RunOnSta(() =>
@@ -853,8 +853,8 @@ namespace TiaMcpServer.ModelContextProtocol
                     if (plugNew == null) throw new McpException("PlugNew(string,string,int) not found on DeviceItem");
                     var newItem = (DeviceItem)plugNew.Invoke(di, new object[] { typeIdentifier, name, positionNumber });
 
-                    // 读回验证：PlugNew 之后宿主的 DeviceItems 组合**不一定会立刻刷新**（真机实测过同一坑），
-                    // 所以按**路径**重新定位新模块 —— 与 PlugDeviceItem 修好后的那条路径一致。
+                    // Verificación por lectura de vuelta: tras PlugNew la composición DeviceItems del padre **no necesariamente se refresca al instante** (mismo fallo comprobado en equipo real),
+                    // por eso se relocaliza el módulo nuevo por **ruta**, igual que en la ruta usada tras arreglar PlugDeviceItem.
                     string childName = string.IsNullOrWhiteSpace(newItem?.Name) ? name : newItem!.Name;
                     DeviceItem? verify = null;
                     try { verify = Portal.GetDeviceItem(deviceItemPath.TrimEnd('/') + "/" + childName); } catch { }
@@ -863,9 +863,9 @@ namespace TiaMcpServer.ModelContextProtocol
                     {
                         Message = verified
                             ? $"Component '{childName}' added under '{deviceItemPath}' (read back by path: present)."
-                            : "⚠️ 未验证：PlugNew 没有抛异常，但按路径 '" + deviceItemPath + "/" + childName
-                              + "' 读回**找不到**新模块。它可能已经插进去了（组合集合滞后），也可能没有 —— "
-                              + "请在 TIA 里手工确认后再决定是否重试，不要直接重插。",
+                            : "⚠️ Sin verificar: PlugNew no lanzó excepción, pero por la ruta '" + deviceItemPath + "/" + childName
+                              + "' la lectura de vuelta **no encuentra** el módulo nuevo. Puede que ya se haya insertado (la composición va con retraso) o puede que no —— "
+                              + "confírmalo manualmente en TIA antes de decidir si reintentar; no lo insertes de nuevo directamente.",
                         Meta = new JsonObject
                         {
                             ["timestamp"] = DateTime.Now,

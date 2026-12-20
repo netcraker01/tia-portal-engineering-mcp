@@ -1,4 +1,4 @@
-﻿using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging;
 using Siemens.Engineering;
 using Siemens.Engineering.Cax;
 using Siemens.Engineering.Compiler;
@@ -329,8 +329,8 @@ namespace TiaMcpServer.Siemens
                 var compilable = plcSoftware.GetService<ICompilable>();
                 if (compilable != null)
                 {
-                    // 逐块读 IsConsistent。原来这里是写死的 true——未编译的工程也会被报"就绪"，
-                    // 到下载时才失败（上游 2.7.4 修的正是这条）。
+                    // Lee IsConsistent bloque a bloque. Antes estaba fijado a true: un proyecto sin compilar también se reportaba «listo»
+                    // y fallaba solo al descargar (así lo corrigió upstream 2.7.4).
                     var inconsistent = new List<string>();
                     CollectInconsistentBlocks(plcSoftware.BlockGroup, inconsistent);
                     if (inconsistent.Count > 0)
@@ -454,9 +454,9 @@ namespace TiaMcpServer.Siemens
 
                 case "ActiveTestCanBeAborted":
                 case "ActiveTestCanPreventDownload":
-                    // 默认不取消用户正在跑的测试/调试（上游 2.7.4 的对齐）：
-                    // 手册里 ActiveTestCanBeAborted=AcceptAll 会在装载时取消测试与调试功能。
-                    // 要取消必须显式 abortActiveTests=true。
+                    // Por defecto no cancela las pruebas/depuración en curso del usuario (alineado con upstream 2.7.4):
+                    // con ActiveTestCanBeAborted=AcceptAll de la documentación, TIA cancelaría pruebas y depuración al cargar.
+                    // Para cancelarlas hay que pedirlo explícitamente con abortActiveTests=true.
                     DownloadConfigSetSelection(config, abortActiveTests ? "AcceptAll" : "RejectAll");
                     break;
             }

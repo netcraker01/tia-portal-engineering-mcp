@@ -26,12 +26,12 @@ udt_basic_status.json                (PlcBuildAndImport, udt)
 db_basic_status.json                 (PlcBuildAndImport, globaldb)
 db_hmi_interface.json                (PlcBuildAndImport, globaldb)
 lad-recipes/lad_call_recipes.json    (BuildFlgNetCallXml)
-scl-examples/FC_InstructionGallery.scl   (外部 SCL 导入)
-scl-examples/FC_BasicScaleLimit.scl      (外部 SCL 导入)
-scl-examples/FC_MathCompareDemo.scl      (外部 SCL 导入)
-scl-examples/FB_BasicLatch.scl           (外部 SCL 导入)
-scl-examples/FB_TimerCounterDemo.scl     (外部 SCL 导入)
-scl-examples/FB_StepSequenceDemo.scl     (外部 SCL 导入)
+scl-examples/FC_InstructionGallery.scl   (importación SCL externa)
+scl-examples/FC_BasicScaleLimit.scl      (importación SCL externa)
+scl-examples/FC_MathCompareDemo.scl      (importación SCL externa)
+scl-examples/FB_BasicLatch.scl           (importación SCL externa)
+scl-examples/FB_TimerCounterDemo.scl     (importación SCL externa)
+scl-examples/FB_StepSequenceDemo.scl     (importación SCL externa)
 ```
 
 > **Utiliza SCL externo para todos los FC/FB, no el DSL.** El DSL de `PlcBuildAndImport(kind=fc|fb)` solo acepta

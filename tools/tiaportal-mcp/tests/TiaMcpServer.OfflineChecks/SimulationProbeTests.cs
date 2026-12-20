@@ -63,7 +63,7 @@ namespace TiaMcpServer.OfflineChecks
             T.Eq("dictamen con TIA pero sin simulación", "none", none.Verdict);
             T.Eq("TIA sin simulación: V20 no utilizable", false, none.TiaStartSimulationUsable[20]);
             T.Check("sin simulación: la instalación es decisión del usuario",
-                    none.NextActions.Any(a => a.Contains("装与不装由你决定")));
+                    none.NextActions.Any(a => a.Contains("decisión tuya")));
 
             // ── Advanced incompleto: hay clave e interfaz pero no puede utilizarse ──
             var partialApi = SimulationProbe.Analyse(new SimulationEvidence
@@ -77,7 +77,7 @@ namespace TiaMcpServer.OfflineChecks
             T.Check("Advanced sin API no es utilizable", !partialApi.AdvancedUsable);
             T.Check("aconseja reparar o reinstalar sin instalar por el usuario",
                     partialApi.NextActions.Any(a => a.Contains("Repair")) &&
-                    partialApi.NextActions.All(a => !a.Contains("我来装")));
+                    partialApi.NextActions.All(a => !a.Contains("instalaré por ti")));
 
             var partialRuntime = SimulationProbe.Analyse(new SimulationEvidence
             {
@@ -96,7 +96,7 @@ namespace TiaMcpServer.OfflineChecks
             var withErr = SimulationProbe.Analyse(new SimulationEvidence
             {
                 InstalledProductKeys = new List<string> { "TIAP20" },
-                CollectionErrors = new List<string> { "读注册表 Registry64 视图失败：SecurityException" },
+                CollectionErrors = new List<string> { "Fallo al leer la vista Registry64 del registro: SecurityException" },
             });
             T.Check("los errores de recopilación aparecen como incógnitas",
                     withErr.Unknowns.Any(u => u.Contains("Registry64")));
@@ -114,17 +114,17 @@ namespace TiaMcpServer.OfflineChecks
 
             // ── No inferir licencias e indicar siempre que la inspección es de solo lectura ──
             T.Check("siempre indica que no se inspeccionó la licencia",
-                    r.NextActions.Any(a => a.Contains("授权")));
+                    r.NextActions.Any(a => a.Contains("licencia")));
             T.Check("siempre indica que la inspección es de solo lectura",
-                    r.NextActions.Any(a => a.Contains("只读")));
+                    r.NextActions.Any(a => a.Contains("solo lectura")));
 
             // ── Formato de salida ──
             var lines = SimulationProbe.Format(r);
-            T.Check("el formato comienza con el dictamen", lines[0].StartsWith("判定："), lines[0]);
-            T.Check("el formato incluye la sección de próximos pasos", lines.Any(l => l.Trim() == "下一步："));
+            T.Check("el formato comienza con el dictamen", lines[0].StartsWith("Dictamen: "), lines[0]);
+            T.Check("el formato incluye la sección de próximos pasos", lines.Any(l => l.Trim() == "Siguientes pasos:"));
             var blindLines = SimulationProbe.Format(blind);
             T.Check("el formato muestra las incógnitas cuando faltan datos",
-                    blindLines.Any(l => l.Contains("不确定")));
+                    blindLines.Any(l => l.Contains("Incierto")));
         }
     }
 }

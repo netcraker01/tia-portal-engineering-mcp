@@ -1,4 +1,4 @@
-﻿using ModelContextProtocol;
+using ModelContextProtocol;
 using ModelContextProtocol.Server;
 using System;
 using System.Collections.Generic;
@@ -47,7 +47,7 @@ namespace TiaMcpServer.ModelContextProtocol
             return list;
         }
 
-        [McpServerTool(Name = "ProbeS7CpuIdentity"), Description("[L2][PLC-Online] Read-only: connect to a physical CPU over the S7 protocol (ISO-on-TCP, port 102) and read its identification (module type, serial, names). Does NOT write, force, or change CPU mode. Use this first to confirm the IP belongs to the intended PLC before reading values. S7-1200/1500 use rack 0, slot 1.")]
+        [McpServerTool(Name = "ProbeS7CpuIdentity"), Description("[L2][PLC-Online] Solo lectura: conecta a una CPU física por el protocolo S7 (ISO-on-TCP, puerto 102) y lee su identificación (tipo de módulo, serie, nombres). NO escribe, fuerza ni cambia el modo de la CPU. Úsalo primero para confirmar que la IP pertenece al PLC previsto antes de leer valores. S7-1200/1500 usan rack 0, ranura 1.")]
         public static ResponseJsonReport ProbeS7CpuIdentity(
             [Description("ip: CPU IP address, e.g. '192.168.0.32'.")] string ip,
             [Description("rack: hardware rack number. S7-1200/1500 = 0.")] int rack = 0,
@@ -89,7 +89,7 @@ namespace TiaMcpServer.ModelContextProtocol
             }
         }
 
-        [McpServerTool(Name = "ReadPlcLiveValuesS7"), Description("[L2][PLC-Online] Read-only FAST live values from a physical CPU over the S7 protocol (port 102), independent of TIA Openness. Give absolute S7 addresses (DB10.DBD0:REAL, DB1.DBX2.3, M0.0, MW12, DB5.DBD8:DINT). Returns current values in one round-trip (typically tens of ms). NEVER writes/forces. Preconditions for S7-1200/1500: enable 'Permit PUT/GET access' on the CPU and read NON-optimized DBs (M/I/Q are unrestricted). Use expectModuleContains to hard-guard the target identity.")]
+        [McpServerTool(Name = "ReadPlcLiveValuesS7"), Description("[L2][PLC-Online] Valores en vivo RÁPIDOS de solo lectura desde una CPU física por el protocolo S7 (puerto 102), independientes de TIA Openness. Da direcciones S7 absolutas (DB10.DBD0:REAL, DB1.DBX2.3, M0.0, MW12, DB5.DBD8:DINT). Devuelve los valores actuales en una sola ida y vuelta (típicamente decenas de ms). NUNCA escribe/fuerza. Precondiciones para S7-1200/1500: habilita 'Permit PUT/GET access' en la CPU y lee DBs NO optimizadas (M/I/Q no tienen restricciones). Usa expectModuleContains para blindar la identidad del destino.")]
         public static ResponseJsonReport ReadPlcLiveValuesS7(
             [Description("ip: CPU IP address, e.g. '192.168.0.32'.")] string ip,
             [Description("itemsJson: JSON array or comma-separated list of absolute S7 addresses, e.g. [\"DB10.DBD0:REAL\",\"DB10.DBD4:REAL\",\"M0.0\"].")] string itemsJson,
@@ -187,7 +187,7 @@ namespace TiaMcpServer.ModelContextProtocol
             }
         }
 
-        [McpServerTool(Name = "SamplePlcLiveValuesS7"), Description("[L2][PLC-Online] Read-only TREND sampling over the S7 protocol (port 102): on one open connection, read a set of absolute S7 addresses every intervalMs for up to durationMs (hard-capped at 120 s / 5000 samples), returning a time series per address plus min/max/avg of the numeric ones. Ideal for capturing a PID step response or watching a signal move over time. NEVER writes/forces. The call BLOCKS for ~durationMs while it samples. Same address syntax and identity guard as ReadPlcLiveValuesS7.")]
+        [McpServerTool(Name = "SamplePlcLiveValuesS7"), Description("[L2][PLC-Online] Muestreo de TENDENCIA de solo lectura por el protocolo S7 (puerto 102): sobre una conexión abierta, lee un conjunto de direcciones S7 absolutas cada intervalMs hasta durationMs (límite duro de 120 s / 5000 muestras), devolviendo una serie temporal por dirección más mín/máx/prom de las numéricas. Ideal para capturar la respuesta a un escalón de un PID o vigilar cómo se mueve una señal en el tiempo. NUNCA escribe/fuerza. La llamada BLOQUEA durante ~durationMs mientras muestrea. Misma sintaxis de direcciones y guarda de identidad que ReadPlcLiveValuesS7.")]
         public static ResponseJsonReport SamplePlcLiveValuesS7(
             [Description("ip: CPU IP address, e.g. '192.168.0.32'.")] string ip,
             [Description("itemsJson: JSON array or comma-separated list of absolute S7 addresses, e.g. [\"DB10.DBD0:REAL\",\"M0.0\"].")] string itemsJson,
@@ -254,10 +254,10 @@ namespace TiaMcpServer.ModelContextProtocol
             }
         }
 
-        [McpServerTool(Name = "TraceTagCause"), Description("[L2][PLC-Online] Answer 'why is tag X this value / what sets it' by static analysis of the OFFLINE project. Read-only: exports code blocks to SimaticML and finds every network that WRITES the tag (LAD coils S/R/=, or StructuredText ':=' assignments) plus the gating condition operands in those networks. Cross-reference service is not needed. Then live-read the returned gatingConditions with ReadPlcLiveValuesS7 to see which condition is currently driving the value. Tip: pass blockScope to limit which blocks are scanned (faster). NOTE: block export needs the project OFFLINE in TIA — Openness cannot export blocks while it is connected online to the PLC.")]
+        [McpServerTool(Name = "TraceTagCause"), Description("[L2][PLC-Online] Responde a 'por qué la variable X tiene este valor / qué la establece' mediante análisis estático del proyecto OFFLINE. Solo lectura: exporta bloques de código a SimaticML y encuentra toda red que ESCRIBE la variable (bobinas S/R/= de LAD, o asignaciones ':=' de StructuredText) junto a los operandos de condición de habilitación en esas redes. No se necesita el servicio de referencia cruzada. Luego lee en vivo las gatingConditions devueltas con ReadPlcLiveValuesS7 para ver qué condición está moviendo actualmente el valor. Consejo: pasa blockScope para limitar qué bloques se escanean (más rápido). NOTA: la exportación de bloques necesita el proyecto FUERA DE LÍNEA en TIA — Openness no puede exportar bloques mientras está conectado en línea al PLC.")]
         public static ResponseJsonReport TraceTagCause(
-            [Description("softwarePath: PLC software path from GetProjectTree, e.g. '安全PLC'.")] string softwarePath,
-            [Description("tag: symbol to trace. Accepts a full path ('Crew_Data.Saddle_locationX') or a member name ('故障代码'). Quotes/whitespace are ignored.")] string tag,
+            [Description("softwarePath: ruta del software PLC de GetProjectTree, p. ej. '安全PLC'.")] string softwarePath,
+            [Description("tag: símbolo a rastrear. Acepta una ruta completa ('Crew_Data.Saddle_locationX') o un nombre de miembro ('故障代码'). Se ignoran comillas y espacios.")] string tag,
             [Description("blockScope: optional regex to limit scanned code blocks by name (e.g. 'FC|Main'). Empty scans all code blocks.")] string blockScope = "")
         {
             try
@@ -274,7 +274,7 @@ namespace TiaMcpServer.ModelContextProtocol
 
         [McpServerTool(Name = "TraceTagCauseLive"), Description("[L2][PLC-Online] Live causal trace: runs the offline TraceTagCause to find what writes a tag and its gating conditions, then resolves each gating operand to an absolute address via the PLC tag table and LIVE-READS the resolvable ones over S7 (port 102) — so you see which interlock/condition is currently TRUE and driving the value. Read-only. Operands that are DB members / optimized / symbolic have no absolute PLC-tag address and are returned unresolved (read those via OPC UA). Requires the CPU ip; for the offline-only trace use TraceTagCause. NOTE: the offline block export needs the project OFFLINE in TIA (Openness cannot export in online mode); the S7 live-read is a separate direct connection, unaffected by going offline.")]
         public static ResponseJsonReport TraceTagCauseLive(
-            [Description("softwarePath: PLC software path from GetProjectTree, e.g. '安全PLC'.")] string softwarePath,
+            [Description("softwarePath: ruta del software PLC de GetProjectTree, p. ej. '安全PLC'.")] string softwarePath,
             [Description("tag: symbol to trace (full path or member name; quotes/whitespace ignored).")] string tag,
             [Description("ip: CPU IP address for the live read, e.g. '192.168.0.32'.")] string ip,
             [Description("rack: hardware rack. S7-1200/1500 = 0.")] int rack = 0,
@@ -345,7 +345,7 @@ namespace TiaMcpServer.ModelContextProtocol
             }
         }
 
-        [McpServerTool(Name = "GetPlcRunStateS7"), Description("[L2][PLC-Online] Read-only: read the CPU operating mode (RUN / STOP / UNKNOWN) over the S7 protocol (port 102) — something TIA Openness cannot do. Also returns the CPU clock and a best-effort raw diagnostic-buffer dump (event IDs in hex + raw bytes; full event text needs TIA's text database, and SZL may be unavailable on some S7-1200 CPUs — reported cleanly). Never writes/forces/changes mode.")]
+        [McpServerTool(Name = "GetPlcRunStateS7"), Description("[L2][PLC-Online] Solo lectura: lee el modo de funcionamiento de la CPU (RUN / STOP / UNKNOWN) mediante el protocolo S7 (puerto 102), algo que TIA Openness no puede hacer. También devuelve el reloj de la CPU y, según las posibilidades disponibles, un volcado sin procesar del búfer de diagnóstico (identificadores de evento en hexadecimal y bytes sin procesar; el texto completo de los eventos requiere la base de datos de textos de TIA y SZL puede no estar disponible en algunas CPU S7-1200, lo que se notifica de forma clara). Nunca escribe, fuerza valores ni cambia el modo.")]
         public static ResponseJsonReport GetPlcRunStateS7(
             [Description("ip: CPU IP address, e.g. '192.168.0.32'.")] string ip,
             [Description("rack: hardware rack. S7-1200/1500 = 0.")] int rack = 0,
@@ -393,9 +393,9 @@ namespace TiaMcpServer.ModelContextProtocol
             }
         }
 
-        [McpServerTool(Name = "MonitorWatchTableLiveS7"), Description("[L2][PLC-Online] Read-only: live-monitor an existing TIA watch table. Reads the table's entry addresses (Openness, read-only) and live-reads them over the S7 protocol (port 102). Returns name/address/value rows. Never edits the watch table, writes, or forces. Absolute-address entries (e.g. %DB1.DBW0, %MW4) are read; symbolic/optimized entries are listed as unresolved (use OPC UA for those). Identity guard via expectModuleContains. Use GetPlcWatchTables to list table names.")]
+        [McpServerTool(Name = "MonitorWatchTableLiveS7"), Description("[L2][PLC-Online] Solo lectura: monitoriza en vivo una tabla de supervisión TIA existente. Lee las direcciones de entrada de la tabla (Openness, solo lectura) y las lee en vivo por el protocolo S7 (puerto 102). Devuelve filas nombre/dirección/valor. Nunca edita la tabla de supervisión, escribe ni fuerza. Las entradas con dirección absoluta (p. ej. %DB1.DBW0, %MW4) se leen; las entradas simbólicas/optimizadas se listan como no resueltas (usa OPC UA para esas). Guarda de identidad mediante expectModuleContains. Usa GetPlcWatchTables para listar nombres de tablas.")]
         public static ResponseJsonReport MonitorWatchTableLiveS7(
-            [Description("softwarePath: PLC software path, e.g. '安全PLC'.")] string softwarePath,
+            [Description("softwarePath: ruta del software PLC, p. ej. '安全PLC'.")] string softwarePath,
             [Description("watchTableName: existing watch table name from GetPlcWatchTables.")] string watchTableName,
             [Description("ip: CPU IP address, e.g. '192.168.0.32'.")] string ip,
             [Description("rack: hardware rack. S7-1200/1500 = 0.")] int rack = 0,

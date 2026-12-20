@@ -2010,7 +2010,7 @@
         "regexName",
         "overwrite"
       ],
-      "description": "[L2][HMI]Batch import HMI tag table .xml files from a directory (best-effort)"
+      "description": "[L2][HMI] Importa por lotes archivos .xml de tablas de variables HMI desde un directorio (con mejor esfuerzo)"
     },
     {
       "name": "ImportMasterCopyFromGlobalLibrary",
@@ -2027,7 +2027,7 @@
         "left",
         "top"
       ],
-      "description": "[L2][HMI-Library] Import one MasterCopy from a TIA global library into a real Unified HMI screen and return ScreenItems readback evidence. This modifies the project, must be tried in a temporary project first, and reports failure unless the imported item is visible after readback."
+      "description": "[L2][HMI-Library] Importa un MasterCopy desde una biblioteca global de TIA en una pantalla real de Unified HMI y devuelve evidencia de lectura de vuelta de los ScreenItems. Esto modifica el proyecto; debe probarse primero en un proyecto temporal, e informa de fallo a menos que el elemento importado sea visible tras la lectura de vuelta."
     },
     {
       "name": "ImportOpcUaInterface",
@@ -2040,7 +2040,7 @@
         "importPath",
         "interfaceType"
       ],
-      "description": "[L2][PLC-OpcUA][PreCondition:Connect+OpenProject] Import an OPC UA server interface or reference namespace from an XML file. If an interface with the same name (derived from the file name) already exists, it is updated in place. Otherwise a new interface is created. Download to PLC after import to apply changes to the CPU. interfaceType: 'ServerInterface' (default), 'ReferenceNamespace'."
+      "description": "[L2][PLC-OpcUA][PreCondición:Connect+OpenProject] Importa una interfaz de servidor OPC UA o un espacio de nombres de referencia desde un archivo XML. Si ya existe una interfaz con el mismo nombre (derivado del nombre del archivo), se actualiza en el lugar. En caso contrario se crea una interfaz nueva. Descarga al PLC tras importar para aplicar los cambios en la CPU. interfaceType: 'ServerInterface' (predeterminado), 'ReferenceNamespace'."
     },
     {
       "name": "ImportPlcExternalSource",
@@ -2073,7 +2073,7 @@
         "stopOnImportFailure",
         "dryRun"
       ],
-      "description": "[L2][PLC-Software] HIGH-LEVEL batch import tool. Recursively scans a directory for PLC XML files, auto-classifies them as UDT/TagTable/Block, imports in correct dependency order (UDTs first, then tag tables, then blocks), and optionally compiles. Requires: Connect + OpenProject. Best for importing a full exported PLC program or a set of generated XML blocks."
+      "description": "[L2][PLC-Software] Herramienta de importación por lotes de ALTO NIVEL. Escanea un directorio en recursivo buscando archivos XML de PLC, los clasifica automáticamente como UDT/TagTable/Block, importa en el orden correcto de dependencias (primero UDTs, luego tablas de variables, luego bloques) y opcionalmente compila. Requiere: Connect + OpenProject. Ideal para importar un programa PLC exportado completo o un conjunto de bloques XML generados."
     },
     {
       "name": "ImportPlcTagTable",
@@ -2101,7 +2101,7 @@
         "regexName",
         "overwrite"
       ],
-      "description": "[L2][PLC-Software]Batch import PLC tag table .xml files from a directory (best-effort)"
+      "description": "[L2][PLC-Software] Importa por lotes archivos .xml de tablas de variables PLC desde un directorio (con mejor esfuerzo)"
     },
     {
       "name": "ImportTechnologyObject",
@@ -2129,7 +2129,7 @@
         "regexName",
         "overwrite"
       ],
-      "description": "[L2][PLC-Software]Batch import PLC technology object .xml files from a directory (best-effort)"
+      "description": "[L2][PLC-Software] Importa por lotes archivos .xml de objetos tecnológicos PLC desde un directorio (con mejor esfuerzo)"
     },
     {
       "name": "ImportType",
@@ -2142,7 +2142,7 @@
         "groupPath",
         "importPath"
       ],
-      "description": "[L1][PLC-Software]Import a type from file into the plc software"
+      "description": "[L1][PLC-Software] Importa un tipo desde un archivo al software del PLC"
     },
     {
       "name": "InvokeObject",
@@ -2158,7 +2158,7 @@
         "softwarePath",
         "allowWrite"
       ],
-      "description": "[L2][Reflection]Invoke an Openness method via reflection. Default is read-oriented; set allowWrite=true only after DescribeObject confirms the target method/signature. This is the generic bridge for public API operations not yet wrapped by MCP."
+      "description": "[L2][Reflection] Invoca un método de Openness por reflexión. El valor predeterminado es de orientación a lectura; establece allowWrite=true solo después de que DescribeObject confirme el método/firma destino. Este es el puente genérico para operaciones de la API pública aún no envueltas por MCP."
     },
     {
       "name": "InvokeService",
@@ -2175,7 +2175,7 @@
         "softwarePath",
         "allowWrite"
       ],
-      "description": "[L2][Reflection]GetService bridge: invoke a method on a service object (by type name suffix) from a target object."
+      "description": "[L2][Reflection] Puente GetService: invoca un método sobre un objeto de servicio (por sufijo de nombre de tipo) desde un objeto destino."
     },
     {
       "name": "LintPlcSclSource",
@@ -2209,7 +2209,7 @@
         "tool",
         "limit"
       ],
-      "description": "[L1][Exports] List the export handles currently held by this engine session — id, the tool that produced each one, its target, age, and total size. Use it when you have lost an exportId, or to check what is still available before paging."
+      "description": "[L1][Exports] Lista los manejadores de exportación que esta sesión del motor retiene actualmente — id, la herramienta que produjo cada uno, su destino, antigüedad y tamaño total. Úsala cuando hayas perdido un exportId, o para comprobar qué sigue disponible antes de paginar."
     },
     {
       "name": "ListObjectChildren",
@@ -2224,7 +2224,7 @@
         "softwarePath",
         "limit"
       ],
-      "description": "[L2][Reflection]List child items from an enumerable Openness property, e.g. Devices, DeviceItems, Connections, Screens, Blocks. Use to discover paths instead of guessing."
+      "description": "[L2][Reflection] Lista elementos hijos de una propiedad enumerable de Openness, p. ej. Devices, DeviceItems, Connections, Screens, Blocks. Úsala para descubrir rutas en vez de adivinar."
     },
     {
       "name": "ListPortalProcessProjects",
@@ -2233,7 +2233,7 @@
       "method": "ListPortalProcessProjects",
       "returnType": "",
       "parameters": [],
-      "description": "[L1][Portal]List running TIA Portal processes and the projects/sessions visible in each process."
+      "description": "[L1][Portal] Lista los procesos de TIA Portal en ejecución y los proyectos/sesiones visibles en cada proceso."
     },
     {
       "name": "ListUnifiedHmiApiTypes",
@@ -2245,7 +2245,7 @@
         "nameContains",
         "limit"
       ],
-      "description": "[L2][HMI-Unified]List loaded WinCC Unified HMI API types/enums by name filter, useful for discovering event and dynamization types."
+      "description": "[L2][HMI-Unified] Lista los tipos/enums cargados de la API de WinCC Unified HMI por filtro de nombre, útil para descubrir tipos de eventos y dinamizaciones."
     },
     {
       "name": "MonitorWatchTableLiveS7",
@@ -2261,7 +2261,7 @@
         "slot",
         "expectModuleContains"
       ],
-      "description": "[L2][PLC-Online] Read-only: live-monitor an existing TIA watch table. Reads the table's entry addresses (Openness, read-only) and live-reads them over the S7 protocol (port 102). Returns name/address/value rows. Never edits the watch table, writes, or forces. Absolute-address entries (e.g. %DB1.DBW0, %MW4) are read; symbolic/optimized entries are listed as unresolved (use OPC UA for those). Identity guard via expectModuleContains. Use GetPlcWatchTables to list table names."
+      "description": "[L2][PLC-Online] Solo lectura: monitoriza en vivo una tabla de supervisión TIA existente. Lee las direcciones de entrada de la tabla (Openness, solo lectura) y las lee en vivo por el protocolo S7 (puerto 102). Devuelve filas nombre/dirección/valor. Nunca edita la tabla de supervisión, escribe ni fuerza. Las entradas con dirección absoluta (p. ej. %DB1.DBW0, %MW4) se leen; las entradas simbólicas/optimizadas se listan como no resueltas (usa OPC UA para esas). Guarda de identidad mediante expectModuleContains. Usa GetPlcWatchTables para listar nombres de tablas."
     },
     {
       "name": "MoveBlocksToGroup",
@@ -2276,7 +2276,7 @@
         "blockType",
         "autoCreateGroup"
       ],
-      "description": "[L2][PLC-Software] Bulk-organize PLC blocks into a program-block group. Moves EVERY block matching the optional nameRegex / blockType filter (blockType e.g. 'FB','FC','DB','OB') into targetGroupPath. Openness cannot reparent a block, so each is exported, deleted, and re-imported into the target group (SIMATIC SD .s7dcl preferred, SimaticML XML fallback). Per-item failures are reported, not fatal. autoCreateGroup creates the target path if missing. Requires: Connect + OpenProject + blocks consistent. After moving, call CompileAndDiagnosePlc to confirm 0 errors."
+      "description": "[L2][PLC-Software] Organiza en masa bloques PLC en un grupo de bloques de programa. Mueve CADA bloque que coincida con el filtro opcional nameRegex / blockType (blockType p. ej. 'FB','FC','DB','OB') a targetGroupPath. Openness no puede reparentar un bloque, así que cada uno se exporta, se borra y se reimporta en el grupo destino (SIMATIC SD .s7dcl preferido, XML SimaticML como alternativa). Los fallos por elemento se informan, no son fatales. autoCreateGroup crea la ruta destino si falta. Requiere: Connect + OpenProject + bloques consistentes. Tras mover, llama a CompileAndDiagnosePlc para confirmar 0 errores."
     },
     {
       "name": "MoveBlockToGroup",
@@ -2290,7 +2290,7 @@
         "targetGroupPath",
         "autoCreateGroup"
       ],
-      "description": "[L2][PLC-Software] Move/organize an existing block into a program-block group (found anywhere by exact name). Openness cannot reparent a block, so this exports the block, deletes it, and re-imports it into the target group (SIMATIC SD .s7dcl preferred, SimaticML XML fallback for STL/mixed-language). The block number and references are preserved. autoCreateGroup creates the target group path if missing. Requires: Connect + OpenProject + block consistent (compile first). After moving, call CompileAndDiagnosePlc to confirm 0 errors. Note: avoid moving OBs with event bindings via this round-trip."
+      "description": "[L2][PLC-Software] Mueve/organiza un bloque existente en un grupo de bloques de programa (encontrado en cualquier parte por nombre exacto). Openness no puede reparentar un bloque, así que esto exporta el bloque, lo borra y lo reimporta en el grupo destino (SIMATIC SD .s7dcl preferido, XML SimaticML como alternativa para STL/lenguaje mixto). El número de bloque y las referencias se preservan. autoCreateGroup crea la ruta del grupo destino si falta. Requiere: Connect + OpenProject + bloque consistente (compila primero). Tras mover, llama a CompileAndDiagnosePlc para confirmar 0 errores. Nota: evita mover OBs con bindings de eventos mediante esta ida y vuelta."
     },
     {
       "name": "OpenProject",
@@ -2301,7 +2301,7 @@
       "parameters": [
         "path"
       ],
-      "description": "[L1][Project] Open a local TIA Portal project (.apXX) or multi-user session (.alsXX) file, where XX is the TIA version number (e.g. .ap21, .als21). Requires: Connect. Closes any currently open project first. After success, call GetProjectTree to explore its structure."
+      "description": "[L1][Project] Abre un archivo de proyecto local de TIA Portal (.apXX) o de sesión multiusuario (.alsXX), donde XX es el número de versión de TIA (p. ej. .ap21, .als21). Requiere: Connect. Cierra primero cualquier proyecto abierto actualmente. Tras el éxito, llama a GetProjectTree para explorar su estructura."
     },
     {
       "name": "PlanGlobalLibraryTemplateReuse",
@@ -2313,7 +2313,7 @@
         "libraryPath",
         "templateIntentJson"
       ],
-      "description": "[L2][HMI-Library] Plan the commercial fallback when direct MasterCopy import is not publicly verifiable: learn reference/global-library template evidence and rebuild screens with native Unified HMI MCP theme/layout/action tools. Offline planning only; it does not import library content or modify projects."
+      "description": "[L2][HMI-Library] Planifica el plan alternativo comercial cuando la importación directa de MasterCopy no es verificable públicamente: aprende la evidencia de plantillas de la biblioteca de referencia/global y reconstruye pantallas con las herramientas MCP nativas de Unified HMI para tema/disposición/acciones. Solo planificación offline; no importa contenido de bibliotecas ni modifica proyectos."
     },
     {
       "name": "PlanHardwareNetworkConfiguration",
@@ -2324,7 +2324,7 @@
       "parameters": [
         "planJson"
       ],
-      "description": "[L2][Hardware][Offline] Validate a hardware network operation plan without connecting to TIA Portal or modifying a project. Use this before EnsureSubnet/AttachDeviceNodeToSubnet/SetCpuCommonSettings; rejects guessed paths, unsafe subnet types, invalid IP/mask/gateway, and CPU settings without exactAttributes."
+      "description": "[L2][Hardware][Offline] Valida un plan de operación de red de hardware sin conectar a TIA Portal ni modificar un proyecto. Úsalo antes de EnsureSubnet/AttachDeviceNodeToSubnet/SetCpuCommonSettings; rechaza rutas adivinadas, tipos de subred no seguros, IP/máscara/puerta de enlace no válidos y ajustes de CPU sin exactAttributes."
     },
     {
       "name": "PlanOnlineReadOnlyDataProvider",
@@ -2338,7 +2338,7 @@
         "tagPathsJson",
         "optionsJson"
       ],
-      "description": "[L2][PLC-Online] Plan the commercial current-value path through an external read-only data provider such as opcua or s7-readonly. This is a preflight only: it does not connect, write PLC values, modify watch tables, go online/offline through TIA, or use force operations."
+      "description": "[L2][PLC-Online] Planifica la ruta comercial de valores actuales mediante un proveedor de datos externo de solo lectura, como opcua o s7-readonly. Esto es solo una comprobación previa: no conecta, escribe valores PLC, modifica tablas de supervisión, pasa en línea/fuera de línea por TIA ni usa operaciones de forzado."
     },
     {
       "name": "PlanOnlineReadOnlyMonitoring",
@@ -2369,7 +2369,7 @@
         "compileAfter",
         "dryRun"
       ],
-      "description": "[L1][PLC-Software] MAIN tool for creating new PLC blocks from natural language. Build one PLC artifact (UDT/tag table/GlobalDB/FC/FB) from structured JSON, then optionally import and compile. Use dryRun=true first to validate. Workflow: describe block in JSON → dryRun → review → dryRun=false to import. Replaces the multi-step Build*Xml + ImportBlock sequence."
+      "description": "[L1][PLC-Software] Herramienta PRINCIPAL para crear bloques PLC nuevos desde lenguaje natural. Construye un artefacto PLC (UDT/tabla de variables/GlobalDB/FC/FB) desde JSON estructurado y opcionalmente lo importa y compila. Usa primero dryRun=true para validar. Flujo: describe el bloque en JSON → dryRun → revisa → dryRun=false para importar. Sustituye a la secuencia multi-paso Build*Xml + ImportBlock."
     },
     {
       "name": "PlugDeviceItem",
@@ -2385,7 +2385,7 @@
         "name",
         "dryRun"
       ],
-      "description": "[L2][Hardware][Destructive] Insert a SUBMODULE into an existing device: signal board (SB, e.g. SB 1221 6ES7221-3BD30-0XB0), signal module (SM), or communication module (CM). This is the 'InsertDeviceItem' / 'AddSignalBoard' operation — AddDevice only creates whole stations and cannot plug boards into a CPU. Defaults to dryRun=true, which runs a REAL TIA feasibility check (CanPlugNew) without writing. Pass positionNumber=-1 to let the server pick a free slot reported by TIA; slot numbers are never hardcoded — use GetDevicePlugLocations to see them. After a successful plug the module is read back and verified (IsPlugged / name / slot). This tool does NOT set addresses: to make the inputs start at %I2.0, call SetDeviceItemIoAddress afterwards with startAddress=2, then CompileSoftware and SaveProject. Failures are reported by category: SlotOccupied, SlotNotAvailable, OrderNumberNotFound, NotSupportedByDevice, PlugFailed, VerifyFailed."
+      "description": "[L2][Hardware][Destructivo] Inserta un SUBMÓDULO en un dispositivo existente: placa de señal (SB, p. ej. SB 1221 6ES7221-3BD30-0XB0), módulo de señal (SM) o módulo de comunicación (CM). Esta es la operación 'InsertDeviceItem' / 'AddSignalBoard' — AddDevice solo crea estaciones completas y no puede insertar placas en una CPU. Por defecto dryRun=true, que ejecuta una VERIFICACIÓN de viabilidad REAL en TIA (CanPlugNew) sin escribir. Pasa positionNumber=-1 para que el servidor elija una ranura libre informada por TIA; los números de ranura nunca están codificados — usa GetDevicePlugLocations para verlos. Tras una inserción exitosa el módulo se relee y verifica (IsPlugged / nombre / ranura). Esta herramienta NO establece direcciones: para que las entradas empiecen en %I2.0, llama después a SetDeviceItemIoAddress con startAddress=2, y luego CompileSoftware y SaveProject. Los fallos se informan por categoría: SlotOccupied, SlotNotAvailable, OrderNumberNotFound, NotSupportedByDevice, PlugFailed, VerifyFailed."
     },
     {
       "name": "ProbeGlobalLibrary",
@@ -2397,7 +2397,7 @@
         "libraryPath",
         "maxItems"
       ],
-      "description": "[L2][HMI-Library]Open a TIA global library (.al21) read-only/best-effort and list accessible master copies/types/folders through public/reflection APIs. It does not import library content."
+      "description": "[L2][HMI-Library] Abre una biblioteca global de TIA (.al21) en solo lectura/con mejor esfuerzo y lista master copies/tipos/carpetas accesibles mediante APIs públicas/reflexión. No importa contenido de la biblioteca."
     },
     {
       "name": "ProbeHardwareHmiConnectionOwnerCandidates",
@@ -2410,7 +2410,7 @@
         "hmiRootPath",
         "deepScan"
       ],
-      "description": "[L2][Hardware]Enumerate candidate owner objects for hardware HMI connection creation without calling GetService on each high-level object."
+      "description": "[L2][Hardware] Enumera objetos candidatos a propietaria para la creación de conexiones HMI de hardware sin llamar a GetService sobre cada objeto de alto nivel."
     },
     {
       "name": "ProbeHardwareHmiConnectionWhitelistedServices",
@@ -2423,7 +2423,7 @@
         "hmiRootPath",
         "deepScan"
       ],
-      "description": "[L2][Hardware]Read-only scan of whitelisted services on safe hardware HMI connection owner candidates. Does not create connections and skips high-level project/composition objects to avoid hangs."
+      "description": "[L2][Hardware] Escaneo de solo lectura de los servicios en lista blanca sobre candidatos seguros a propietarios de conexiones HMI de hardware. No crea conexiones y omite objetos de alto nivel de proyecto/composición para evitar bloqueos."
     },
     {
       "name": "ProbePlcMonitorOnlineCapabilities",
@@ -2434,7 +2434,7 @@
       "parameters": [
         "softwarePath"
       ],
-      "description": "[L2][PLC-Online]Read-only probe for PLC online/offline/watch/monitor API surfaces. It does not go online/offline, change watch tables, write values, or touch restricted safety APIs."
+      "description": "[L2][PLC-Online] Sondeo de solo lectura de las superficies API de en línea/fuera de línea/supervisión/monitorización del PLC. No pasa en línea/fuera de línea, cambia tablas de supervisión, escribe valores ni toca APIs de seguridad restringidas."
     },
     {
       "name": "ProbeS7CpuIdentity",
@@ -2447,7 +2447,7 @@
         "rack",
         "slot"
       ],
-      "description": "[L2][PLC-Online] Read-only: connect to a physical CPU over the S7 protocol (ISO-on-TCP, port 102) and read its identification (module type, serial, names). Does NOT write, force, or change CPU mode. Use this first to confirm the IP belongs to the intended PLC before reading values. S7-1200/1500 use rack 0, slot 1."
+      "description": "[L2][PLC-Online] Solo lectura: conecta a una CPU física por el protocolo S7 (ISO-on-TCP, puerto 102) y lee su identificación (tipo de módulo, serie, nombres). NO escribe, fuerza ni cambia el modo de la CPU. Úsalo primero para confirmar que la IP pertenece al PLC previsto antes de leer valores. S7-1200/1500 usan rack 0, ranura 1."
     },
     {
       "name": "ProbeSimulationCapability",
@@ -2485,7 +2485,7 @@
         "expectModuleContains",
         "devicePath"
       ],
-      "description": "[L2][PLC-Online] Read-only FAST live values from a physical CPU over the S7 protocol (port 102), independent of TIA Openness. Give absolute S7 addresses (DB10.DBD0:REAL, DB1.DBX2.3, M0.0, MW12, DB5.DBD8:DINT). Returns current values in one round-trip (typically tens of ms). NEVER writes/forces. Preconditions for S7-1200/1500: enable 'Permit PUT/GET access' on the CPU and read NON-optimized DBs (M/I/Q are unrestricted). Use expectModuleContains to hard-guard the target identity."
+      "description": "[L2][PLC-Online] Valores en vivo RÁPIDOS de solo lectura desde una CPU física por el protocolo S7 (puerto 102), independientes de TIA Openness. Da direcciones S7 absolutas (DB10.DBD0:REAL, DB1.DBX2.3, M0.0, MW12, DB5.DBD8:DINT). Devuelve los valores actuales en una sola ida y vuelta (típicamente decenas de ms). NUNCA escribe/fuerza. Precondiciones para S7-1200/1500: habilita 'Permit PUT/GET access' en la CPU y lee DBs NO optimizadas (M/I/Q no tienen restricciones). Usa expectModuleContains para blindar la identidad del destino."
     },
     {
       "name": "ReadPlcWatchTableCurrentValuesReadOnly",
@@ -2498,7 +2498,7 @@
         "watchTableName",
         "maxEntries"
       ],
-      "description": "[L2][PLC-Online] Read current/monitor value properties from an existing PLC watch table only. It does not create/modify watch tables, write PLC values, go offline, or use force operations."
+      "description": "[L2][PLC-Online] Lee solo las propiedades de valor actual/monitorización de una tabla de supervisión PLC existente. No crea/modifica tablas de supervisión, escribe valores PLC, se pone fuera de línea ni usa operaciones de forzado."
     },
     {
       "name": "RegenerateBlockFromSource",
@@ -2511,7 +2511,7 @@
         "groupPath",
         "sourceFilePath"
       ],
-      "description": "[L2][PLC-Software] Re-import an (already edited) block source file — the V18 'edit → re-import' step that pairs with ExportBlockSourceUtf8. Normalizes the file to UTF-8 WITH BOM first (Chinese comments never mojibake), then feeds it through ImportBlock. Accepts both SimaticML .xml and SCL/.s7dcl text. After re-import, run CompileAndDiagnosePlc (or GetCompileDiagnostics) to verify. To add interface variables, use ImportBlockInterface instead of hand-editing. Requires: Connect + OpenProject. groupPath is where the block should live, e.g. 'Program blocks' or its current group."
+      "description": "[L2][PLC-Software] Reimporta el archivo fuente de un bloque (ya editado) — el paso 'editar → reimportar' de V18 que empareja con ExportBlockSourceUtf8. Normaliza primero el archivo a UTF-8 CON BOM (los comentarios chinos nunca salen ilegibles) y luego lo alimenta a ImportBlock. Acepta SimaticML .xml y texto SCL/.s7dcl. Tras reimportar, ejecuta CompileAndDiagnosePlc (o GetCompileDiagnostics) para verificar. Para añadir variables de interfaz, usa ImportBlockInterface en vez de editar a mano. Requiere: Connect + OpenProject. groupPath es donde debe vivir el bloque, p. ej. 'Program blocks' o su grupo actual."
     },
     {
       "name": "RepairAndReimportBlock",
@@ -2540,7 +2540,7 @@
         "expectedPlcSoftwarePath",
         "expectedHmiSoftwarePath"
       ],
-      "description": "[L0][Diagnostics]Run a read-only MCP/TIA readiness self-test. It checks Openness group membership, connection state, visible portal processes, optional automation context, and optional project tree readback without writing to the project."
+      "description": "[L0][Diagnostics] Ejecuta un autotest de solo lectura de disponibilidad MCP/TIA. Comprueba la membresía en el grupo Openness, el estado de conexión, los procesos del portal visibles, el contexto de automatización opcional y la lectura de vuelta opcional del árbol de proyectos sin escribir en el proyecto."
     },
     {
       "name": "RunClassicHmiOfflineValidationSuite",
@@ -2551,7 +2551,7 @@
       "parameters": [
         "reportDirectory"
       ],
-      "description": "[L2][HMI]Offline-only helper: run the Classic/Basic HMI validation suite covering PLC symbol extraction, HMI package generation, HMI tag references, and PLC-HMI sync positive/negative gates. It writes reports only to the requested report directory."
+      "description": "[L2][HMI] Ayudante solo offline: ejecuta la suite de validación Classic/Basic HMI que cubre extracción de símbolos PLC, generación del paquete HMI, referencias de variables HMI y compuertas positivas/negativas de sincronización PLC-HMI. Solo escribe informes en el directorio de informes solicitado."
     },
     {
       "name": "RunClassicHmiTemporaryImportPreflight",
@@ -2563,7 +2563,7 @@
         "workspaceRoot",
         "reportDirectory"
       ],
-      "description": "[L2][HMI]Offline-only helper: run the Classic/Basic HMI temporary-import preflight. It checks TIA V21 environment, Openness group, package files, PLC-HMI sync, and emits an import/readback plan without connecting to TIA Portal or creating projects."
+      "description": "[L2][HMI] Ayudante solo offline: ejecuta la comprobación previa de importación temporal de Classic/Basic HMI. Comprueba el entorno TIA V21, el grupo Openness, los archivos del paquete y la sincronización PLC-HMI, y emite un plan de importación/lectura de vuelta sin conectar a TIA Portal ni crear proyectos."
     },
     {
       "name": "RunHmiActionScriptRecipeSafetySelfTest",
@@ -2572,7 +2572,7 @@
       "method": "RunHmiActionScriptRecipeSafetySelfTest",
       "returnType": "",
       "parameters": [],
-      "description": "[L2][Diagnostics]Offline-only helper: prove deterministic HMI button action scripts are allowed only for safe set/reset/toggle bit recipes, while high-risk writes and unverified navigation/popup recipes are blocked."
+      "description": "[L2][Diagnostics] Ayudante solo offline: demuestra que los scripts deterministas de acción de botón HMI solo se permiten para recetas seguras de set/reset/toggle de bit, mientras que escrituras de alto riesgo y recetas de navegación/pop-up no verificadas quedan bloqueadas."
     },
     {
       "name": "RunHmiTemplatePlcSyncPrecheckSuite",
@@ -2586,7 +2586,7 @@
         "reportDirectory",
         "mappingFilePath"
       ],
-      "description": "[L2][Reports]Offline-only helper: verify Unified HMI template RequiredTags against real PLC tag/DB-member XML symbols before any HMI binding. It does not connect to TIA Portal or modify projects."
+      "description": "[L2][Reports] Ayudante solo offline: verifica las RequiredTags de plantillas Unified HMI contra los símbolos XML reales de variables/DB del PLC antes de cualquier binding HMI. No conecta a TIA Portal ni modifica proyectos."
     },
     {
       "name": "RunOnlineMonitoringSafetySelfTest",
@@ -2595,7 +2595,7 @@
       "method": "RunOnlineMonitoringSafetySelfTest",
       "returnType": "",
       "parameters": [],
-      "description": "[L0][Diagnostics]Run a static, read-only safety self-test for online monitoring guardrails. It does not connect to TIA Portal, open projects, modify watch tables, write PLC values, or expose forced-value operations."
+      "description": "[L0][Diagnostics] Ejecuta un autotest estático de seguridad de solo lectura para las salvaguardas de monitorización en línea. No conecta a TIA Portal, abre proyectos, modifica tablas de supervisión, escribe valores PLC ni expone operaciones de valor forzado."
     },
     {
       "name": "SamplePlcLiveValuesS7",
@@ -2613,7 +2613,7 @@
         "slot",
         "expectModuleContains"
       ],
-      "description": "[L2][PLC-Online] Read-only TREND sampling over the S7 protocol (port 102): on one open connection, read a set of absolute S7 addresses every intervalMs for up to durationMs (hard-capped at 120 s / 5000 samples), returning a time series per address plus min/max/avg of the numeric ones. Ideal for capturing a PID step response or watching a signal move over time. NEVER writes/forces. The call BLOCKS for ~durationMs while it samples. Same address syntax and identity guard as ReadPlcLiveValuesS7."
+      "description": "[L2][PLC-Online] Muestreo de TENDENCIA de solo lectura por el protocolo S7 (puerto 102): sobre una conexión abierta, lee un conjunto de direcciones S7 absolutas cada intervalMs hasta durationMs (límite duro de 120 s / 5000 muestras), devolviendo una serie temporal por dirección más mín/máx/prom de las numéricas. Ideal para capturar la respuesta a un escalón de un PID o vigilar cómo se mueve una señal en el tiempo. NUNCA escribe/fuerza. La llamada BLOQUEA durante ~durationMs mientras muestrea. Misma sintaxis de direcciones y guarda de identidad que ReadPlcLiveValuesS7."
     },
     {
       "name": "SaveAsProject",
@@ -2624,7 +2624,7 @@
       "parameters": [
         "newProjectPath"
       ],
-      "description": "[L2][Project]Save current TIA-Portal project/session with a new name"
+      "description": "[L2][Project] Guarda el proyecto/sesión actual de TIA Portal con un nombre nuevo"
     },
     {
       "name": "SaveExport",
@@ -2647,7 +2647,7 @@
       "method": "SaveProject",
       "returnType": "",
       "parameters": [],
-      "description": "[L1][Project] Save the currently open project or session to disk. Requires: Connect + OpenProject. Call after any significant change (device add, block import, HMI edit). Compile first if there are pending changes to ensure consistency."
+      "description": "[L1][Project] Guarda en disco el proyecto o sesión abierto actualmente. Requiere: Connect + OpenProject. Llámala tras cualquier cambio significativo (añadir dispositivo, importar bloque, editar HMI). Compila primero si hay cambios pendientes para asegurar la consistencia."
     },
     {
       "name": "ScaffoldProject",
@@ -2659,7 +2659,7 @@
         "spec",
         "dryRun"
       ],
-      "description": "[L1][Project] One-shot project generator: from a single JSON spec it creates the project, adds PLC (and optional Unified HMI) hardware, builds UDTs/global DBs/PLC tag tables, imports SCL external sources and LAD S7DCL documents, compiles, sets up the HMI connection/screens/tags, and saves — collapsing the ~20-step runbook into one call. Auto-connects if needed. Critical-step failures (connect/createProject/PLC device) abort; per-element failures are collected and reported. Spec keys: projectName(required); directoryPath?(default %TEMP%); plcName?(PLC_1); plcFamily?(S7-1500); plcMlfb?; hmiName?(omit to skip all HMI); hmiFamily?(WinCCUnifiedPC); hmiSoftwarePath?(HMI_RT_1); connectionName?(HMI_Connection_1); udt?/globalDb?/tagTable? = arrays of the same json objects PlcBuildAndImport accepts; sclSourceFiles? = array of .scl file paths; ladDocs? = array of {importPath,name}; hmiScreens? = array of {screenName,width,height,designJson(object)}; hmiTags? = array of {tagTableName?,tagName,hmiDataType?,plcTag?,address?}; compile?(true); save?(true). Returns a per-step report with compile error/warning counts. dryRun DEFAULTS TO TRUE (safety): the default call only validates the spec offline (PLC block JSON shapes, SCL/LAD file paths, designJson) WITHOUT connecting to TIA or creating anything; after a clean dry run, call again with dryRun=false to actually create the project."
+      "description": "[L1][Project] Generador de proyectos en una sola pasada: desde un único JSON spec crea el proyecto, añade el hardware PLC (y Unified HMI opcional), construye UDTs/DBs globales/tablas de variables PLC, importa fuentes externas SCL y documentos LAD S7DCL, compila, configura la conexión/pantallas/variables HMI y guarda — condensando el runbook de ~20 pasos en una llamada. Se autoconecta si es necesario. Los fallos en pasos críticos (connect/createProject/dispositivo PLC) abortan; los fallos por elemento se recogen e informan. Claves del spec: projectName(obligatoria); directoryPath?(predeterminado %TEMP%); plcName?(PLC_1); plcFamily?(S7-1500); plcMlfb?; hmiName?(omítelo para saltar todo HMI); hmiFamily?(WinCCUnifiedPC); hmiSoftwarePath?(HMI_RT_1); connectionName?(HMI_Connection_1); udt?/globalDb?/tagTable? = matrices de los mismos objetos json que acepta PlcBuildAndImport; sclSourceFiles? = matriz de rutas de archivos .scl; ladDocs? = matriz de {importPath,name}; hmiScreens? = matriz de {screenName,width,height,designJson(objeto)}; hmiTags? = matriz de {tagTableName?,tagName,hmiDataType?,plcTag?,address?}; compile?(true); save?(true). Devuelve un informe por paso con recuentos de errores/avisos de compilación. dryRun VALE PREDETERMINADO TRUE (seguridad): la llamada predeterminada solo valida el spec offline (formas JSON de bloques PLC, rutas de archivos SCL/LAD, designJson) SIN conectar a TIA ni crear nada; tras un dry run limpio, vuelve a llamar con dryRun=false para crear realmente el proyecto."
     },
     {
       "name": "SearchHardwareCatalog",
@@ -2671,7 +2671,7 @@
         "keyword",
         "limit"
       ],
-      "description": "[L1][Hardware]Search the installed TIA Portal hardware catalog for Siemens or third-party catalog entries by keyword, MLFB/order number, device family, or description. Use this before adding hardware when the exact TypeIdentifier is unknown, especially HMI panels such as KTP700 Basic."
+      "description": "[L1][Hardware] Busca en el catálogo de hardware instalado de TIA Portal entradas de catálogo Siemens o de terceros por palabra clave, MLFB/número de pedido, familia de dispositivo o descripción. Úsalo antes de añadir hardware cuando el TypeIdentifier exacto se desconoce, especialmente paneles HMI como KTP700 Basic."
     },
     {
       "name": "SearchInstalledGsdDevices",
@@ -2683,7 +2683,7 @@
         "keyword",
         "limit"
       ],
-      "description": "[L2][Hardware]Search installed TIA V21 hardware catalog and local GSDML files for third-party PROFINET/GSD devices such as AFM60A, ATV320, or DL100. Use this before inserting a non-Siemens device."
+      "description": "[L2][Hardware] Busca en el catálogo de hardware instalado de TIA V21 y en los archivos GSDML locales dispositivos PROFINET/GSD de terceros como AFM60A, ATV320 o DL100. Úsalo antes de insertar un dispositivo no Siemens."
     },
     {
       "name": "SeedProjectFromReference",
@@ -2697,7 +2697,7 @@
         "referenceDir",
         "placeholders"
       ],
-      "description": "[L2][PLC-Software]Seed PLC blocks/types and HMI screens/tagtables from a reference directory (manifest.json + {{PLACEHOLDER}} replace)"
+      "description": "[L2][PLC-Software] Siembra bloques/tipos PLC y pantallas/tablas de variables HMI desde un directorio de referencia (manifest.json + reemplazo de {{PLACEHOLDER}})"
     },
     {
       "name": "SetBlockNumber",
@@ -2710,7 +2710,7 @@
         "blockName",
         "number"
       ],
-      "description": "[L2][PLC-Software] Establece el atributo 'Number' (编号) de un bloque PLC por nombre exacto. El número debe permanecer único dentro del software PLC (precomprobado; un duplicado se rechaza con un error claro). Devuelve el número anterior. Requiere: Connect + OpenProject. Después de cambiar, llama a CompileAndDiagnosePlc. ADVERTENCIA: cambiar el número de un bloque puede romper referencias cruzadas si otro código llama al bloque por (tipo, número anterior) —— verifica las referencias después."
+      "description": "[L2][PLC-Software] Establece el atributo 'Number' (número) de un bloque PLC por nombre exacto. El número debe permanecer único dentro del software PLC (precomprobado; un duplicado se rechaza con un error claro). Devuelve el número anterior. Requiere: Connect + OpenProject. Después de cambiar, llama a CompileAndDiagnosePlc. ADVERTENCIA: cambiar el número de un bloque puede romper referencias cruzadas si otro código llama al bloque por (tipo, número anterior) —— verifica las referencias después."
     },
     {
       "name": "SetCpuCommonSettings",
@@ -2722,7 +2722,7 @@
         "cpuPath",
         "settingsJson"
       ],
-      "description": "[L2][Hardware] Set CPU common settings using exactAttributes JSON only after reading exact attribute names from GetDeviceItemInfo/GetDeviceItemNetworkInfo. The tool writes only those exact attributes, rejects missing/non-writable attributes, and returns readback evidence."
+      "description": "[L2][Hardware] Establece los ajustes comunes de la CPU usando solo exactAttributes JSON, después de leer los nombres exactos de atributos desde GetDeviceItemInfo/GetDeviceItemNetworkInfo. La herramienta escribe solo esos atributos exactos, rechaza atributos ausentes/no grabables y devuelve evidencia de lectura de vuelta."
     },
     {
       "name": "SetDeviceItemAttribute",
@@ -2735,7 +2735,7 @@
         "attributeName",
         "value"
       ],
-      "description": "[L2][Hardware]Set one exact DeviceItem attribute by name with type coercion and detailed error return. Use GetDeviceItemInfo/GetDeviceItemNetworkInfo first."
+      "description": "[L2][Hardware] Establece un atributo exacto de DeviceItem por nombre, con coerción de tipo y detalle de error devuelto. Usa primero GetDeviceItemInfo/GetDeviceItemNetworkInfo."
     },
     {
       "name": "SetDeviceItemIoAddress",
@@ -2749,7 +2749,7 @@
         "startAddress",
         "dryRun"
       ],
-      "description": "[L2][Hardware][Destructive] Preview or change the I/O START ADDRESS of one device item (e.g. move a DI module to start at %I2.0 by passing startAddress=2). Defaults to dryRun=true. startAddress is the ENGINE RAW byte offset, not '2.0'. It writes hardware configuration, so a wrong value does NOT fail compilation — the program silently reads a different module. Read back with GetDeviceItemIoAddresses, then CompileSoftware and SaveProject. Overlapping address ranges are rejected by TIA and reported back with the reason."
+      "description": "[L2][Hardware][Destructivo] Previsualiza o cambia la DIRECCIÓN DE INICIO de E/S de un elemento de dispositivo (p. ej. mueve un módulo DI para que empiece en %I2.0 pasando startAddress=2). Por defecto dryRun=true. startAddress es el desplazamiento de bytes CRUDO del MOTOR, no '2.0'. Escribe configuración de hardware, por lo que un valor erróneo NO hace fallar la compilación — el programa lee silenciosamente un módulo distinto. Relee con GetDeviceItemIoAddresses y luego CompileSoftware y SaveProject. Los rangos de direcciones solapados son rechazados por TIA e informados con el motivo."
     },
     {
       "name": "SetDriveParameter",
@@ -2780,7 +2780,7 @@
         "property",
         "value"
       ],
-      "description": "[L2][Drive] La configuración del telegrama (报文) NO es compatible con la API de hardware pública de Openness en esta máquina —— requiere la API pública de Openness de Startdrive (Siemens.Engineering.Sinamics.dll) que no está instalada. Esta herramienta siempre devuelve un error claro no compatible. Utiliza ListDriveModel + SetDriveParameter para atributos de módulo, o instala Openness de Startdrive para soporte de telegrama/parámetro P."
+      "description": "[L2][Drive] La configuración del telegrama NO es compatible con la API de hardware pública de Openness en esta máquina —— requiere la API pública de Openness de Startdrive (Siemens.Engineering.Sinamics.dll) que no está instalada. Esta herramienta siempre devuelve un error claro no compatible. Utiliza ListDriveModel + SetDriveParameter para atributos de módulo, o instala Openness de Startdrive para soporte de telegrama/parámetro P."
     },
     {
       "name": "SetOpcUaInterfaceEnabled",
@@ -2794,7 +2794,7 @@
         "enabled",
         "interfaceType"
       ],
-      "description": "[L2][PLC-OpcUA][PreCondition:Connect+OpenProject] Enable or disable an OPC UA server interface, SIMATIC interface, or reference namespace. Setting Enabled=true activates the interface — download to PLC is required for the change to take effect on the CPU. interfaceType options: 'ServerInterface' (default), 'SimaticInterface', 'ReferenceNamespace'. Workflow: GetOpcUaConfig → SetOpcUaInterfaceEnabled → DownloadToPlc."
+      "description": "[L2][PLC-OpcUA][PreCondición:Connect+OpenProject] Habilita o deshabilita una interfaz de servidor OPC UA, una interfaz SIMATIC o un espacio de nombres de referencia. Establecer Enabled=true activa la interfaz — se requiere descarga al PLC para que el cambio surta efecto en la CPU. Opciones de interfaceType: 'ServerInterface' (predeterminado), 'SimaticInterface', 'ReferenceNamespace'. Flujo: GetOpcUaConfig → SetOpcUaInterfaceEnabled → DownloadToPlc."
     },
     {
       "name": "SetPutGetAccess",
@@ -2806,7 +2806,7 @@
         "devicePath",
         "enable"
       ],
-      "description": "[L2][Hardware][CONFIG-WRITE][PreCondition:Connect+OpenProject] Enable or disable remote PUT/GET access on a CPU (the precondition for S7 DB reads). This is a hardware-configuration change — you must run DownloadToPlc afterwards for it to take effect on the live CPU. Returns before/after readback evidence."
+      "description": "[L2][Hardware][CONFIG-WRITE][PreCondición:Connect+OpenProject] Habilita o deshabilita el acceso remoto PUT/GET en una CPU (la precondición para lecturas de DB S7). Esto es un cambio de configuración de hardware — debes ejecutar DownloadToPlc después para que surta efecto en la CPU real. Devuelve evidencia de lectura de vuelta antes/después."
     },
     {
       "name": "SetUnifiedHmiButtonEventScriptCode",
@@ -2823,7 +2823,7 @@
         "globalDefinitionAreaScriptCode",
         "async"
       ],
-      "description": "[L2][HMI-Unified]Set ScriptCode on a Unified HMI button event ScriptDynamization and run SyntaxCheck."
+      "description": "[L2][HMI-Unified] Establece el ScriptCode en un ScriptDynamization de evento de botón de Unified HMI y ejecuta SyntaxCheck."
     },
     {
       "name": "SetWatchTableModifyValue",
@@ -2838,7 +2838,7 @@
         "modifyValue",
         "trigger"
       ],
-      "description": "[L2][PLC-Online][ONLINE-WRITE][PreCondition:Connect+OpenProject+GoOnline] Configure a watch table entry to write a value to a PLC variable once (or on a trigger). This is an OFFLINE CONFIGURATION step — the value is written to the PLC only when TIA Portal is online and the trigger fires. Trigger options: Permanent (every cycle), PermanentAtStart (every cycle, at scan start), OnceOnlyAtStart (single write at scan start), PermanentAtEnd, OnceOnlyAtEnd, OnceOnlyAtStop. Use GoOnline before calling this for the write to reach the PLC. Does NOT use Force — variable reverts to PLC logic after the modify. To hold a value persistently, use TIA Portal's force table directly (force-write is intentionally NOT exposed to AI). Example: SetWatchTableModifyValue('PLC_1', 'Debug_WT', 'DB1.DBX0.0', 'TRUE', 'OnceOnlyAtStart')"
+      "description": "[L2][PLC-Online][ONLINE-WRITE][PreCondición:Connect+OpenProject+GoOnline] Configura una entrada de tabla de supervisión para escribir un valor en una variable del PLC una sola vez (o al dispararse). Este es un paso de CONFIGURACIÓN OFFLINE — el valor se escribe en el PLC solo cuando TIA Portal está en línea y se dispara el gatillo. Opciones de gatillo: Permanent (cada ciclo), PermanentAtStart (cada ciclo, al inicio del scan), OnceOnlyAtStart (escritura única al inicio del scan), PermanentAtEnd, OnceOnlyAtEnd, OnceOnlyAtStop. Usa GoOnline antes de llamar a esto para que la escritura llegue al PLC. NO usa Force — la variable vuelve a la lógica del PLC tras la modificación. Para mantener un valor de forma persistente, usa directamente la tabla de forzado de TIA Portal (la escritura forzada se expone deliberadamente NO a la IA). Ejemplo: SetWatchTableModifyValue('PLC_1', 'Debug_WT', 'DB1.DBX0.0', 'TRUE', 'OnceOnlyAtStart')"
     },
     {
       "name": "SuggestBlockNumber",
@@ -2851,7 +2851,7 @@
         "blockType",
         "preferredNumber"
       ],
-      "description": "[L2][PLC-Software] Returns the next FREE number for a block type (FB/FC/DB/OB) so you avoid collisions when creating/importing. If you pass preferredNumber and it is free, that number is returned; otherwise the next free one is suggested. Pair with ImportBlock / RegenerateBlockFromSource / ImportPlcProgramFromDirectory. Requires: Connect + OpenProject."
+      "description": "[L2][PLC-Software] Devuelve el siguiente número LIBRE para un tipo de bloque (FB/FC/DB/OB) para evitar colisiones al crear/importar. Si pasas preferredNumber y está libre, se devuelve ese número; en caso contrario se sugiere el siguiente libre. Empareja con ImportBlock / RegenerateBlockFromSource / ImportPlcProgramFromDirectory. Requiere: Connect + OpenProject."
     },
     {
       "name": "SyncVersionControlWorkspace",
@@ -2865,7 +2865,7 @@
         "dryRun",
         "changedOnly"
       ],
-      "description": "[L1][VersionControl] Synchronize a VCI workspace. direction='ProjectToWorkspace' writes the TIA project's objects out as text files (do this before `git commit`); 'WorkspaceToProject' reads the text files back INTO the project (do this after `git pull` / to restore a reviewed version). DEFAULTS TO dryRun=true: the default call only reports what WOULD be synchronized. WorkspaceToProject OVERWRITES blocks in the open project — compile and save afterwards."
+      "description": "[L1][VersionControl] Sincroniza un espacio de trabajo VCI. direction='ProjectToWorkspace' escribe los objetos del proyecto TIA como archivos de texto (hazlo antes de `git commit`); 'WorkspaceToProject' relee los archivos de texto HACIA el proyecto (hazlo tras `git pull` / para restaurar una versión revisada). VALE PREDETERMINADO dryRun=true: la llamada predeterminada solo informa de lo QUE se sincronizaría. WorkspaceToProject SOBRESCRIBE los bloques del proyecto abierto — compila y guarda después."
     },
     {
       "name": "TraceTagCause",
@@ -2878,7 +2878,7 @@
         "tag",
         "blockScope"
       ],
-      "description": "[L2][PLC-Online] Answer 'why is tag X this value / what sets it' by static analysis of the OFFLINE project. Read-only: exports code blocks to SimaticML and finds every network that WRITES the tag (LAD coils S/R/=, or StructuredText ':=' assignments) plus the gating condition operands in those networks. Cross-reference service is not needed. Then live-read the returned gatingConditions with ReadPlcLiveValuesS7 to see which condition is currently driving the value. Tip: pass blockScope to limit which blocks are scanned (faster). NOTE: block export needs the project OFFLINE in TIA — Openness cannot export blocks while it is connected online to the PLC."
+      "description": "[L2][PLC-Online] Responde a 'por qué la variable X tiene este valor / qué la establece' mediante análisis estático del proyecto OFFLINE. Solo lectura: exporta bloques de código a SimaticML y encuentra toda red que ESCRIBE la variable (bobinas S/R/= de LAD, o asignaciones ':=' de StructuredText) junto a los operandos de condición de habilitación en esas redes. No se necesita el servicio de referencia cruzada. Luego lee en vivo las gatingConditions devueltas con ReadPlcLiveValuesS7 para ver qué condición está moviendo actualmente el valor. Consejo: pasa blockScope para limitar qué bloques se escanean (más rápido). NOTA: la exportación de bloques necesita el proyecto FUERA DE LÍNEA en TIA — Openness no puede exportar bloques mientras está conectado en línea al PLC."
     },
     {
       "name": "TraceTagCauseLive",
@@ -2907,7 +2907,7 @@
         "expectedPlcSoftwarePath",
         "expectedHmiSoftwarePath"
       ],
-      "description": "[L1][Diagnostics]Preflight current project for automation: devices, software, expected PLC/HMI paths, and project tree."
+      "description": "[L1][Diagnostics] Comprobación previa del proyecto actual para automatización: dispositivos, software, rutas PLC/HMI esperadas y árbol de proyectos."
     },
     {
       "name": "ValidateClassicHmiMinimalPackageFiles",
@@ -2918,7 +2918,7 @@
       "parameters": [
         "path"
       ],
-      "description": "[L2][HMI]Offline-only helper: validate an already written Classic/Basic HMI minimal package folder or manifest. It reads manifest/XML, checks parseability and HMI tag references, and does not connect to TIA Portal or modify projects."
+      "description": "[L2][HMI] Ayudante solo offline: valida un paquete mínimo Classic/Basic HMI ya escrito (carpeta o manifest). Lee manifest/XML, comprueba la analizabilidad y las referencias de variables HMI, y no conecta a TIA Portal ni modifica proyectos."
     },
     {
       "name": "ValidateClassicHmiMinimalPackagePlcSync",
@@ -2930,7 +2930,7 @@
         "path",
         "plcSymbolsJson"
       ],
-      "description": "[L2][HMI]Offline-only helper: validate that Classic/Basic HMI tag-table ControllerTag/PlcTag bindings exist in a caller-provided exact PLC symbol list. It does not connect to TIA Portal or modify projects."
+      "description": "[L2][HMI] Ayudante solo offline: valida que los bindings ControllerTag/PlcTag de las tablas de variables Classic/Basic HMI existen en una lista exacta de símbolos PLC facilitada por el llamante. No conecta a TIA Portal ni modifica proyectos."
     },
     {
       "name": "WriteClassicHmiMinimalPackageFiles",
@@ -2942,7 +2942,7 @@
         "packageJson",
         "outputDirectory"
       ],
-      "description": "[L2][HMI]Offline-only helper: build a minimal Classic/Basic HMI package and write tag-table XML, screen XML, and manifest JSON to an output directory. It does not connect to TIA Portal, import files, or modify projects."
+      "description": "[L2][HMI] Ayudante solo offline: construye un paquete mínimo Classic/Basic HMI y escribe el XML de tablas de variables, el XML de pantallas y el JSON de manifest en un directorio de salida. No conecta a TIA Portal, importa archivos ni modifica proyectos."
     },
     {
       "name": "WritePlcSclSourceFile",

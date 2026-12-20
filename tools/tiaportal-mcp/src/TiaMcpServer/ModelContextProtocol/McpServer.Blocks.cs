@@ -1,4 +1,4 @@
-﻿using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using ModelContextProtocol;
 using ModelContextProtocol.Protocol;
@@ -25,7 +25,7 @@ namespace TiaMcpServer.ModelContextProtocol
     {
         #region blocks
 
-        [McpServerTool(Name = "GetBlockInfo"), Description("[L1][PLC-Software] Get detailed info for one block (attributes, language, number, modification time). Requires: Connect + OpenProject. blockPath must be fully qualified: 'Group/Subgroup/BlockName' — get it from GetSoftwareTree or GetBlocksWithHierarchy. Returns: IsConsistent (false = must compile before export).")]
+        [McpServerTool(Name = "GetBlockInfo"), Description("[L1][PLC-Software] Obtiene información detallada de un bloque (atributos, lenguaje, número y fecha de modificación). Requiere: Connect + OpenProject. blockPath debe ser una ruta completa: 'Group/Subgroup/BlockName'; obtenla de GetSoftwareTree o GetBlocksWithHierarchy. Devuelve: IsConsistent (false = es necesario compilar antes de exportar).")]
         public static ResponseBlockInfo GetBlockInfo(
             [Description("softwarePath: defines the path in the project structure to the plc software")] string softwarePath,
             [Description("blockPath: defines the path in the project structure to the block")] string blockPath)
@@ -54,7 +54,7 @@ throw McpError.WithRecovery(ex, $"Unexpected error retrieving block info from '{
             }
         }
 
-        [McpServerTool(Name = "GetBlocks"), Description("[L1][PLC-Software] Get a flat list of all blocks in PLC software. Requires: Connect + OpenProject. Use GetBlocksWithHierarchy instead when you need group/folder paths for ExportBlock. Returns: block name, number, type (OB/FC/FB/GlobalDB/InstanceDB), programming language.")]
+        [McpServerTool(Name = "GetBlocks"), Description("[L1][PLC-Software] Obtiene una lista plana de todos los bloques del software PLC. Requiere: Connect + OpenProject. Utiliza GetBlocksWithHierarchy cuando necesites rutas de grupos o carpetas para ExportBlock. Devuelve: nombre, número y tipo de bloque (OB/FC/FB/GlobalDB/InstanceDB), y lenguaje de programación.")]
         public static ResponseBlocks GetBlocks(
             [Description("softwarePath: defines the path in the project structure to the plc software")] string softwarePath,
             [Description("regexName: defines the name or regular expression to find the block. Use empty string (default) to find all")] string regexName = "")
@@ -87,7 +87,7 @@ throw McpError.WithRecovery(ex, $"Unexpected error retrieving blocks with regex 
             }
         }
 
-        [McpServerTool(Name = "GetBlocksWithHierarchy"), Description("[L2][PLC-Software]Get a list of all blocks with their group hierarchy from the plc software. AI workflow: call this (or the compact GetProjectSkeleton) FIRST to learn structure & used numbers before creating/editing blocks; then SuggestBlockNumber before importing; then AnalyzeBlockImpact before changing a block.")]
+        [McpServerTool(Name = "GetBlocksWithHierarchy"), Description("[L2][PLC-Software] Obtiene una lista de todos los bloques del software PLC con su jerarquía de grupos. Flujo de trabajo para IA: llama a esta herramienta (o a la versión compacta GetProjectSkeleton) PRIMERO para conocer la estructura y los números utilizados antes de crear o editar bloques; luego a SuggestBlockNumber antes de importar; y después a AnalyzeBlockImpact antes de cambiar un bloque.")]
         public static ResponseBlocksWithHierarchy GetBlocksWithHierarchy(
         [Description("softwarePath: defines the path in the project structure to the plc software")] string softwarePath)
         {
@@ -122,7 +122,7 @@ throw McpError.WithRecovery(ex, $"Unexpected error retrieving block hierarchy fo
 
 
 
-        [McpServerTool(Name = "ExportBlock"), Description("[L2][PLC-Software] Export one block to a SimaticML XML file (NOT .s7dcl text — that needs V20+, which is disabled in this V18 build). Requires: Connect + OpenProject + block must be consistent (compile first if IsConsistent=false). blockPath must be fully qualified 'Group/Subgroup/Name' from GetSoftwareTree — bare names return InvalidParams with suggestions. Pick the right tool: batch → ExportBlocks; readable LOGIC → DescribeBlockLogic; editable export to MODIFY the block → ExportBlockSourceUtf8.")]
+        [McpServerTool(Name = "ExportBlock"), Description("[L2][PLC-Software] Exporta un bloque a un archivo XML SimaticML (NO a texto .s7dcl, que requiere V20+ y está deshabilitado en esta compilación V18). Requiere: Connect + OpenProject + que el bloque sea coherente (compila primero si IsConsistent=false). blockPath debe ser una ruta completa 'Group/Subgroup/Name' procedente de GetSoftwareTree; los nombres sin ruta devuelven InvalidParams con sugerencias. Elige la herramienta adecuada: por lotes → ExportBlocks; LÓGICA legible → DescribeBlockLogic; exportación editable para MODIFICAR el bloque → ExportBlockSourceUtf8.")]
         public static ResponseExportBlock ExportBlock(
             [Description("softwarePath: defines the path in the project structure to the plc software")] string softwarePath,
             [Description("blockPath: full path to the block in the project structure, e.g. 'Group/Subgroup/Name' (single names are ambiguous)")] string blockPath,
@@ -276,7 +276,7 @@ throw McpError.WithRecovery(ex, $"Unexpected error exporting block to temp: {ex.
                 return string.Empty;
             }
         }
-        [McpServerTool(Name = "ImportBlock"), Description("[L1][PLC-Software] Import a single SimaticML XML block file into PLC software. Requires: Connect + OpenProject. importPath must be an absolute path to a .xml file. After import it reads back to confirm the block is present (Meta.verified); call CompileAndDiagnosePlc for full consistency. Pick the right tool: SCL/.s7dcl text → ImportFromDocuments; multiple XML files → ImportBlocksFromDirectory; a full exported program (UDTs+tags+blocks) → ImportPlcProgramFromDirectory; JSON-built blocks → PlcBuildAndImport.")]
+        [McpServerTool(Name = "ImportBlock"), Description("[L1][PLC-Software] Importa un único archivo XML SimaticML de bloque al software PLC. Requiere: Connect + OpenProject. importPath debe ser una ruta absoluta a un archivo .xml. Después de importar, realiza una lectura posterior para confirmar que el bloque está presente (Meta.verified); llama a CompileAndDiagnosePlc para comprobar completamente la coherencia. Elige la herramienta adecuada: texto SCL/.s7dcl → ImportFromDocuments; varios archivos XML → ImportBlocksFromDirectory; un programa exportado completo (UDT + variables + bloques) → ImportPlcProgramFromDirectory; bloques generados a partir de JSON → PlcBuildAndImport.")]
         public static ResponseImportBlock ImportBlock(
             [Description("softwarePath: defines the path in the project structure to the plc software")] string softwarePath,
             [Description("groupPath: defines the path in the project structure to the group, where to import the block")] string groupPath,
@@ -395,7 +395,7 @@ throw McpError.WithRecovery(ex, $"Failed importing block from '{importPath}' to 
         }
         #endregion
 
-        [McpServerTool(Name = "ImportBlocksFromDirectory"), Description("[L2][PLC-Software] Batch import PLC block .xml (SimaticML) files from a directory into a block group. Pick the right tool: SCL/.s7dcl text → ImportBlocksFromDocuments; a full mixed program with UDTs+tag tables+blocks auto-ordered → ImportPlcProgramFromDirectory; a single XML file → ImportBlock.")]
+        [McpServerTool(Name = "ImportBlocksFromDirectory"), Description("[L2][PLC-Software] Importa por lotes archivos .xml de bloques PLC (SimaticML) de un directorio a un grupo de bloques. Elige la herramienta adecuada: texto SCL/.s7dcl → ImportBlocksFromDocuments; programa mixto completo con UDT + tablas de variables + bloques ordenados automáticamente → ImportPlcProgramFromDirectory; un solo archivo XML → ImportBlock.")]
         public static ResponseImportBatch ImportBlocksFromDirectory(
             [Description("softwarePath: defines the path in the project structure to the plc software")] string softwarePath,
             [Description("groupPath: defines the path in the project structure to the group, where to import blocks")] string groupPath,
@@ -420,7 +420,7 @@ throw McpError.WithRecovery(ex, $"Unexpected error importing blocks from '{dir}'
             }
         }
 
-        [McpServerTool(Name = "ImportPlcProgramFromDirectory"), Description("[L2][PLC-Software] HIGH-LEVEL batch import tool. Recursively scans a directory for PLC XML files, auto-classifies them as UDT/TagTable/Block, imports in correct dependency order (UDTs first, then tag tables, then blocks), and optionally compiles. Requires: Connect + OpenProject. Best for importing a full exported PLC program or a set of generated XML blocks.")]
+        [McpServerTool(Name = "ImportPlcProgramFromDirectory"), Description("[L2][PLC-Software] Herramienta de importación por lotes de ALTO NIVEL. Escanea un directorio en recursivo buscando archivos XML de PLC, los clasifica automáticamente como UDT/TagTable/Block, importa en el orden correcto de dependencias (primero UDTs, luego tablas de variables, luego bloques) y opcionalmente compila. Requiere: Connect + OpenProject. Ideal para importar un programa PLC exportado completo o un conjunto de bloques XML generados.")]
         public static ResponsePlcProgramImport ImportPlcProgramFromDirectory(
             [Description("softwarePath: PLC software path, e.g. 'PLC_1'")] string softwarePath,
             [Description("sourceDir: root directory containing exported PLC XML files")] string sourceDir,
@@ -572,14 +572,14 @@ throw McpError.WithRecovery(ex, $"Unexpected error importing blocks from '{dir}'
             }
         }
 
-        [McpServerTool(Name = "CompileAndDiagnosePlc"), Description("[L1][PLC-Software] PREFERRED compile tool. Compiles PLC and returns structured errors/warnings by recursively walking CompilerResult.Messages (V20/V21 PublicAPI). Leaf diagnostics include Path + Description; optional Line/Column via GetAttribute when exposed. Use AFTER every block edit to verify; the returned errors/warnings feed auto-fix loops. Compact form: GetCompileDiagnostics. Requires: Connect + OpenProject.")]
+        [McpServerTool(Name = "CompileAndDiagnosePlc"), Description("[L1][PLC-Software] Herramienta de compilación PREFERIDA. Compila el PLC y devuelve errores y advertencias estructurados recorriendo recursivamente CompilerResult.Messages (PublicAPI de V20/V21). Los diagnósticos de los nodos hoja incluyen Path + Description; Line/Column son opcionales mediante GetAttribute cuando están disponibles. Utilízala DESPUÉS de cada edición de bloques para verificar; los errores y advertencias devueltos alimentan ciclos de corrección automática. Forma compacta: GetCompileDiagnostics. Requiere: Connect + OpenProject.")]
         public static ResponseCompileDiagnose CompileAndDiagnosePlc(
             [Description("softwarePath: PLC software path, e.g. 'PLC_1'")] string softwarePath,
             [Description("password: optional safety password")] string password = "",
             [Description("timeoutSeconds: compile timeout guard in seconds (default 600; 0 or negative = use appsettings.json tia.compileTimeoutSeconds, default 600). On timeout an error is returned — the compiler keeps running in background, so wait before retrying")] int timeoutSeconds = 600)
             => CompileAndDiagnoseCore(softwarePath, password, timeoutSeconds);
 
-        [McpServerTool(Name = "CompileAndDiagnoseHmi"), Description("[L1][HMI] Compile an HMI and return structured errors/warnings, the HMI counterpart of CompileAndDiagnosePlc. Use it after generating screens/tags so you can read the diagnostics and fix them yourself instead of asking the engineer to compile in the TIA UI. WinCC Unified: HmiSoftware is not compilable on its own, so the owning device is compiled (same as the TIA UI does) and hardware diagnostics may appear alongside screen ones. Classic (Comfort/KTP): the HMI software itself is compiled. Requires: Connect + OpenProject. softwarePath from GetProjectTree, e.g. 'HMI_RT_1'.")]
+        [McpServerTool(Name = "CompileAndDiagnoseHmi"), Description("[L1][HMI] Compila una HMI y devuelve errores y advertencias estructurados; es el equivalente de CompileAndDiagnosePlc para HMI. Utilízala después de generar pantallas y variables para leer los diagnósticos y corregirlos tú mismo en lugar de pedir al ingeniero que compile en la interfaz de TIA. WinCC Unified: HmiSoftware no se puede compilar por sí solo, por lo que se compila el dispositivo que lo contiene (igual que en la interfaz de TIA) y pueden aparecer diagnósticos de hardware junto con los de pantalla. Classic (Comfort/KTP): se compila el propio software HMI. Requiere: Connect + OpenProject. softwarePath procede de GetProjectTree, por ejemplo, 'HMI_RT_1'.")]
         public static ResponseCompileDiagnose CompileAndDiagnoseHmi(
             [Description("softwarePath: HMI software path, e.g. 'HMI_RT_1'")] string softwarePath,
             [Description("timeoutSeconds: compile timeout guard in seconds (default 600; 0 or negative = use appsettings.json tia.compileTimeoutSeconds, default 600). On timeout an error is returned — the compiler keeps running in background, so wait before retrying")] int timeoutSeconds = 600)
@@ -638,7 +638,7 @@ throw McpError.WithRecovery(ex, $"Unexpected error importing blocks from '{dir}'
             var suggestions = new List<string>();
             try
             {
-                // ImportBlock 现以 PortalException 报失败；成功即已导入
+                // ImportBlock ahora informa el fallo con PortalException; si tiene éxito, ya está importado
                 Portal.ImportBlock(softwarePath, groupPath, importPath);
 
                 ResponseCompileDiagnose? compile = null;
@@ -664,7 +664,7 @@ throw McpError.WithRecovery(ex, $"Unexpected error importing blocks from '{dir}'
             }
             catch (PortalException pex)
             {
-                // 导入失败：返回诊断而非抛出（本工具契约是给出修复建议）
+                // Fallo de importación: devuelve diagnósticos en vez de lanzar (el contrato de esta herramienta es dar sugerencias de corrección)
                 suggestions.Add("If groupPath is wrong, retry with empty groupPath for root Program blocks.");
                 return new ResponseRepairAndCompile
                 {
@@ -764,7 +764,7 @@ throw McpError.WithRecovery(ex, $"Unexpected error repairing/reimporting block '
             };
         }
 
-        [McpServerTool(Name = "ExportBlocks"), Description("[L2][PLC-Software] Export all (or regexName-filtered) blocks to a directory as SimaticML XML (NOT .s7dcl text — that needs V20+, disabled in this V18 build). Pick the right tool: a single block → ExportBlock; editable export to MODIFY a block → ExportBlockSourceUtf8; readable LOGIC of one block → DescribeBlockLogic.")]
+        [McpServerTool(Name = "ExportBlocks"), Description("[L2][PLC-Software] Exporta todos los bloques, o los filtrados por regexName, a un directorio como XML SimaticML (NO como texto .s7dcl, que requiere V20+ y está deshabilitado en esta compilación V18). Elige la herramienta adecuada: un solo bloque → ExportBlock; exportación editable para MODIFICAR un bloque → ExportBlockSourceUtf8; LÓGICA legible de un bloque → DescribeBlockLogic.")]
         public static async Task<ResponseExportBlocks> ExportBlocks(
             IMcpServer server,
             RequestContext<CallToolRequestParams> context,
@@ -824,8 +824,8 @@ throw McpError.WithRecovery(ex, $"Unexpected error repairing/reimporting block '
                     });
                 }
 
-                // TRUTH GATE: 记录导出前的文件快照。导出只说明"引擎认为写成功了"，
-                // 到底磁盘上多了什么、是不是空文件、XML 能不能解析，必须自己回读。
+                // TRUTH GATE: registra la instantánea de los archivos antes de exportar. La exportación solo dice «el motor cree que escribió bien»;
+                // qué apareció realmente en disco, si es un archivo vacío y si el XML se puede analizar, hay que releerlo uno mismo.
                 var diskBefore = SnapshotExportDir(exportPath);
 
                 // Export blocks asynchronously
@@ -972,7 +972,7 @@ throw McpError.WithRecovery(ex, $"Unexpected error exporting blocks to temp: {ex
             }
         }
 
-        [McpServerTool(Name = "AnalyzeBlockImpact"), Description("[L2][PLC-Software] IMPACT ANALYSIS (global view). Given one block, reports (1) its interface pins (Input/Output/Static/Constant/Return with datatypes) and (2) which other blocks CALL it, by scanning all in-scope code blocks' exported SimaticML for <Call> references. Openness has no reverse call-index API, so this reuses the Export+XML-parse approach proven by TraceTagCause. ALWAYS run this BEFORE editing a block so you see the whole blast radius, not just the single exported file. For a forward call graph (which blocks a block CALLs), use GetCallChain direction=callees. Requires: Connect + OpenProject in OFFLINE mode (Openness cannot export while TIA is online). blockScope regex limits which blocks are scanned (default empty = scan all code blocks).")]
+        [McpServerTool(Name = "AnalyzeBlockImpact"), Description("[L2][PLC-Software] ANÁLISIS DE IMPACTO (vista global). Dado un bloque, informa de (1) sus pines de interfaz (Input/Output/Static/Constant/Return con sus tipos de datos) y (2) qué otros bloques lo LLAMAN, mediante la búsqueda de referencias <Call> en el SimaticML exportado de todos los bloques de código incluidos en el ámbito. Openness no tiene una API de índice inverso de llamadas, por lo que se reutiliza el método de exportación y análisis de XML probado por TraceTagCause. Ejecútalo SIEMPRE ANTES de editar un bloque para conocer el alcance completo del impacto, no solo el archivo exportado. Para obtener un grafo de llamadas directo (qué bloques LLAMA un bloque), utiliza GetCallChain direction=callees. Requiere: Connect + OpenProject en modo OFFLINE (Openness no puede exportar mientras TIA está en línea). La expresión regular blockScope limita los bloques examinados (vacía de forma predeterminada = examinar todos los bloques de código).")]
         public static ResponseJsonReport AnalyzeBlockImpact(
             [Description("softwarePath: path in project structure to the plc software")] string softwarePath,
             [Description("blockName: name (or Group/BlockName) of the block to analyze")] string blockName,
@@ -1013,7 +1013,7 @@ throw McpError.WithRecovery(ex, $"Unexpected error analyzing block impact for '{
                 if (!Directory.Exists(dir)) return (0, empty, bad, 0);
                 foreach (var f in Directory.GetFiles(dir, "*", SearchOption.AllDirectories))
                 {
-                    if (before.Contains(f)) continue;      // 只统计本次新增，避免把旧文件算进来
+                    if (before.Contains(f)) continue;      // solo cuenta las adiciones de esta ejecución, para no incluir archivos antiguos
                     written++;
                     var fi = new FileInfo(f);
                     bytes += fi.Length;
@@ -1029,7 +1029,7 @@ throw McpError.WithRecovery(ex, $"Unexpected error analyzing block impact for '{
             return (written, empty, bad, bytes);
         }
 
-        [McpServerTool(Name = "ExportBlockSourceUtf8"), Description("[L2][PLC-Software] V18-SAFE editable export of ONE block. Exports the block via Openness, then re-writes the file as UTF-8 WITH BOM (encoding-safe — kills the classic Chinese-comment mojibake). Output is SimaticML XML (NOT .s7dcl text — that needs V20+). This is the V18 'export → edit → re-import' path: edit the file, then call RegenerateBlockFromSource to re-import. To add interface variables without rewriting logic, use ImportBlockInterface. Use this (not ExportBlock) when you intend to MODIFY the block's source. Requires: Connect + OpenProject + block consistent (compile first if IsConsistent=false; offline mode only — export fails while online). blockPath must be fully qualified 'Group/Subgroup/Name' from GetSoftwareTree.")]
+        [McpServerTool(Name = "ExportBlockSourceUtf8"), Description("[L2][PLC-Software] Exportación editable de UN bloque SEGURA PARA V18. Exporta el bloque mediante Openness y después reescribe el archivo como UTF-8 CON BOM (segura respecto a la codificación: evita la corrupción habitual de caracteres en comentarios chinos). La salida es XML SimaticML (NO texto .s7dcl, que requiere V20+). Este es el procedimiento de V18 'exportar → editar → volver a importar': edita el archivo y luego llama a RegenerateBlockFromSource para volver a importarlo. Para añadir variables de interfaz sin reescribir la lógica, utiliza ImportBlockInterface. Utiliza esta herramienta, no ExportBlock, cuando tengas intención de MODIFICAR el código fuente del bloque. Requiere: Connect + OpenProject + bloque coherente (compila primero si IsConsistent=false; solo modo sin conexión, ya que la exportación falla en línea). blockPath debe ser una ruta completa 'Group/Subgroup/Name' procedente de GetSoftwareTree.")]
         public static ResponseExportBlock ExportBlockSourceUtf8(
             [Description("softwarePath: path to the PLC software")] string softwarePath,
             [Description("blockPath: fully qualified 'Group/Subgroup/Name' from GetSoftwareTree")] string blockPath,
@@ -1058,7 +1058,7 @@ throw McpError.WithRecovery(ex, $"Unexpected error exporting block source from '
             }
         }
 
-        [McpServerTool(Name = "RegenerateBlockFromSource"), Description("[L2][PLC-Software] Re-import an (already edited) block source file — the V18 'edit → re-import' step that pairs with ExportBlockSourceUtf8. Normalizes the file to UTF-8 WITH BOM first (Chinese comments never mojibake), then feeds it through ImportBlock. Accepts both SimaticML .xml and SCL/.s7dcl text. After re-import, run CompileAndDiagnosePlc (or GetCompileDiagnostics) to verify. To add interface variables, use ImportBlockInterface instead of hand-editing. Requires: Connect + OpenProject. groupPath is where the block should live, e.g. 'Program blocks' or its current group.")]
+        [McpServerTool(Name = "RegenerateBlockFromSource"), Description("[L2][PLC-Software] Reimporta el archivo fuente de un bloque (ya editado) — el paso 'editar → reimportar' de V18 que empareja con ExportBlockSourceUtf8. Normaliza primero el archivo a UTF-8 CON BOM (los comentarios chinos nunca salen ilegibles) y luego lo alimenta a ImportBlock. Acepta SimaticML .xml y texto SCL/.s7dcl. Tras reimportar, ejecuta CompileAndDiagnosePlc (o GetCompileDiagnostics) para verificar. Para añadir variables de interfaz, usa ImportBlockInterface en vez de editar a mano. Requiere: Connect + OpenProject. groupPath es donde debe vivir el bloque, p. ej. 'Program blocks' o su grupo actual.")]
         public static ResponseMessage RegenerateBlockFromSource(
             [Description("softwarePath: path to the PLC software")] string softwarePath,
             [Description("groupPath: group/folder where the block should live, e.g. 'Program blocks'")] string groupPath,

@@ -1,4 +1,4 @@
-﻿using ModelContextProtocol;
+using ModelContextProtocol;
 using ModelContextProtocol.Server;
 using System.ComponentModel;
 using System.Text.Json.Nodes;
@@ -11,7 +11,7 @@ namespace TiaMcpServer.ModelContextProtocol
     // esta herramienta les entrega las reglas verificadas justo antes de escribir código.
     public static partial class McpServer
     {
-        [McpServerTool(Name = "GetAuthoringGuide"), Description("[L0][Portal] Hoja de referencia verificada de sintaxis y flujo de trabajo para crear contenido de TIA mediante este servidor. LLÁMELA ANTES de escribir cualquier contenido SCL/LAD/DB/HMI: evita los errores habituales de codificación, sintaxis y elección de herramientas. Temas: workflow, scl, lad, db, online, hmi, errors. Solo lectura; no toca TIA Portal.")]
+        [McpServerTool(Name = "GetAuthoringGuide"), Description("[L0][Portal] Guía rápida de sintaxis y flujo de trabajo verificados para crear contenido TIA mediante este servidor. LLÁMALA ANTES de escribir cualquier contenido SCL/LAD/DB/HMI: evita errores habituales de codificación, sintaxis y selección de herramientas. Temas: workflow, scl, lad, db, online, hmi, errors. Es de solo lectura y no accede a TIA Portal.")]
         public static ResponseMessage GetAuthoringGuide(
             [Description("topic: uno de workflow | scl | lad | db | online | hmi | errors")] string topic)
         {

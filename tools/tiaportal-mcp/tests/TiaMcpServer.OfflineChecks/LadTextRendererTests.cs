@@ -23,18 +23,18 @@ namespace TiaMcpServer.OfflineChecks
 
             // ---- Un segmento SCL ----
             var scl = RenderUnits("SCL");
-            T.Contains("cabecera del segmento numerada", scl, "── 程序段 1");
+            T.Contains("cabecera del segmento numerada", scl, "── Segmento 1");
             T.Contains("etiqueta de lenguaje visible", scl, "[SCL]");
-            T.Contains("cuerpo SCL vacío indicado", scl, "(无代码或纯声明)");
+            T.Contains("cuerpo SCL vacío indicado", scl, "(sin código o solo declaraciones)");
             T.NotContains("un segmento existente NO se indica como ausencia de redes", scl, "No LAD/SCL networks found");
 
             // ---- Cada segmento debe numerarse por separado ----
-            T.Contains("segundo segmento numerado como 2", RenderUnits("SCL", "SCL"), "── 程序段 2");
+            T.Contains("segundo segmento numerado como 2", RenderUnits("SCL", "SCL"), "── Segmento 2");
 
             // ---- Los lenguajes desconocidos deben indicarse explícitamente ----
             T.Contains("lenguaje no compatible indicado",
                        RenderUnits("GRAPH"),
-                       "(无 FlgNet / 不支持的语言)");
+                       "(sin FlgNet / lenguaje no compatible)");
 
             // ---- Un documento analizado correctamente no debe llevar el prefijo de error ----
             T.NotContains("documento válido sin prefijo de error de análisis", scl, "Could not parse block XML");

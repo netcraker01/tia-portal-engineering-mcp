@@ -1,4 +1,4 @@
-﻿using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using ModelContextProtocol;
 using ModelContextProtocol.Protocol;
@@ -25,7 +25,7 @@ namespace TiaMcpServer.ModelContextProtocol
     {
         #region plc software
 
-        [McpServerTool(Name = "GetSoftwareInfo"), Description("[L1][PLC-Software] Get PLC software properties (language, version, block counts). Requires: Connect + OpenProject. softwarePath comes from GetProjectTree (e.g. 'PLC_1'). Use GetSoftwareTree for the full block hierarchy.")]
+        [McpServerTool(Name = "GetSoftwareInfo"), Description("[L1][PLC-Software] Obtiene las propiedades del software PLC (lenguaje, versión y número de bloques). Requiere: Connect + OpenProject. softwarePath procede de GetProjectTree (por ejemplo, 'PLC_1'). Utiliza GetSoftwareTree para obtener la jerarquía completa de bloques.")]
         public static ResponseSoftwareInfo GetSoftwareInfo(
             [Description("softwarePath: defines the path in the project structure to the plc software")] string softwarePath)
         {
@@ -65,7 +65,7 @@ namespace TiaMcpServer.ModelContextProtocol
             });
         }
 
-        [McpServerTool(Name = "DescribeObjectProperty"), Description("[L2][Reflection]Describe an object's nested property via reflection (members list). propertyPath supports dotted path.")]
+        [McpServerTool(Name = "DescribeObjectProperty"), Description("[L2][Reflection] Describe mediante reflexión una propiedad anidada de un objeto (lista de miembros). propertyPath admite una ruta separada por puntos.")]
         public static ResponseObjectDescribe DescribeObjectProperty(
             [Description("objectKind: Project|Portal|Device|DeviceItem|Software|Block|Type")] string objectKind,
             [Description("objectPath: object path")] string objectPath,
@@ -85,7 +85,7 @@ namespace TiaMcpServer.ModelContextProtocol
             }
         }
 
-        [McpServerTool(Name = "BuildPlcUdtXml"), Description("[L2][PLC-Builders][Offline] Build a TIA V21 PLC UDT/PlcStruct XML document from structured JSON. Input: {members:[{name,datatype,externalWritable?,commentZhCn?}]}. It only returns XML; it does not connect to TIA Portal, import types, write files, or modify projects.")]
+        [McpServerTool(Name = "BuildPlcUdtXml"), Description("[L2][PLC-Builders][Offline] Construye un documento XML UDT/PlcStruct de PLC de TIA V21 a partir de JSON estructurado. Entrada: {members:[{name,datatype,externalWritable?,commentZhCn?}]}. Solo devuelve XML; no se conecta a TIA Portal, importa tipos, escribe archivos ni modifica proyectos.")]
         public static ResponseXmlBuild BuildPlcUdtXml(
             [Description("udtJson: JSON object with members[]. Required member fields: name, datatype. Optional: externalWritable, commentZhCn/comment.")] string udtJson)
         {
@@ -99,7 +99,7 @@ namespace TiaMcpServer.ModelContextProtocol
             }
         }
 
-        [McpServerTool(Name = "BuildPlcTagTableXml"), Description("[L2][PLC-Builders][Offline] Build a TIA V21 PLC tag table XML document from structured JSON. Input: {tableName,tags:[{name,dataTypeName,logicalAddress}]}. It only returns XML; it does not connect to TIA Portal, import tag tables, write files, or modify projects.")]
+        [McpServerTool(Name = "BuildPlcTagTableXml"), Description("[L2][PLC-Builders][Offline] Construye un documento XML de tabla de variables de PLC de TIA V21 a partir de JSON estructurado. Entrada: {tableName,tags:[{name,dataTypeName,logicalAddress}]}. Solo devuelve XML; no se conecta a TIA Portal, importa tablas de variables, escribe archivos ni modifica proyectos.")]
         public static ResponseXmlBuild BuildPlcTagTableXml(
             [Description("tagTableJson: JSON object with tableName/name and tags[]. Required tag fields: name, dataTypeName/datatype, logicalAddress/address.")] string tagTableJson)
         {
@@ -113,7 +113,7 @@ namespace TiaMcpServer.ModelContextProtocol
             }
         }
 
-        [McpServerTool(Name = "BuildPlcGlobalDbXml"), Description("[L2][PLC-Builders][Offline] Build a TIA V21 PLC GlobalDB XML document from structured JSON. Input: {dbName,dbNumber,staticMembers:[{name,datatype,externalWritable?,commentZhCn?,startValue?}]}. It only returns XML; it does not connect to TIA Portal, import blocks, write files, or modify projects.")]
+        [McpServerTool(Name = "BuildPlcGlobalDbXml"), Description("[L2][PLC-Builders][Offline] Construye un documento XML GlobalDB de PLC de TIA V21 a partir de JSON estructurado. Entrada: {dbName,dbNumber,staticMembers:[{name,datatype,externalWritable?,commentZhCn?,startValue?}]}. Solo devuelve XML; no se conecta a TIA Portal, importa bloques, escribe archivos ni modifica proyectos.")]
         public static ResponseXmlBuild BuildPlcGlobalDbXml(
             [Description("globalDbJson: JSON object with dbName/name, dbNumber/number, and staticMembers[] or members[].")] string globalDbJson)
         {
@@ -127,7 +127,7 @@ namespace TiaMcpServer.ModelContextProtocol
             }
         }
 
-        [McpServerTool(Name = "BuildStructuredTextXml"), Description("[L2][PLC-Builders][Offline] Build a TIA V21 StructuredText/v4 XML fragment from operation JSON. Input: {operations:[{op:'if'|'else'|'endif'|'assignment'|'token'|'blank'|'newline', ...}]}. It only returns XML; it does not connect to TIA Portal, import blocks, write files, or modify projects.")]
+        [McpServerTool(Name = "BuildStructuredTextXml"), Description("[L2][PLC-Builders][Offline] Construye un fragmento XML StructuredText/v4 de TIA V21 a partir de JSON de operaciones. Entrada: {operations:[{op:'if'|'else'|'endif'|'assignment'|'token'|'blank'|'newline', ...}]}. Solo devuelve XML; no se conecta a TIA Portal, importa bloques, escribe archivos ni modifica proyectos.")]
         public static ResponseXmlBuild BuildStructuredTextXml(
             [Description("structuredTextJson: JSON object with operations[]. assignment uses target + literalValue/value; if uses condition/variable; token uses text.")] string structuredTextJson,
             [Description("innerOnly: true returns only inner XML for embedding into a block composer; false returns <StructuredText>.")] bool innerOnly = false)
@@ -142,7 +142,7 @@ namespace TiaMcpServer.ModelContextProtocol
             }
         }
 
-        [McpServerTool(Name = "BuildFlgNetCallXml"), Description("[L2][PLC-Builders][Offline] NARROW SCOPE: builds ONLY a LAD network that calls one FC with parameters. For general ladder (contacts/coils/SR/compare/Move/math) author S7DCL text and import with ImportBlocksFromDocuments — there is no XML builder for those, and hand-written FlgNet XML is the usual cause of import errors. Build a TIA V21 LAD FlgNet/v5 FC call network XML from structured JSON. Input: {callName,parameters:[{name,section,dataType,sourceKind?,symbolPath?|symbol?|value?}]}. It only returns XML; it does not connect to TIA Portal, import blocks, write files, or modify projects.")]
+        [McpServerTool(Name = "BuildFlgNetCallXml"), Description("[L2][PLC-Builders][Offline] ALCANCE LIMITADO: construye ÚNICAMENTE una red LAD que llama a una FC con parámetros. Para lógica de contactos general (contactos/bobinas/SR/comparación/Move/matemáticas), escribe texto S7DCL e impórtalo con ImportBlocksFromDocuments: no existe un generador XML para esos elementos y escribir XML FlgNet a mano es una causa habitual de errores de importación. Construye XML de una red de llamada a FC LAD FlgNet/v5 de TIA V21 a partir de JSON estructurado. Entrada: {callName,parameters:[{name,section,dataType,sourceKind?,symbolPath?|symbol?|value?}]}. Solo devuelve XML; no se conecta a TIA Portal, importa bloques, escribe archivos ni modifica proyectos.")]
         public static ResponseXmlBuild BuildFlgNetCallXml(
             [Description("flgNetJson: JSON object with callName/name and parameters[]. Global parameters use symbolPath[] or dotted symbol; constants use sourceKind='constant' and value.")] string flgNetJson)
         {
@@ -156,7 +156,7 @@ namespace TiaMcpServer.ModelContextProtocol
             }
         }
 
-        [McpServerTool(Name = "ComposePlcFcBlockXml"), Description("[L2][PLC-Builders][Offline] Compose a TIA V21 SCL FC block XML from interface JSON and StructuredText content. Input: {blockName,blockNumber,inputs:[{name,datatype}],outputs:[{name,datatype}],structuredTextInnerXml? or structuredText:{operations:[]}}. It only returns XML; it does not connect to TIA Portal, import blocks, write files, or modify projects.")]
+        [McpServerTool(Name = "ComposePlcFcBlockXml"), Description("[L2][PLC-Builders][Offline] Compone un XML de bloque FC SCL de TIA V21 a partir de JSON de interfaz y contenido StructuredText. Entrada: {blockName,blockNumber,inputs:[{name,datatype}],outputs:[{name,datatype}],structuredTextInnerXml? or structuredText:{operations:[]}}. Solo devuelve XML; no se conecta a TIA Portal, importa bloques, escribe archivos ni modifica proyectos.")]
         public static ResponseXmlBuild ComposePlcFcBlockXml(
             [Description("fcBlockJson: JSON object with blockName/name, blockNumber/number, inputs[], outputs[], and structuredTextInnerXml or structuredText.operations[].")] string fcBlockJson)
         {
@@ -170,7 +170,7 @@ namespace TiaMcpServer.ModelContextProtocol
             }
         }
 
-        [McpServerTool(Name = "ComposePlcFbBlockXml"), Description("[L2][PLC-Builders][Offline] Compose a TIA V21 SCL FB block XML from interface JSON and StructuredText content. Input: {blockName,blockNumber,inputs?,outputs?,inouts?,statics?,temps?,structuredTextInnerXml? or structuredText:{operations:[]}}. It only returns XML; it does not connect to TIA Portal, import blocks, write files, create instance DBs, or modify projects.")]
+        [McpServerTool(Name = "ComposePlcFbBlockXml"), Description("[L2][PLC-Builders][Offline] Compone un XML de bloque FB SCL de TIA V21 a partir de JSON de interfaz y contenido StructuredText. Entrada: {blockName,blockNumber,inputs?,outputs?,inouts?,statics?,temps?,structuredTextInnerXml? or structuredText:{operations:[]}}. Solo devuelve XML; no se conecta a TIA Portal, importa bloques, escribe archivos, crea DB de instancia ni modifica proyectos.")]
         public static ResponseXmlBuild ComposePlcFbBlockXml(
             [Description("fbBlockJson: JSON object with blockName/name, blockNumber/number, optional inputs/outputs/inouts/statics/temps arrays, and structuredTextInnerXml or structuredText.operations[].")] string fbBlockJson)
         {
@@ -184,7 +184,7 @@ namespace TiaMcpServer.ModelContextProtocol
             }
         }
 
-        [McpServerTool(Name = "ComposePlcLadFcBlockXml"), Description("[L2][PLC-Builders][Offline] NARROW SCOPE: every network must be an FC call; this cannot emit contacts/coils/SR/compare/Move/math. For general ladder, author S7DCL text (.s7dcl + .s7res) and import with ImportBlocksFromDocuments instead. Compose a TIA V21 LAD FC block XML containing one or more FlgNet/v5 FC-call networks. Each network is an FC call described as { callJson: { callName, parameters[] }, titleZhCn?, commentZhCn? }. Top-level: blockName, blockNumber, optional inputs/outputs members, optional commentZhCn / titleZhCn. Returns XML only; does not connect to TIA Portal or import. Pair with ImportBlock.")]
+        [McpServerTool(Name = "ComposePlcLadFcBlockXml"), Description("[L2][PLC-Builders][Offline] ALCANCE LIMITADO: cada red debe ser una llamada FC; no puede generar contactos/bobinas/SR/comparación/Move/matemáticas. Para lógica de contactos general, escribe texto S7DCL (.s7dcl + .s7res) e impórtalo con ImportBlocksFromDocuments. Compone un XML de bloque FC LAD de TIA V21 que contiene una o varias redes de llamada FC FlgNet/v5. Cada red es una llamada FC descrita como { callJson: { callName, parameters[] }, titleZhCn?, commentZhCn? }. Nivel superior: blockName, blockNumber, miembros inputs/outputs opcionales y commentZhCn / titleZhCn opcionales. Solo devuelve XML; no se conecta a TIA Portal ni importa. Utilízalo junto con ImportBlock.")]
         public static ResponseXmlBuild ComposePlcLadFcBlockXml(
             [Description("ladFcBlockJson: JSON object with blockName, blockNumber, networks[] (each with callJson{callName,parameters[]}, optional titleZhCn/commentZhCn), optional inputs[]/outputs[] interface members with commentZhCn, optional commentZhCn/titleZhCn block-level.")] string ladFcBlockJson)
         {
@@ -198,7 +198,7 @@ namespace TiaMcpServer.ModelContextProtocol
             }
         }
 
-        [McpServerTool(Name = "PlcBuildAndImport"), Description("[L1][PLC-Software] MAIN tool for creating new PLC blocks from natural language. Build one PLC artifact (UDT/tag table/GlobalDB/FC/FB) from structured JSON, then optionally import and compile. Use dryRun=true first to validate. Workflow: describe block in JSON → dryRun → review → dryRun=false to import. Replaces the multi-step Build*Xml + ImportBlock sequence.")]
+        [McpServerTool(Name = "PlcBuildAndImport"), Description("[L1][PLC-Software] Herramienta PRINCIPAL para crear bloques PLC nuevos desde lenguaje natural. Construye un artefacto PLC (UDT/tabla de variables/GlobalDB/FC/FB) desde JSON estructurado y opcionalmente lo importa y compila. Usa primero dryRun=true para validar. Flujo: describe el bloque en JSON → dryRun → revisa → dryRun=false para importar. Sustituye a la secuencia multi-paso Build*Xml + ImportBlock.")]
         public static ResponsePlcProgramImport PlcBuildAndImport(
             [Description("softwarePath: target PLC software, e.g. 'PLC_1'. REQUIRED in this schema even for dryRun (the generated XML is classified against it); it is not used to build the XML itself.")] string softwarePath,
             [Description("kind: udt|tagtable|globaldb|fc|fb")] string kind,
@@ -548,7 +548,7 @@ namespace TiaMcpServer.ModelContextProtocol
             return int.TryParse(raw?.ToString(), out var parsed) ? parsed : 0;
         }
 
-        [McpServerTool(Name = "GetCrossReferences"), Description("[L1][PLC-Software]Get cross references for a Step7 block/type (best-effort). Requires applicable object and Openness support.")]
+        [McpServerTool(Name = "GetCrossReferences"), Description("[L1][PLC-Software] Obtiene referencias cruzadas de un bloque o tipo Step7 (según las posibilidades disponibles). Requiere un objeto aplicable y compatibilidad de Openness.")]
         public static ResponseCrossReferences GetCrossReferences(
             [Description("softwarePath: path in the project structure to the PLC software")] string softwarePath,
             [Description("objectPath: blockPath or typePath inside the PLC software")] string objectPath,
@@ -576,7 +576,7 @@ namespace TiaMcpServer.ModelContextProtocol
             }
         }
 
-        [McpServerTool(Name = "GetPlcExternalSources"), Description("[L2][PLC-Software]List PLC external source names (best-effort)")]
+        [McpServerTool(Name = "GetPlcExternalSources"), Description("[L2][PLC-Software] Enumera los nombres de las fuentes externas de PLC (según las posibilidades disponibles).")]
         public static ResponseStringList GetPlcExternalSources(
             [Description("softwarePath: path in the project structure to the PLC software")] string softwarePath)
         {
@@ -601,7 +601,7 @@ namespace TiaMcpServer.ModelContextProtocol
             }
         }
 
-        [McpServerTool(Name = "GetPlcTagTables"), Description("[L1][PLC-Software] List all PLC tag table names. Requires: Connect + OpenProject. softwarePath from GetProjectTree (e.g. 'PLC_1'). Use before ExportPlcTagTable to get exact table names, or before ImportPlcTagTable to check for conflicts.")]
+        [McpServerTool(Name = "GetPlcTagTables"), Description("[L1][PLC-Software] Enumera los nombres de todas las tablas de variables PLC. Requiere: Connect + OpenProject. softwarePath procede de GetProjectTree (por ejemplo, 'PLC_1'). Utilízala antes de ExportPlcTagTable para obtener nombres exactos de tablas o antes de ImportPlcTagTable para comprobar si hay conflictos.")]
         public static ResponseStringList GetPlcTagTables(
             [Description("softwarePath: path in the project structure to the PLC software")] string softwarePath)
         {
@@ -626,7 +626,7 @@ namespace TiaMcpServer.ModelContextProtocol
             }
         }
 
-        [McpServerTool(Name = "ExportPlcTagTable"), Description("[L2][PLC-Software]Export one PLC tag table (PlcTagTable) to XML file")]
+        [McpServerTool(Name = "ExportPlcTagTable"), Description("[L2][PLC-Software] Exporta una tabla de variables PLC (PlcTagTable) a un archivo XML.")]
         public static ResponseExportFile ExportPlcTagTable(
             [Description("softwarePath: path in the project structure to the PLC software")] string softwarePath,
             [Description("tagTableName: PLC tag table name")] string tagTableName,
@@ -678,7 +678,7 @@ namespace TiaMcpServer.ModelContextProtocol
             }
         }
 
-        [McpServerTool(Name = "ImportPlcTagTablesFromDirectory"), Description("[L2][PLC-Software]Batch import PLC tag table .xml files from a directory (best-effort)")]
+        [McpServerTool(Name = "ImportPlcTagTablesFromDirectory"), Description("[L2][PLC-Software] Importa por lotes archivos .xml de tablas de variables PLC desde un directorio (con mejor esfuerzo)")]
         public static ResponseImportBatch ImportPlcTagTablesFromDirectory(
             [Description("softwarePath: path in the project structure to the PLC software")] string softwarePath,
             [Description("folderPath: optional tag table group path (use empty for root)")] string folderPath,
@@ -703,7 +703,7 @@ namespace TiaMcpServer.ModelContextProtocol
             }
         }
 
-        [McpServerTool(Name = "ProbePlcMonitorOnlineCapabilities"), Description("[L2][PLC-Online]Read-only probe for PLC online/offline/watch/monitor API surfaces. It does not go online/offline, change watch tables, write values, or touch restricted safety APIs.")]
+        [McpServerTool(Name = "ProbePlcMonitorOnlineCapabilities"), Description("[L2][PLC-Online] Sondeo de solo lectura de las superficies API de en línea/fuera de línea/supervisión/monitorización del PLC. No pasa en línea/fuera de línea, cambia tablas de supervisión, escribe valores ni toca APIs de seguridad restringidas.")]
         public static ResponseJsonReport ProbePlcMonitorOnlineCapabilities(
             [Description("softwarePath: path in the project structure to the PLC software")] string softwarePath)
         {
@@ -803,7 +803,7 @@ namespace TiaMcpServer.ModelContextProtocol
             }
         }
 
-        [McpServerTool(Name = "PlanOnlineReadOnlyDataProvider"), Description("[L2][PLC-Online] Plan the commercial current-value path through an external read-only data provider such as opcua or s7-readonly. This is a preflight only: it does not connect, write PLC values, modify watch tables, go online/offline through TIA, or use force operations.")]
+        [McpServerTool(Name = "PlanOnlineReadOnlyDataProvider"), Description("[L2][PLC-Online] Planifica la ruta comercial de valores actuales mediante un proveedor de datos externo de solo lectura, como opcua o s7-readonly. Esto es solo una comprobación previa: no conecta, escribe valores PLC, modifica tablas de supervisión, pasa en línea/fuera de línea por TIA ni usa operaciones de forzado.")]
         public static ResponseJsonReport PlanOnlineReadOnlyDataProvider(
             [Description("provider: opcua or s7-readonly. opcua is preferred for commercial symbolic readback.")] string provider,
             [Description("endpoint: OPC UA endpoint URL or PLC endpoint/IP. It is validated only for shape and is not opened.")] string endpoint,
@@ -941,7 +941,7 @@ namespace TiaMcpServer.ModelContextProtocol
             }
         }
 
-        [McpServerTool(Name = "WritePlcSclSourceFile"), Description("[L1][PLC-Software][Offline] Write SCL source text to a local .scl external-source file (UTF-8 WITH BOM, so Chinese comments are not imported as mojibake/乱码). This tool does NOT connect to TIA Portal and does NOT import anything — it only writes the file to disk and returns the path plus manual-import instructions. Use it as the robust fallback when XML block import is rejected (e.g. a TIA V20 portal rejecting V21 SimaticML tokens: 'Cannot create SW.Blocks.CompileUnit... token not supported'): the user imports the .scl manually in TIA via project tree → 'External source files' → 'Add new external file', then right-clicks the source → 'Generate blocks from source'. The sclContent must be a complete source, e.g. FUNCTION_BLOCK \"Name\" ... END_FUNCTION_BLOCK. SECURITY: path traversal (..) is blocked; outputPath must be a valid file path. If the target file already exists with DIFFERENT content the call fails instead of overwriting it — pass overwrite=true to replace it deliberately (identical content still succeeds).")]
+        [McpServerTool(Name = "WritePlcSclSourceFile"), Description("[L1][PLC-Software][Offline] Escribe el texto fuente SCL en un archivo externo .scl local (UTF-8 CON BOM, para que los comentarios chinos no se importen como mojibake/caracteres ilegibles). Esta herramienta NO se conecta a TIA Portal y NO importa nada —— solo escribe el archivo en disco y devuelve la ruta más instrucciones de importación manual. Úsala como la alternativa robusta cuando la importación de bloque XML se rechaza (p. ej. un portal TIA V20 rechazando tokens SimaticML de V21: 'Cannot create SW.Blocks.CompileUnit... token not supported'): el usuario importa el .scl manualmente en TIA a través del árbol de proyectos → 'Archivos de fuente externa' → 'Añadir nuevo archivo externo', luego hace clic derecho en el origen → 'Generar bloques desde fuente'. El sclContent debe ser un origen completo, p. ej. FUNCTION_BLOCK \"Name\" ... END_FUNCTION_BLOCK. SEGURIDAD: el recorrido de ruta (..) está bloqueado; outputPath debe ser una ruta de archivo válida. Si el archivo de destino ya existe con contenido DIFERENTE la llamada falla en lugar de sobrescribir —— pasa overwrite=true para reemplazarlo deliberadamente (el contenido idéntico aún tiene éxito).")]
         public static ResponseMessage WritePlcSclSourceFile(
             [Description("sclContent: the full SCL source text (complete FUNCTION_BLOCK / FUNCTION / DATA_BLOCK / TYPE declarations). This is written verbatim.")] string sclContent,
             [Description("outputPath: target .scl file path. If a directory is given (or the path has no extension), the file is named after the first block found in the source. Empty means a temp file under %TEMP%\\tia_mcp_scl. Path traversal (..) is rejected.")] string outputPath = "",
@@ -1111,7 +1111,7 @@ namespace TiaMcpServer.ModelContextProtocol
             }
         }
 
-        [McpServerTool(Name = "DeletePlcExternalSource"), Description("[L2][PLC-Software]Delete a PLC external source by name so ImportPlcExternalSource can replace it (idempotent). Name may include or omit .scl.")]
+        [McpServerTool(Name = "DeletePlcExternalSource"), Description("[L2][PLC-Software] Elimina una fuente externa de PLC por nombre para que ImportPlcExternalSource pueda reemplazarla (idempotente). El nombre puede incluir u omitir .scl.")]
         public static ResponseMessage DeletePlcExternalSource(
             [Description("softwarePath: path in the project structure to the PLC software")] string softwarePath,
             [Description("externalSourceName: name from GetPlcExternalSources (e.g. MCPVerify_FC_SCL_v3.scl)")] string externalSourceName)
@@ -1135,7 +1135,7 @@ namespace TiaMcpServer.ModelContextProtocol
             }
         }
 
-        [McpServerTool(Name = "GenerateBlocksFromExternalSource"), Description("[L1][PLC-Software]Generate blocks from a PLC external source by name (best-effort)")]
+        [McpServerTool(Name = "GenerateBlocksFromExternalSource"), Description("[L1][PLC-Software] Genera bloques a partir de una fuente externa de PLC por nombre (según las posibilidades disponibles).")]
         public static ResponseMessage GenerateBlocksFromExternalSource(
             [Description("softwarePath: path in the project structure to the PLC software")] string softwarePath,
             [Description("externalSourceName: name from GetPlcExternalSources")] string externalSourceName)
@@ -1159,7 +1159,7 @@ namespace TiaMcpServer.ModelContextProtocol
             }
         }
 
-        [McpServerTool(Name = "CompileSoftware"), Description("[L1][PLC-Software] Compile all blocks in the PLC software. Requires: Connect + OpenProject. Returns basic success/failure. For structured error/warning details use CompileAndDiagnosePlc instead. Must compile before ExportBlock if any blocks are inconsistent. After adding new blocks via import, always compile to catch type/interface mismatches.")]
+        [McpServerTool(Name = "CompileSoftware"), Description("[L1][PLC-Software] Compila todos los bloques del software PLC. Requiere: Connect + OpenProject. Devuelve un resultado básico de éxito o fallo. Para detalles estructurados de errores y advertencias utiliza CompileAndDiagnosePlc. Es necesario compilar antes de ExportBlock si algún bloque es incoherente. Después de añadir bloques nuevos mediante importación, compila siempre para detectar incompatibilidades de tipos o interfaces.")]
         public static ResponseCompile CompileSoftware(
             [Description("softwarePath: defines the path in the project structure to the plc software")] string softwarePath,
             [Description("password: the password to access adminsitration, default: no password")] string password = "")
@@ -1431,7 +1431,7 @@ namespace TiaMcpServer.ModelContextProtocol
             }
         }
 
-        [McpServerTool(Name = "GetSoftwareTree"), Description("[L1][PLC-Software] Get the full PLC block/type/external-source hierarchy as ASCII tree. Requires: Connect + OpenProject. softwarePath from GetProjectTree (e.g. 'PLC_1'). ALWAYS call before ExportBlock/ImportBlock to get exact group paths (e.g. 'Program blocks/FBs/FB_Motor'). Returns OB/FB/FC/GlobalDB/UDT/ExternalSource blocks with group hierarchy.")]
+        [McpServerTool(Name = "GetSoftwareTree"), Description("[L1][PLC-Software] Obtiene la jerarquía completa de bloques, tipos y fuentes externas del PLC como árbol ASCII. Requiere: Connect + OpenProject. softwarePath procede de GetProjectTree (por ejemplo, 'PLC_1'). Llámala SIEMPRE antes de ExportBlock/ImportBlock para obtener las rutas exactas de los grupos (por ejemplo, 'Program blocks/FBs/FB_Motor'). Devuelve bloques OB/FB/FC/GlobalDB/UDT/ExternalSource con su jerarquía de grupos.")]
         public static ResponseSoftwareTree GetSoftwareTree(
             [Description("softwarePath: defines the path in the project structure to the plc software")] string softwarePath)
         {

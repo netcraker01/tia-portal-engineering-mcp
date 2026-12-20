@@ -111,9 +111,9 @@ def main():
                 bool(r.get("isError")))
 
     def call_failed(res, text, is_error):
-        # Some MCP hosts normalize tool exceptions into a successful JSON-RPC
-        # envelope whose text starts with "An error occurred invoking". Do not
-        # let that shape turn a failed live smoke into a false PASS.
+        # Algunos hosts MCP normalizan las excepciones de herramientas en un
+        # sobre JSON-RPC exitoso cuyo texto empieza con "An error occurred invoking".
+        # No dejes que esa forma convierta una smoke real fallida en un PASS falso.
         return (is_error
                 or bool((res or {}).get("error"))
                 or "An error occurred invoking" in text)

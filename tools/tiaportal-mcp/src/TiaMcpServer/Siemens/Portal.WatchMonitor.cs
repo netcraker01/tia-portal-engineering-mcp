@@ -8,11 +8,11 @@ using TiaMcpServer.Runtime;
 
 namespace TiaMcpServer.Siemens
 {
-    // Watch-table live monitoring: take an existing TIA watch table, read its entry
-    // addresses (read-only, via Openness), and live-read those addresses through the
-    // S7 runtime channel. Read-only end to end — no watch-table edits, no writes, no
-    // force. Symbolic entries and optimized-DB members that have no absolute address
-    // are reported as unresolved (read them through OPC UA instead).
+    // Monitorización en vivo de tablas de observación: toma una tabla de observación existente de TIA, lee las direcciones
+    // de sus entradas (solo lectura, mediante Openness) y lee en vivo esas direcciones por el
+    // canal de tiempo de ejecución S7. Solo lectura de extremo a extremo: sin editar tablas de observación, sin escrituras ni
+    // forzado. Las entradas simbólicas y los miembros de DB optimizados que no tienen dirección absoluta
+    // se notifican como sin resolver (léalos mediante OPC UA).
     public partial class Portal
     {
         public ModelContextProtocol.ResponseJsonReport MonitorWatchTableLiveS7(
@@ -25,7 +25,7 @@ namespace TiaMcpServer.Siemens
                 ["softwarePath"] = softwarePath,
                 ["watchTableName"] = watchTableName,
                 ["ip"] = ip,
-                ["channel"] = "watch-table (Openness, read-only) + S7 live read",
+                ["channel"] = "tabla de observación (Openness, solo lectura) + lectura en vivo S7",
                 ["safety"] = new JsonObject { ["readOnly"] = true, ["modifiesWatchTables"] = false, ["writesValues"] = false, ["usesForce"] = false }
             };
 
@@ -33,11 +33,11 @@ namespace TiaMcpServer.Siemens
                 return new ModelContextProtocol.ResponseJsonReport { Ok = false, Message = "No project open. Attach first.", Data = data };
             var plc = GetPlcSoftware(softwarePath);
             if (plc == null)
-                return new ModelContextProtocol.ResponseJsonReport { Ok = false, Message = $"PLC software not found at '{softwarePath}'.", Data = data };
+                return new ModelContextProtocol.ResponseJsonReport { Ok = false, Message = $"No se encontró el software PLC en '{softwarePath}'.", Data = data };
 
             var group = ResolvePlcWatchAndForceTableGroup(plc);
             if (group == null)
-                return new ModelContextProtocol.ResponseJsonReport { Ok = false, Message = "WatchAndForceTableGroup not found.", Data = data };
+                return new ModelContextProtocol.ResponseJsonReport { Ok = false, Message = "No se encontró WatchAndForceTableGroup.", Data = data };
 
             var tables = EnumeratePlcWatchTables(group);
             data["availableWatchTables"] = new JsonArray(tables.Select(x => JsonValue.Create(x.Name)).ToArray());
@@ -45,9 +45,9 @@ namespace TiaMcpServer.Siemens
                 string.Equals(x.Path, watchTableName, StringComparison.OrdinalIgnoreCase) ||
                 string.Equals(x.Name, watchTableName, StringComparison.OrdinalIgnoreCase)).Table;
             if (table == null)
-                return new ModelContextProtocol.ResponseJsonReport { Ok = false, Message = $"Watch table '{watchTableName}' not found.", Data = data };
+                return new ModelContextProtocol.ResponseJsonReport { Ok = false, Message = $"No se encontró la tabla de observación '{watchTableName}'.", Data = data };
 
-            // Extract entry rows (address + name + display format).
+            // Extrae las filas de entrada (dirección + nombre + formato de visualización).
             var rows = new List<(string name, string address, string fmt)>();
             var entries = TryGetPropertyValue(table, "Entries", "WatchTableEntries", "Rows", "Items");
             if (entries is IEnumerable en && !(entries is string))
@@ -66,11 +66,11 @@ namespace TiaMcpServer.Siemens
 
             if (rows.Count == 0)
             {
-                data["note"] = "This watch table exposed no entries through Openness. It may be empty, or Openness cannot read rows authored in the TIA UI (known limitation). Read the values directly with ReadPlcLiveValuesS7 using explicit addresses.";
-                return new ModelContextProtocol.ResponseJsonReport { Ok = true, Message = "Watch table has 0 readable entries via Openness.", Data = data };
+                data["note"] = "Esta tabla de observación no expuso entradas a través de Openness. Puede estar vacía, o Openness no puede leer filas creadas en la interfaz de TIA (limitación conocida). Lea los valores directamente con ReadPlcLiveValuesS7 usando direcciones explícitas.";
+                return new ModelContextProtocol.ResponseJsonReport { Ok = true, Message = "La tabla de observación tiene 0 entradas legibles mediante Openness.", Data = data };
             }
 
-            // Build S7 specs for resolvable absolute addresses.
+            // Genera las especificaciones S7 para las direcciones absolutas resolubles.
             var specs = new List<string>();
             var specToRow = new Dictionary<string, (string name, string address)>();
             var unresolved = new JsonArray();
@@ -118,8 +118,8 @@ namespace TiaMcpServer.Siemens
             {
                 Ok = ok,
                 Message = ok
-                    ? $"Monitored {outRows.Count} live value(s) from watch table '{watchTableName}' in {elapsed} ms ({unresolved.Count} unresolved)."
-                    : $"Watch table '{watchTableName}': {rows.Count} entries, {specs.Count} absolute, {unresolved.Count} unresolved. See values/unresolved.",
+                    ? $"Se monitorizaron {outRows.Count} valor(es) en vivo de la tabla de observación '{watchTableName}' en {elapsed} ms ({unresolved.Count} sin resolver)."
+                    : $"Tabla de observación '{watchTableName}': {rows.Count} entradas, {specs.Count} absolutas, {unresolved.Count} sin resolver. Consulte values/unresolved.",
                 Data = data,
                 Meta = new JsonObject { ["timestamp"] = DateTime.Now, ["success"] = ok }
             };
@@ -128,7 +128,7 @@ namespace TiaMcpServer.Siemens
 
         private static string ReadEntryAttr(object entry, params string[] names)
         {
-            // Try a property first, then GetAttribute(name).
+            // Prueba primero una propiedad y después GetAttribute(name).
             var prop = TryGetPropertyValue(entry, names);
             if (prop != null) return prop.ToString() ?? "";
             var getAttr = entry.GetType().GetMethods(BindingFlags.Public | BindingFlags.Instance)

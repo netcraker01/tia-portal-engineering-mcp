@@ -1,4 +1,4 @@
-﻿using ModelContextProtocol.Server;
+using ModelContextProtocol.Server;
 using System.ComponentModel;
 
 namespace TiaMcpServer.ModelContextProtocol
@@ -507,7 +507,7 @@ STEP 4 — consistency: blocks with isConsistent=false are P1 — report them an
 STEP 5 — types: GetTypes(softwarePath) when the audit covers data types.
 STEP 6 — optional export: ExportBlocks(...) and then RECONCILE meta.filesWritten / emptyFiles / unparsableFiles / totalBytes against the directory. success=false means engine and disk disagree — say so.
 STEP 7 — offline rules: scripts/tia_project_audit.py --skeleton S --hierarchy H [--blocks DIR]. Add --naming-check only when the user asks for naming conventions.
-STEP 8 — report in this order: 需完善 > 已改动的优点 > 风险与牺牲 > 回归原因; every item carries 证据/影响/建议; state what was NOT covered.
+STEP 8 — report in this order: pendiente de mejora > mejoras ya aplicadas > riesgos y renuncias > causas de regresión; cada punto lleva evidencia/impacto/recomendación; indica qué NO se cubrió.
 
 STOP RULES: never invent a softwarePath (ask for GetProjectTree output instead); never call a block orphaned without stating export coverage; never modify the project in this workflow.";
         }

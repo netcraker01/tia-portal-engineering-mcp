@@ -1,30 +1,30 @@
-﻿# Error Model and Exception Metadata
+﻿# Modelo de errores y metadatos de excepciones
 
-This document standardizes how errors are raised in the Siemens portal layer and mapped to MCP responses, and where exception metadata is attached for consistency and observability.
+Este documento estandariza cómo se lanzan los errores en la capa portal de Siemens, cómo se mapean a respuestas MCP y dónde se adjuntan los metadatos de excepción para garantizar coherencia y observabilidad.
 
-## Principles
+## Principios
 
-- Clear categories
-  - Validation: invalid input, missing resources → `PortalErrorCode.InvalidParams` / MCP `InvalidParams`.
-  - Invalid state: operation cannot proceed due to project or item state (e.g., inconsistent block/type) → `PortalErrorCode.InvalidState` / MCP `InvalidParams` with guidance.
-  - Operation failure: environment/IO/underlying API issues → `PortalErrorCode.ExportFailed` (or similar) / MCP `InternalError` with concise reason.
+- Categorías claras
+  - Validación: entrada no válida, recursos ausentes → `PortalErrorCode.InvalidParams` / MCP `InvalidParams`.
+  - Estado no válido: la operación no puede continuar por el estado del proyecto o del elemento (p. ej., bloque/tipo inconsistente) → `PortalErrorCode.InvalidState` / MCP `InvalidParams` con orientación.
+  - Fallo de operación: problemas de entorno/E/S/API subyacente → `PortalErrorCode.ExportFailed` (o similar) / MCP `InternalError` con un motivo conciso.
 
-- Single decoration point
-  - Do not attach `Exception.Data` inline at throw sites.
-  - Each public portal method (e.g., `ExportBlock`, `ExportType`) attaches standard context keys in a single catch block just before rethrowing, ensuring uniform metadata on all failures:
+- Punto único de decoración
+  - No adjunte `Exception.Data` en línea en los puntos de lanzamiento.
+  - Cada método portal público (p. ej., `ExportBlock`, `ExportType`) adjunta las claves de contexto estándar en un único bloque catch justo antes de relanzar, lo que garantiza metadatos uniformes en todos los fallos:
     - `softwarePath`
-    - `blockPath` / `typePath` (as applicable)
-    - `exportPath` (as applicable)
+    - `blockPath` / `typePath` (según corresponda)
+    - `exportPath` (según corresponda)
 
-- Consistency requirement (TIA Portal)
-  - TIA Portal does not export inconsistent blocks/types (`IsConsistent == false`). Single-item exports throw `InvalidState` with a clear message to compile first. Bulk exports skip inconsistent items and report them in a dedicated list.
+- Requisito de coherencia (TIA Portal)
+  - TIA Portal no exporta bloques/tipos inconsistentes (`IsConsistent == false`). Las exportaciones de un solo elemento lanzan `InvalidState` con un mensaje claro de compilar primero. Las exportaciones por lotes omiten los elementos inconsistentes y los reportan en una lista dedicada.
 
-## Portal Layer Pattern
+## Patrón de la capa portal
 
-Within `src/TiaMcpServer/Siemens/Portal.cs` methods:
+Dentro de los métodos de `src/TiaMcpServer/Siemens/Portal.cs`:
 
-- Throw lightweight `PortalException` with an appropriate `Code` from locations that detect an error (validation, not-found, invalid state).
-- Use a single `catch (Exception ex)` per method and funnel into the canonical wrapping pattern (see `ExportBlock`):
+- Lance un `PortalException` ligero con un `Code` apropiado desde los puntos que detectan un error (validación, no encontrado, estado no válido).
+- Use un único `catch (Exception ex)` por método y canalice hacia el patrón canónico de envolvente (vea `ExportBlock`):
 
 ```csharp
 catch (Exception ex)
@@ -40,25 +40,25 @@ catch (Exception ex)
 }
 ```
 
-  - Always attach metadata and log inside this single block; avoid branching on `ex` type or duplicating metadata assignments elsewhere.
-  - Keep C# portal-layer files encoded as UTF-8 with BOM (Windows "UTF-8 signature") and CRLF line endings so Siemens tooling keeps metadata intact.
+- Adjunte siempre los metadatos y registre dentro de este único bloque; evite ramificar por tipo de `ex` o duplicar asignaciones de metadatos en otros lugares.
+- Mantenga los archivos C# de la capa portal codificados en UTF-8 con BOM (la «firma UTF-8» de Windows) y finales de línea CRLF, para que las herramientas de Siemens conserven los metadatos intactos.
 
-This keeps the decoration and logging in one place, avoids repeated code, and guarantees consistent context even for early-validation failures.
+Esto mantiene la decoración y el registro en un solo lugar, evita código repetido y garantiza un contexto coherente incluso en fallos de validación temprana.
 
-## MCP Mapping
+## Mapeo MCP
 
-- Map `PortalErrorCode.InvalidParams` and `InvalidState` to MCP `InvalidParams` with user-guidance messages.
-- Map `PortalErrorCode.ExportFailed` (and similar) to MCP `InternalError`, include a concise `Reason` from the inner exception, and log full details.
-- For `NotFound`, provide suggestions when the input is ambiguous (e.g., single-name block paths).
+- Mapee `PortalErrorCode.InvalidParams` e `InvalidState` a MCP `InvalidParams` con mensajes de orientación para el usuario.
+- Mapee `PortalErrorCode.ExportFailed` (y similares) a MCP `InternalError`, incluya un `Reason` conciso tomado de la excepción interna y registre todos los detalles.
+- Para `NotFound`, ofrezca sugerencias cuando la entrada sea ambigua (p. ej., rutas de bloque con un solo nombre).
 
-## Bulk Export Reporting
+## Reporte de exportaciones por lotes
 
-- Responses for bulk operations include both exported items and a list of inconsistent (skipped) items:
-  - `ResponseExportBlocks`: `Items` (exported), `Inconsistent` (skipped)
-  - `ResponseExportTypes`: `Items` (exported), `Inconsistent` (skipped)
-- `Meta` contains counts for totals, exported, and inconsistent.
+- Las respuestas de operaciones por lotes incluyen tanto los elementos exportados como una lista de elementos inconsistentes (omitidos):
+  - `ResponseExportBlocks`: `Items` (exportados), `Inconsistent` (omitidos)
+  - `ResponseExportTypes`: `Items` (exportados), `Inconsistent` (omitidos)
+- `Meta` contiene recuentos de totales, exportados e inconsistentes.
 
-## Formatting
+## Formato
 
-- Portal-layer C# files and their unit tests must retain Windows CRLF line endings to avoid newline parsing faults during deploy scripts.
-- Markdown docs in this repo should also use CRLF and UTF-8 with BOM when committed from Windows to prevent the "UTF-8 signature" warnings the tooling flags.
+- Los archivos C# de la capa portal y sus pruebas unitarias deben conservar finales de línea CRLF de Windows para evitar fallos de análisis de saltos de línea durante los scripts de despliegue.
+- La documentación Markdown de este repositorio también debería usar CRLF y UTF-8 con BOM al confirmarse desde Windows, para prevenir los avisos de «firma UTF-8» que detectan las herramientas.

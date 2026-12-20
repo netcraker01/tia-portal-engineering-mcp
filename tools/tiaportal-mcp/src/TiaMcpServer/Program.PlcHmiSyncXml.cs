@@ -1,4 +1,4 @@
-using Microsoft.Extensions.DependencyInjection;
+﻿using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using System;
@@ -192,7 +192,7 @@ namespace TiaMcpServer
         {
             var result = new Dictionary<string, (string DataType, string Address)>(StringComparer.OrdinalIgnoreCase);
             var doc = new XmlDocument();
-            doc.XmlResolver = null; // 安全：禁用外部实体/DTD 解析，防 XXE
+            doc.XmlResolver = null; // Seguridad: deshabilita la resolución de entidades externas/DTD para prevenir XXE
             doc.Load(exportPath);
             foreach (XmlElement node in doc.GetElementsByTagName("SW.Tags.PlcTag"))
             {

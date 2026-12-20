@@ -1414,7 +1414,7 @@ END_DATA_BLOCK
                 tag["MappingSource"] = mappedTag["MappingSource"]?.ToString() ?? "";
                 tag["DeterministicRule"] = mappedTag["DeterministicRule"]?.ToString() ?? "";
                 tag["RuleEvidence"] = mappedTag["RuleEvidence"]?.ToString() ?? "";
-                tag["Comment"] = "中文说明：此变量来自显式映射文件，已先通过离线 PLC 导出符号预检。";
+                tag["Comment"] = "Descripción: esta variable procede del archivo de mapeo explícito y ya pasó la comprobación previa de símbolos de la exportación PLC offline.";
             }
             File.WriteAllText(outputPath, root.ToJsonString(new System.Text.Json.JsonSerializerOptions
             {

@@ -9,20 +9,17 @@ using TiaMcpServer.Siemens;
 namespace TiaMcpServer.ModelContextProtocol
 {
     /// <summary>
-    /// Partial: 版本控制接口（VCI）工具族 —— 把 TIA 工程变成 Git 能 diff/提交的文本树。
+    /// Partial: familia de herramientas de la interfaz de control de versiones (VCI) — convierte el proyecto TIA en un árbol de texto que Git puede comparar (diff) y versionar.
     ///
-    /// 🔴 **V20+ 专属**：V18 的 Openness 缺 VCI 的完整 API（`MappedObject`/`GetSupportedFileFormats`/
-    /// `ExportObject` 等），故整个文件 `#if !TIA_V18` 守卫，与仓内 23 个 Unified 工具同一约定。
+    /// 🔴 **Exclusivo de V20+**: el Openness de V18 carece de la API completa de VCI (`MappedObject`/`GetSupportedFileFormats`/
+    /// `ExportObject`, etc.), por lo que todo el archivo está bajo la guarda `#if !TIA_V18`, misma convención que las 23 herramientas Unified del repositorio.
     ///
-    /// 本仓适配：上游把 Openness 访问直接写在工具方法里；本仓所有 Openness 访问必须在 PortalSta 线程内
-    /// 完成且不得外泄 RCW，所以这里只做参数整理与响应组装，实际动作全在 `Portal.*` 的 `_sta.Run` 里。
+    /// Adaptación de este repositorio: aguas arriba el acceso Openness se escribe directamente en los métodos de herramienta; aquí todo el acceso Openness debe ejecutarse dentro del subproceso PortalSta
+    /// y no debe filtrarse ningún RCW, por lo que aquí solo se preparan los parámetros y se ensambla la respuesta; las acciones reales están todas en el `_sta.Run` de `Portal.*`.
     /// </summary>
     public static partial class McpServer
     {
-        [McpServerTool(Name = "GetVersionControlWorkspaces"), Description(
-            "[L1][VersionControl] List this project's version control (VCI) workspaces: name, folder on disk, "
-            + "language, and how many objects are mapped. A workspace is the plain-text mirror of the project "
-            + "that Git can actually diff and commit. Read-only. Requires an open project (V20+).")]
+        [McpServerTool(Name = "GetVersionControlWorkspaces"), Description("[L1][VersionControl] Enumera los espacios de trabajo de control de versiones (VCI) de este proyecto: nombre, carpeta en disco, idioma y número de objetos asignados. Un espacio de trabajo es la copia en texto plano del proyecto que Git puede comparar e incluir en un commit. Solo lectura. Requiere un proyecto abierto (V20+).")]
         public static ResponseStringList GetVersionControlWorkspaces()
         {
             try
@@ -45,12 +42,7 @@ namespace TiaMcpServer.ModelContextProtocol
             }
         }
 
-        [McpServerTool(Name = "CreateVersionControlWorkspace"), Description(
-            "[L2][VersionControl] Create a VCI workspace pointing at a folder on disk — normally the working "
-            + "tree of a Git repository, so every synchronized export lands where Git can commit it. "
-            + "Creating the workspace does NOT map any objects into it — call ConnectProjectToWorkspace "
-            + "afterwards to map the whole project (or one device) automatically. "
-            + "Requires an open project (V20+).")]
+        [McpServerTool(Name = "CreateVersionControlWorkspace"), Description("[L2][VersionControl] Crea un espacio de trabajo VCI que apunta a una carpeta del disco, normalmente el árbol de trabajo de un repositorio Git, para que cada exportación sincronizada quede donde Git pueda incluirla en un commit. Crear el espacio de trabajo NO asigna ningún objeto: llama después a ConnectProjectToWorkspace para asignar automáticamente todo el proyecto (o un dispositivo). Requiere un proyecto abierto (V20+).")]
         public static ResponseMessage CreateVersionControlWorkspace(
             [Description("workspaceName: name shown in the TIA project tree, e.g. 'git'.")] string workspaceName,
             [Description("folderPath: existing folder the text files are written to, e.g. 'D:\\repos\\my-project'. Use your Git working tree.")] string folderPath)
@@ -74,11 +66,7 @@ namespace TiaMcpServer.ModelContextProtocol
             }
         }
 
-        [McpServerTool(Name = "GetVersionControlStatus"), Description(
-            "[L1][VersionControl] Per-object status of a VCI workspace: which mapped objects differ between the "
-            + "TIA project and the text files on disk. This is the input for a change log — it names exactly what "
-            + "changed before you commit. Read-only, changes nothing. "
-            + "Status values: Equal (in sync), Unequal (project and file differ), WorkspaceFileMissing (never exported), Unknown.")]
+        [McpServerTool(Name = "GetVersionControlStatus"), Description("[L1][VersionControl] Estado por objeto de un espacio de trabajo VCI: indica qué objetos asignados difieren entre el proyecto de TIA y los archivos de texto del disco. Sirve de entrada para un registro de cambios: indica exactamente qué ha cambiado antes de hacer un commit. Solo lectura; no cambia nada. Valores de estado: Equal (sincronizado), Unequal (proyecto y archivo diferentes), WorkspaceFileMissing (nunca exportado), Unknown.")]
         public static ResponseStringList GetVersionControlStatus(
             [Description("workspaceName: which workspace. Empty = the first one in the project.")] string workspaceName = "",
             [Description("changedOnly: default true — list only objects that are NOT in sync. false lists every mapped object.")] bool changedOnly = true)
@@ -103,12 +91,7 @@ namespace TiaMcpServer.ModelContextProtocol
             }
         }
 
-        [McpServerTool(Name = "SyncVersionControlWorkspace"), Description(
-            "[L1][VersionControl] Synchronize a VCI workspace. direction='ProjectToWorkspace' writes the TIA "
-            + "project's objects out as text files (do this before `git commit`); 'WorkspaceToProject' reads the "
-            + "text files back INTO the project (do this after `git pull` / to restore a reviewed version). "
-            + "DEFAULTS TO dryRun=true: the default call only reports what WOULD be synchronized. "
-            + "WorkspaceToProject OVERWRITES blocks in the open project — compile and save afterwards.")]
+        [McpServerTool(Name = "SyncVersionControlWorkspace"), Description("[L1][VersionControl] Sincroniza un espacio de trabajo VCI. direction='ProjectToWorkspace' escribe los objetos del proyecto TIA como archivos de texto (hazlo antes de `git commit`); 'WorkspaceToProject' relee los archivos de texto HACIA el proyecto (hazlo tras `git pull` / para restaurar una versión revisada). VALE PREDETERMINADO dryRun=true: la llamada predeterminada solo informa de lo QUE se sincronizaría. WorkspaceToProject SOBRESCRIBE los bloques del proyecto abierto — compila y guarda después.")]
         public static ResponseStringList SyncVersionControlWorkspace(
             [Description("direction: 'ProjectToWorkspace' (export, for committing) or 'WorkspaceToProject' (import, for restoring).")] string direction = "ProjectToWorkspace",
             [Description("workspaceName: which workspace. Empty = the first one in the project.")] string workspaceName = "",
@@ -135,15 +118,7 @@ namespace TiaMcpServer.ModelContextProtocol
             }
         }
 
-        [McpServerTool(Name = "ConnectProjectToWorkspace"), Description(
-            "[L2][VersionControl] Put a WHOLE project under version control automatically - no TIA UI clicks. "
-            + "Walks the project tree, asks every object whether VCI can map it (Workspace.GetSupportedFileFormats) "
-            + "and maps each supported object with Workspace.ConnectObject. COARSE-FIRST: when a device or PLC "
-            + "software object is mappable as one unit it is mapped whole and its children are not visited, so you "
-            + "get the fewest mappings that still cover everything. Objects VCI does not support (typically hardware "
-            + "configuration) are reported, never silently dropped. "
-            + "DEFAULTS TO dryRun=true: the default call only reports what it WOULD map. "
-            + "After a real run call SyncVersionControlWorkspace(ProjectToWorkspace, dryRun=false), then git commit.")]
+        [McpServerTool(Name = "ConnectProjectToWorkspace"), Description("[L2][VersionControl] Coloca automáticamente un proyecto COMPLETO bajo control de versiones, sin clics en la interfaz de TIA. Recorre el árbol del proyecto, consulta si VCI puede asignar cada objeto (Workspace.GetSupportedFileFormats) y asigna cada objeto compatible con Workspace.ConnectObject. PRIMERO EL NIVEL MÁS GENERAL: cuando un dispositivo o un objeto de software PLC puede asignarse como una sola unidad, se asigna completo y no se visitan sus elementos secundarios, de modo que se obtiene el mínimo de asignaciones que cubre todo. Los objetos que VCI no admite (normalmente la configuración de hardware) se notifican; nunca se omiten silenciosamente. EL VALOR PREDETERMINADO ES dryRun=true: la llamada predeterminada solo informa de lo que asignaría. Tras una ejecución real llama a SyncVersionControlWorkspace(ProjectToWorkspace, dryRun=false) y después ejecuta git commit.")]
         public static ResponseStringList ConnectProjectToWorkspace(
             [Description("workspaceName: which workspace to map into. Empty = the first one in the project.")] string workspaceName = "",
             [Description("dryRun: DEFAULT true - reports what would be mapped and changes nothing. Pass false to actually map.")] bool dryRun = true,

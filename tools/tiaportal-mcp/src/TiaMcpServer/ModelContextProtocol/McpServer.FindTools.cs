@@ -83,14 +83,7 @@ namespace TiaMcpServer.ModelContextProtocol
             return Convert.ToString(v, System.Globalization.CultureInfo.InvariantCulture) ?? "";
         }
 
-        [McpServerTool(Name = "FindTools"), Description(
-            "[L0][Meta] Search ALL tools by capability and get the exact name, parameter signature and risk flags. " +
-            "USE THIS whenever you are not certain which tool to call, before concluding the server cannot do something, " +
-            "or when a tool you half-remember seems to be missing. Search by capability words, not exact names: " +
-            "'watch table', 'HMI screen', 'cross reference', 'GSD', 'block comments', 'drive telegram'. " +
-            "Every match is annotated: 'read-only', 'reads the project, writes a file', " +
-            "'writes or overwrites engineering data', or " +
-            "'RISK changes CPU/deletes data/closes project - call by name'. Empty query lists the whole roster.")]
+        [McpServerTool(Name = "FindTools"), Description("[L0][Meta] Busca entre TODAS las herramientas por capacidad y obtiene el nombre exacto, la firma de parámetros y los indicadores de riesgo. UTILÍZALA siempre que no estés seguro de qué herramienta llamar, antes de concluir que el servidor no puede hacer algo o cuando parezca faltar una herramienta que recuerdas vagamente. Busca por palabras de capacidad, no por nombres exactos: tabla de observación ('watch table'), pantalla HMI ('HMI screen'), referencia cruzada ('cross reference'), 'GSD', comentarios de bloque ('block comments'), telegrama de accionamiento ('drive telegram'). Cada coincidencia incluye una anotación: 'read-only', 'reads the project, writes a file', 'writes or overwrites engineering data' o 'RISK changes CPU/deletes data/closes project - call by name'. Una consulta vacía muestra la lista completa.")]
         public static ResponseStringList FindTools(
             [Description("query: space-separated words matched against tool names and descriptions. Empty lists everything.")] string query = "",
             [Description("limit: max tools to return (default 12). Raise it for a broad survey.")] int limit = 12)

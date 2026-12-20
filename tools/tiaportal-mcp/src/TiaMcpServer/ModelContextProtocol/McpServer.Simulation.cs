@@ -22,16 +22,7 @@ namespace TiaMcpServer.ModelContextProtocol
     // ───────────────────────────────────────────────────────────────────────────
     public static partial class McpServer
     {
-        [McpServerTool(Name = "ProbeSimulationCapability"), Description(
-            "[L1][Diagnostics] Sonda de SOLO LECTURA de la pila de simulación de este equipo. Separa los dos "
-            + "productos que todo el mundo confunde: S7-PLCSIM clásico (ligado a la versión de TIA; es lo que necesita el botón "
-            + "'Online > Simulation > Start simulation') y S7-PLCSIM Advanced (instancias "
-            + "independientes más descarga mediante adaptador virtual; ese botón nunca lo usa, sea cual sea la versión "
-            + "instalada). Informa de las versiones de PLCSIM clásico instaladas, de si 'Start "
-            + "simulation' puede funcionar para cada versión de TIA, de si Advanced está instalado Y es controlable (ensamblados de API + "
-            + "gestor de runtime presentes), de qué hacer a continuación y de una lista explícita de 'unknown' cuando las pruebas están "
-            + "incompletas. NUNCA descarga, instala, repara ni supone licencias: instalar cualquier cosa "
-            + "es decisión del usuario.")]
+        [McpServerTool(Name = "ProbeSimulationCapability"), Description("[L1][Diagnostics] READ-ONLY probe of the simulation stack on this machine. It separates the two products everyone confuses: classic S7-PLCSIM (version-locked to TIA — this is what the 'Online > Simulation > Start simulation' button needs) and S7-PLCSIM Advanced (independent instances plus virtual-adapter download — that button never uses it, no matter which version is installed). Reports the installed classic PLCSIM versions, per TIA version whether 'Start simulation' can work, whether Advanced is installed AND drivable (API assemblies + runtime manager present), what to do next, and an explicit 'unknown' list when the evidence is incomplete. It NEVER downloads, installs, repairs or guesses licensing — installing anything is the user's decision.")]
         public static ResponseStringList ProbeSimulationCapability()
         {
             var evidence = CollectSimulationEvidence();

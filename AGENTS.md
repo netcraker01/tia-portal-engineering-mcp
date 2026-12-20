@@ -41,7 +41,7 @@ powershell -ExecutionPolicy Bypass -File install-mcp.ps1 -FollowOpenTia
 powershell -ExecutionPolicy Bypass -File install-mcp.ps1 -DryRun -FollowOpenTia
 
 # 2) Comprobar que el motor y TIA coincidan
-<交付根>\tools\tiaportal-mcp\src\TiaMcpServer\bin-v20\Release\net48\TiaMcpServer.exe doctor
+<raíz-de-entrega>\tools\tiaportal-mcp\src\TiaMcpServer\bin-v20\Release\net48\TiaMcpServer.exe doctor
 
 # 3) Comprobar el estado del repositorio (cuatro comandos)
 python scripts\Check-DeadToolReferences.py
@@ -67,7 +67,7 @@ Si todo aparece en verde, el entorno está preparado. Si falla algún paso, busc
 **Requisitos previos, para no confundir su ausencia con un repositorio dañado**:
 - Los pasos 1–2 solo necesitan **TIA Portal V18+ (con Openness) y PowerShell**; para instalar y usar MCP basta con llegar al paso 2.
 - Los pasos 3–4 necesitan **.NET SDK 8** y **Python 3.8+**. Si faltan en el equipo nuevo, pueden omitirse sin afectar al uso.
-- Si el paso 1 indica **«未找到 TIA Portal»** (no se encontró TIA Portal), probablemente esté instalado en un directorio no estándar. Indícalo con `setx TiaPortalLocation "<安装目录>"` (por ejemplo, `D:\Siemens\Automation\Portal V20`), vuelve a abrir el terminal y repite.
+- Si el paso 1 indica **«No se encontró TIA Portal»**, probablemente esté instalado en un directorio no estándar. Indícalo con `setx TiaPortalLocation "<directorio-de-instalación>"` (por ejemplo, `D:\Siemens\Automation\Portal V20`), vuelve a abrir el terminal y repite.
 - Si solo hay **una versión instalada**, el instalador la **fija automáticamente**: el valor alternativo de detección del lanzador es V18 y, sin fijarla, cuando TIA no está abierto cargaría por error la compilación V18 (si no existe su directorio, no arrancaría). Con varias versiones no se fija ninguna y el lanzador sigue la versión de TIA abierta.
 
 ---

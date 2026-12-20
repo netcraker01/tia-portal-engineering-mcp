@@ -25,11 +25,7 @@ namespace TiaMcpServer.ModelContextProtocol
     {
         #region io addresses
 
-        [McpServerTool(Name = "GetDeviceItemIoAddresses"), Description(
-            "[L2][Hardware] SOLO LECTURA. Lista las direcciones de E/S de un elemento de dispositivo (módulo de señales, placa de señales, "
-            + "E/S integradas de la CPU). Devuelve cada dirección como ioType + startAddress + length en VALORES CRUDOS DEL MOTOR "
-            + "(startAddress es el desplazamiento en bytes: %I2.0 es startAddress 2). Úsala para confirmar una dirección antes "
-            + "y después de cambiarla. La ruta del elemento de dispositivo tiene el aspecto 'PLC_1/DI 8x24VDC_1'; se obtiene con GetDeviceItemTree.")]
+        [McpServerTool(Name = "GetDeviceItemIoAddresses"), Description("[L2][Hardware] SOLO LECTURA. Enumera las direcciones de entrada/salida de un elemento de dispositivo (módulo de señales, placa de señales o entradas/salidas integradas de CPU). Devuelve cada dirección como ioType + startAddress + length con los VALORES SIN PROCESAR DEL MOTOR (startAddress es el desplazamiento en bytes: %I2.0 corresponde a startAddress 2). Utilízala para confirmar una dirección antes y después de cambiarla. Una ruta de elemento de dispositivo tiene el aspecto 'PLC_1/DI 8x24VDC_1'; obtenla de GetDeviceItemTree.")]
         public static ResponseMessage GetDeviceItemIoAddresses(
             [Description("deviceItemPath: ruta en la estructura del proyecto hasta el elemento de dispositivo")] string deviceItemPath)
         {
@@ -102,13 +98,7 @@ namespace TiaMcpServer.ModelContextProtocol
             }
         }
 
-        [McpServerTool(Name = "SetDeviceItemIoAddress"), Description(
-            "[L2][Hardware][Destructive] Previsualiza o cambia la DIRECCIÓN INICIAL de E/S de un elemento de dispositivo "
-            + "(p. ej., mover un módulo DI para que empiece en %I2.0 pasando startAddress=2). Por defecto dryRun=true. "
-            + "startAddress es el desplazamiento en bytes CRUDO DEL MOTOR, no '2.0'. Escribe la configuración de hardware, así que un valor "
-            + "erróneo NO provoca un fallo de compilación: el programa leerá en silencio un módulo distinto. Vuelve a leer con "
-            + "GetDeviceItemIoAddresses, y después CompileSoftware y SaveProject. TIA rechaza los rangos de direcciones solapados "
-            + "y notifica el motivo.")]
+        [McpServerTool(Name = "SetDeviceItemIoAddress"), Description("[L2][Hardware][Destructivo] Previsualiza o cambia la DIRECCIÓN DE INICIO de E/S de un elemento de dispositivo (p. ej. mueve un módulo DI para que empiece en %I2.0 pasando startAddress=2). Por defecto dryRun=true. startAddress es el desplazamiento de bytes CRUDO del MOTOR, no '2.0'. Escribe configuración de hardware, por lo que un valor erróneo NO hace fallar la compilación — el programa lee silenciosamente un módulo distinto. Relee con GetDeviceItemIoAddresses y luego CompileSoftware y SaveProject. Los rangos de direcciones solapados son rechazados por TIA e informados con el motivo.")]
         public static ResponseMessage SetDeviceItemIoAddress(
             [Description("deviceItemPath: ruta en la estructura del proyecto hasta el elemento de dispositivo, p. ej. 'PLC_1/DI 8x24VDC_1'")] string deviceItemPath,
             [Description("ioType: Input, Output, Diagnosis o Substitute")] string ioType,

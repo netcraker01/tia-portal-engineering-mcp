@@ -10,14 +10,14 @@ using TiaMcpServer.ModelContextProtocol;
 
 namespace TiaMcpServer.Siemens
 {
-    // Partial: block impact analysis (the "big picture" tool).
-    // Answers two questions that Openness cannot answer directly because it has NO
-    // reverse call-index API:
-    //   1. What is this block's interface (Input/Output/Static/Constant/Return pins)?
-    //   2. Which other blocks CALL it (the blast radius if you change it)?
-    // Both are built on the same Export->SimaticML->XML-parse approach already proven
-    // in Portal.CausalTrace.cs (Openness cannot export while TIA is ONLINE, and
-    // IsConsistent=false blocks must be compiled first). Read-only on the project.
+    // Parcial: análisis de impacto de bloques (la herramienta de «visión de conjunto»).
+    // Responde a dos preguntas que Openness no puede contestar directamente porque NO tiene
+    // API de índice de llamadas inversas:
+    //   1. ¿Cuál es la interfaz de este bloque (pines Input/Output/Static/Constant/Return)?
+    //   2. ¿Qué otros bloques LO LLAMAN (el radio de impacto si se cambia)?
+    // Ambas se basan en el mismo enfoque Exportar->SimaticML->análisis XML ya probado
+    // en Portal.CausalTrace.cs (Openness no puede exportar con TIA EN LÍNEA, y
+    // los bloques con IsConsistent=false deben compilarse primero). Solo lectura sobre el proyecto.
     public partial class Portal
     {
         public ResponseJsonReport AnalyzeBlockImpact(string softwarePath, string blockName, string blockScope = "")
@@ -37,11 +37,11 @@ namespace TiaMcpServer.Siemens
             if (IsProjectNull())
                 return new ResponseJsonReport { Ok = false, Message = "No project open. Attach first.", Data = data };
             if (string.IsNullOrWhiteSpace(blockName))
-                return new ResponseJsonReport { Ok = false, Message = "blockName is required.", Data = data };
+                return new ResponseJsonReport { Ok = false, Message = "blockName es obligatorio.", Data = data };
 
             var target = GetBlockRcw(softwarePath, blockName);
             if (target == null)
-                return new ResponseJsonReport { Ok = false, Message = $"Block '{blockName}' not found in '{softwarePath}'.", Data = data };
+                return new ResponseJsonReport { Ok = false, Message = $"No se encontró el bloque '{blockName}' en '{softwarePath}'.", Data = data };
 
             string targetName = target.Name;
             int targetNumber = SafeGetNumber(target);
@@ -57,14 +57,14 @@ namespace TiaMcpServer.Siemens
                 ["isConsistent"] = target.IsConsistent
             };
 
-            // ---- interface (pins) from the target block's own export ----
+            // ---- interfaz (pines) a partir de la propia exportación del bloque de destino ----
             var iface = ParseInterface(target, warnings);
             if (iface != null) data["interface"] = iface;
 
-            // ---- callers: scan all in-scope code blocks ----
+            // ---- llamadores: se examinan todos los bloques de código dentro del alcance ----
             List<PlcBlock> blocks;
             try { blocks = GetBlockRcwList(softwarePath, blockScope ?? ""); }
-            catch (Exception ex) { return new ResponseJsonReport { Ok = false, Message = $"GetBlocks failed: {ex.Message}", Data = data }; }
+            catch (Exception ex) { return new ResponseJsonReport { Ok = false, Message = $"GetBlocks falló: {ex.Message}", Data = data }; }
 
             var codeBlocks = blocks.Where(b => !(b is DataBlock)).ToList();
             data["scannedBlockCount"] = codeBlocks.Count;
@@ -78,14 +78,14 @@ namespace TiaMcpServer.Siemens
             {
                 foreach (var block in codeBlocks)
                 {
-                    if (block.Name.Equals(targetName, StringComparison.OrdinalIgnoreCase)) continue; // skip self
-                    if (!block.IsConsistent) { warnings.Add($"Skipped inconsistent block '{block.Name}' (compile first)."); continue; }
+                    if (block.Name.Equals(targetName, StringComparison.OrdinalIgnoreCase)) continue; // omitir el propio bloque
+                    if (!block.IsConsistent) { warnings.Add($"Se omitió el bloque incoherente '{block.Name}' (compile primero)."); continue; }
                     string xmlPath = Path.Combine(tmpDir, block.Name + ".xml");
                     try { block.Export(new FileInfo(xmlPath), ExportOptions.None); }
-                    catch (Exception ex) { warnings.Add($"Export failed for '{block.Name}': {ex.Message}"); continue; }
+                    catch (Exception ex) { warnings.Add($"Error al exportar '{block.Name}': {ex.Message}"); continue; }
                     XDocument doc;
                     try { doc = XDocument.Load(xmlPath); }
-                    catch (Exception ex) { warnings.Add($"Parse failed for '{block.Name}': {ex.Message}"); continue; }
+                    catch (Exception ex) { warnings.Add($"Error al analizar '{block.Name}': {ex.Message}"); continue; }
 
                     if (BlockCalls(doc, targetName))
                     {
@@ -114,16 +114,16 @@ namespace TiaMcpServer.Siemens
             {
                 bool onlineMode = warnings.Any(w => w!.ToString().IndexOf("online mode", StringComparison.OrdinalIgnoreCase) >= 0);
                 summary = onlineMode
-                    ? "INCONCLUSIVE: no block could be exported because TIA is connected ONLINE (Openness cannot export blocks in online mode). Go offline in TIA (Online ▸ Go offline) — the project stays open — then retry."
-                    : $"INCONCLUSIVE: none of {codeBlocks.Count} code block(s) could be exported/parsed (see warnings); no caller scan was performed.";
+                    ? "NO CONCLUYENTE: no se pudo exportar ningún bloque porque TIA está conectado EN LÍNEA (Openness no puede exportar bloques en modo en línea). Pase a modo fuera de línea en TIA (En línea ▸ Ir a fuera de línea): el proyecto sigue abierto; después reintente."
+                    : $"NO CONCLUYENTE: no se pudo exportar o analizar ninguno de los {codeBlocks.Count} bloque(s) de código (consulte las advertencias); no se realizó ningún análisis de llamadores.";
             }
             else
             {
-                summary = $"Block '{targetName}' (#{targetNumber}, {targetType}) is called by {callers.Count} block(s). ";
+                summary = $"El bloque '{targetName}' (#{targetNumber}, {targetType}) es llamado por {callers.Count} bloque(s). ";
                 summary += callers.Count == 0
-                    ? "No in-project callers found — it may be called only from HMI/Startup or not used at all. Changing its interface is low-risk for other blocks."
-                    : "See 'callers' for the list. Changing this block's interface (pins/number) will affect these callers — review them before editing.";
-                if (iface == null) summary += " Interface could not be extracted (block may be inconsistent or know-how-protected).";
+                    ? "No se encontraron llamadores dentro del proyecto: puede que solo lo llamen HMI/Startup o que no se use. Cambiar su interfaz supone poco riesgo para otros bloques."
+                    : "Consulte 'callers' para ver la lista. Cambiar la interfaz de este bloque (pines/número) afectará a estos llamadores; revíselos antes de editar.";
+                if (iface == null) summary += " No se pudo extraer la interfaz (el bloque puede ser incoherente o estar protegido con know-how).";
             }
 
             return new ResponseJsonReport
@@ -143,8 +143,8 @@ namespace TiaMcpServer.Siemens
             catch { return 0; }
         }
 
-        // Parse <Interface><Sections><Section Name="..."><Member Name=".." Datatype=".."/></Section></Sections>
-        // from the block's exported SimaticML. Namespace/version agnostic (LocalName).
+        // Analiza <Interface><Sections><Section Name="..."><Member Name=".." Datatype=".."/></Section></Sections>
+        // del SimaticML exportado del bloque. Independiente del espacio de nombres y de la versión (LocalName).
         private JsonObject? ParseInterface(PlcBlock block, JsonArray warnings)
         {
             var tmpDir = Path.Combine(Path.GetTempPath(), "tia_iface_" + Guid.NewGuid().ToString("N").Substring(0, 8));
@@ -153,10 +153,10 @@ namespace TiaMcpServer.Siemens
             {
                 string xmlPath = Path.Combine(tmpDir, block.Name + ".xml");
                 try { block.Export(new FileInfo(xmlPath), ExportOptions.None); }
-                catch (Exception ex) { warnings.Add($"Interface export failed for '{block.Name}': {ex.Message}"); return null; }
+                catch (Exception ex) { warnings.Add($"Error al exportar la interfaz de '{block.Name}': {ex.Message}"); return null; }
                 XDocument doc;
                 try { doc = XDocument.Load(xmlPath); }
-                catch (Exception ex) { warnings.Add($"Interface parse failed for '{block.Name}': {ex.Message}"); return null; }
+                catch (Exception ex) { warnings.Add($"Error al analizar la interfaz de '{block.Name}': {ex.Message}"); return null; }
 
                 var iface = new JsonObject();
                 var sections = doc.Descendants().FirstOrDefault(e => e.Name.LocalName == "Interface")?
@@ -185,9 +185,9 @@ namespace TiaMcpServer.Siemens
             }
         }
 
-        // Detect whether an exported block's SimaticML contains a <Call> whose called
-        // block name matches targetName. Covers <CalledBlock><Component Name="X"/> and
-        // <CallStructure> shapes; tolerates instance-DB style ("X.DB" -> "X").
+        // Detecta si el SimaticML exportado de un bloque contiene un <Call> cuyo nombre de
+        // bloque llamado coincide con targetName. Cubre las formas <CalledBlock><Component Name="X"/> y
+        // <CallStructure>; tolera el estilo de DB de instancia ("X.DB" -> "X").
         private static bool BlockCalls(XDocument doc, string targetName)
         {
             var calls = doc.Descendants()
@@ -204,7 +204,7 @@ namespace TiaMcpServer.Siemens
                         return true;
                 }
             }
-            // Fallback: a Component named exactly target sitting directly under Call/CalledBlock/CallStructure
+            // Alternativa: un Component con nombre exactamente igual al destino situado directamente bajo Call/CalledBlock/CallStructure
             return doc.Descendants().Any(e =>
                 e.Name.LocalName == "Component" &&
                 (e.Attribute("Name")?.Value ?? "").Equals(targetName, StringComparison.OrdinalIgnoreCase) &&

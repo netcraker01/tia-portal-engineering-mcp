@@ -16,8 +16,8 @@ namespace TiaMcpServer.ModelContextProtocol
             string m = Flatten(ex);
             if (m.Length == 0) return "";
 
-            // TIA 进程已死（NonRecoverable / RPC / Remoting）：所有 Openness 句柄作废、未保存改动全丢。
-            // 必须**最先**判 —— 当成普通失败会把调用方引向「重试这一步」，而重试不可能有用。
+            // El proceso de TIA ha muerto (NonRecoverable / RPC / Remoting): todos los manejadores Openness quedan invalidados y se pierden los cambios sin guardar.
+            // Debe detectarse **primero**: tratarlo como un fallo normal llevaría al llamante a «reintentar este paso», y reintentar no puede servir de nada.
             if (PortalFailureClassifier.IsPortalProcessLost(ex))
                 return Tip("the TIA Portal process is GONE (NonRecoverable/RPC error). Every Openness handle is invalid and unsaved changes were lost — reconnect (Connect), then re-apply and SaveProject.");
 

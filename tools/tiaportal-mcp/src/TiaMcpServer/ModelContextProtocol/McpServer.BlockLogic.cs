@@ -1,4 +1,4 @@
-﻿using ModelContextProtocol;
+using ModelContextProtocol;
 using ModelContextProtocol.Server;
 using System;
 using System.ComponentModel;
@@ -18,7 +18,7 @@ namespace TiaMcpServer.ModelContextProtocol
 
     public static partial class McpServer
     {
-        [McpServerTool(Name = "DescribeBlockLogic"), Description("[L1][PLC-Software] Lee la LÓGICA de un bloque como TEXTO LEGIBLE: la forma rápida y precisa de analizar LADDER (LAD) sin interpretar a mano el XML FlgNet. Para cada red LAD reconstruye el flujo de energía como una expresión de tipo booleano (serie = ' · ', paralelo = ' + '), muestra las bobinas ( )/(S)/(R) y los cuadros MOVE/comparación/temporizador con sus operandos y, lo más importante, MARCA con '⟨siempre abierto·desactiva esta línea⟩' / '⟨siempre cerrado⟩' / '⟨contacto constante⟩' cualquier contacto cuyo operando sea una CONSTANTE LITERAL (un contacto normalmente abierto conectado a FALSE desactiva en silencio toda su red; casi imposible de detectar a simple vista). Las redes SCL/STL se muestran en línea como código. Úselo para entender o revisar la lógica LAD antes de editar. Requiere: Connect + OpenProject + bloque coherente (compile primero si IsConsistent=false; la exportación no funciona en modo en línea: ejecute GoOffline antes). blockPath debe ser la ruta completa 'Grupo/Subgrupo/Nombre' obtenida con GetSoftwareTree.")]
+        [McpServerTool(Name = "DescribeBlockLogic"), Description("[L1][PLC-Software] Lee la LÓGICA de un bloque como TEXTO LEGIBLE: la forma rápida y precisa de analizar lógica de contactos (LAD) sin interpretar XML FlgNet a mano. Para cada red LAD reconstruye el flujo de energía como una expresión similar a una expresión booleana (serie = ' · ', paralelo = ' + '), muestra bobinas ( )/(S)/(R), bloques MOVE/comparación/temporizador con sus operandos y, lo que es esencial, MARCA cualquier contacto cuyo operando sea una CONSTANTE LITERAL con '⟨constante⟩' (un contacto normalmente abierto conectado a FALSE deshabilita silenciosamente todo su segmento; es casi imposible detectarlo a simple vista). Las redes SCL/STL se representan directamente como código. Utilízala para comprender o revisar la lógica LAD antes de editar. Requiere: Connect + OpenProject + que el bloque sea coherente (compila primero si IsConsistent=false; la exportación no funciona en modo en línea: ejecuta GoOffline primero). blockPath debe ser una ruta completa 'Group/Subgroup/Name' procedente de GetSoftwareTree.")]
         public static ResponseBlockLogic DescribeBlockLogic(
             [Description("softwarePath: ruta del software PLC, p. ej. '5T车' o 'PLC_1' (de GetProjectTree)")] string softwarePath,
             [Description("blockPath: ruta completa 'Grupo/Subgrupo/Nombre' obtenida con GetSoftwareTree")] string blockPath)
