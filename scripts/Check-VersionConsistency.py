@@ -1,1 +1,154 @@
-IyAtKi0gY29kaW5nOiB1dGYtOCAtKi0NCiIiIkNvbXByb2JhY2nDs24gZGUgdmVyc2lvbmVzOiBjc3Byb2ogeSBwYWNrYWdlLW1hbmlmZXN0IGRlYmVuIGNvaW5jaWRpci4KCkV2aXRhIHB1YmxpY2FyIHZlcnNpb25lcyBpbmNvbnNpc3RlbnRlcyBxdWUgZGlmaWN1bHRlbiBpZGVudGlmaWNhciBsYSBlbnRyZWdhLgpDSEFOR0VMT0cubWQgc2UgbWFudGllbmUgcG9yIHZlcnNpw7NuLCBwZXJvIHN1IGludGVncmlkYWQgbm8gc2UgY29tcHJ1ZWJhIGFxdcOtOgplc3RhIHZlcmlmaWNhY2nDs24gc29sbyBjb21wYXJhIGxhcyB2ZXJzaW9uZXMgZGUgY3Nwcm9qIHkgcGFja2FnZS1tYW5pZmVzdC4KClVzbyAoZGVzZGUgbGEgcmHDrXogZGVsIHJlcG9zaXRvcmlvKToKICAgIHB5dGhvbiBzY3JpcHRzL0NoZWNrLVZlcnNpb25Db25zaXN0ZW5jeS5weSAgICAgICAgICAgICMgMD1jb2luY2lkZW4gMT1ubyBjb2luY2lkZW4KICAgIHB5dGhvbiBzY3JpcHRzL0NoZWNrLVZlcnNpb25Db25zaXN0ZW5jeS5weSAtLXNlbGZ0ZXN0ICAjIGlueWVjdGEgZXJyb3JlcyBxdWUgZGViZW4gZGV0ZWN0YXJzZQoiIiINCmltcG9ydCBnbG9iDQppbXBvcnQgaW8NCmltcG9ydCBqc29uDQppbXBvcnQgb3MNCmltcG9ydCByZQ0KaW1wb3J0IHN5cw0KDQojIENvbmZpZ3VyYXIgVVRGLTggZXZpdGEgZXJyb3JlcyBkZSBjb2RpZmljYWNpw7NuIGFsIGltcHJpbWlyIGVuIFdpbmRvd3MuCnRyeToNCiAgICBzeXMuc3Rkb3V0LnJlY29uZmlndXJlKGVuY29kaW5nPSJ1dGYtOCIsIGVycm9ycz0icmVwbGFjZSIpDQogICAgc3lzLnN0ZGVyci5yZWNvbmZpZ3VyZShlbmNvZGluZz0idXRmLTgiLCBlcnJvcnM9InJlcGxhY2UiKQ0KZXhjZXB0IEV4Y2VwdGlvbjoNCiAgICBwYXNzDQoNClNSQyA9ICJ0b29scy90aWFwb3J0YWwtbWNwL3NyYy9UaWFNY3BTZXJ2ZXIiDQpQS0dfTUFOSUZFU1QgPSAibWFuaWZlc3QvcGFja2FnZS1tYW5pZmVzdC5qc29uIg0KVkVSX1JFID0gcmUuY29tcGlsZShyIjxBc3NlbWJseVZlcnNpb24+XHMqKFtePFxzXSspXHMqPC9Bc3NlbWJseVZlcnNpb24+IikNCg0KDQpkZWYgY29sbGVjdCgpOg0KICAgIHZlcnNpb25zID0ge30NCiAgICBmb3IgcCBpbiBzb3J0ZWQoZ2xvYi5nbG9iKG9zLnBhdGguam9pbihTUkMsICIqLmNzcHJvaiIpKSk6DQogICAgICAgIHRleHQgPSBpby5vcGVuKHAsIGVuY29kaW5nPSJ1dGYtOC1zaWciLCBlcnJvcnM9InJlcGxhY2UiKS5yZWFkKCkNCiAgICAgICAgbSA9IFZFUl9SRS5zZWFyY2godGV4dCkNCiAgICAgICAgdmVyc2lvbnNbb3MucGF0aC5iYXNlbmFtZShwKV0gPSBtLmdyb3VwKDEpIGlmIG0gZWxzZSBOb25lDQogICAgcG0gPSBqc29uLmxvYWQoaW8ub3BlbihQS0dfTUFOSUZFU1QsIGVuY29kaW5nPSJ1dGYtOC1zaWciKSkNCiAgICByZXR1cm4gdmVyc2lvbnMsIHBtDQoNCg0KZGVmIGNoZWNrKHZlcnNpb25zLCBwbSk6CiAgICBmYWlscyA9IFtdDQoNCiAgICBtaXNzaW5nID0gW2sgZm9yIGssIHYgaW4gdmVyc2lvbnMuaXRlbXMoKSBpZiBub3Qgdl0NCiAgICBpZiBtaXNzaW5nOg0KICAgICAgICBmYWlscy5hcHBlbmQoIk5vIHNlIGVuY3VlbnRyYSA8QXNzZW1ibHlWZXJzaW9uPiBlbiBlc3RvcyBjc3Byb2o6ICVzIiAlICIsICIuam9pbihtaXNzaW5nKSkKDQogICAga25vd24gPSBzb3J0ZWQoc2V0KHYgZm9yIHYgaW4gdmVyc2lvbnMudmFsdWVzKCkgaWYgdikpDQogICAgaWYgbGVuKGtub3duKSA+IDE6DQogICAgICAgIGZhaWxzLmFwcGVuZCgiQXNzZW1ibHlWZXJzaW9uIG5vIGNvaW5jaWRlIGVudHJlIGxvcyBjc3Byb2o6ICVzIgogICAgICAgICAgICAgICAgICAgICAlICIsICIuam9pbigiJXM9JXMiICUgKGssIHYpIGZvciBrLCB2IGluIHNvcnRlZCh2ZXJzaW9ucy5pdGVtcygpKSkpDQoNCiAgICBidiA9IHBtLmdldCgiYnVuZGxlVmVyc2lvbiIpDQogICAgcG4gPSBwbS5nZXQoInBhY2thZ2VOYW1lIiwgIiIpIG9yICIiDQogICAgaWYga25vd246DQogICAgICAgIGlmIGJ2ICE9IGtub3duWzBdOg0KICAgICAgICAgICAgZmFpbHMuYXBwZW5kKCJwYWNrYWdlLW1hbmlmZXN0LmJ1bmRsZVZlcnNpb249JXIgbm8gY29pbmNpZGUgY29uICVyIGRlIGNzcHJvaiIgJSAoYnYsIGtub3duWzBdKSkKICAgICAgICBpZiBidiBhbmQgc3RyKGJ2KSBub3QgaW4gcG46DQogICAgICAgICAgICBmYWlscy5hcHBlbmQoInBhY2thZ2UtbWFuaWZlc3QucGFja2FnZU5hbWU9JXIgbm8gY29udGllbmUgbGEgdmVyc2nDs24gJXMiICUgKHBuLCBidikpCiAgICBlbHNlOg0KICAgICAgICBmYWlscy5hcHBlbmQoIk5vIHNlIGVuY29udHLDsyBuaW5ndW5hIHZlcnNpw7NuIGRlIGNzcHJvaiBwYXJhIGNvbXBhcmFyIikKICAgIHJldHVybiBmYWlscwoKCmRlZiBjaGVja19pbnN0YWxsZXJfZW5naW5lX3JvdXRlcyh2ZXJzaW9ucywgaW5zdGFsbGVyX3RleHQ9Tm9uZSk6CiAgICAiIiJFdmVyeSBUSUEgYnVpbGQgbXVzdCBoYXZlIGV4YWN0LXZlcnNpb24gZGV2IGFuZCBidW5kbGVkLXJ1bnRpbWUgcm91dGVzLiIiIgogICAgaWYgaW5zdGFsbGVyX3RleHQgaXMgTm9uZToKICAgICAgICBpbnN0YWxsZXJfdGV4dCA9IGlvLm9wZW4oImluc3RhbGwtbWNwLnBzMSIsIGVuY29kaW5nPSJ1dGYtOC1zaWciKS5yZWFkKCkKCiAgICBleHBlY3RlZCA9IHNldCgpCiAgICBmb3IgbmFtZSBpbiB2ZXJzaW9uczoKICAgICAgICBpZiBuYW1lID09ICJUaWFNY3BTZXJ2ZXIuY3Nwcm9qIjoKICAgICAgICAgICAgZXhwZWN0ZWQuYWRkKDIxKQogICAgICAgIGVsc2U6CiAgICAgICAgICAgIG1hdGNoID0gcmUuc2VhcmNoKHIiXC5WKFxkKylcLmNzcHJvaiQiLCBuYW1lKQogICAgICAgICAgICBpZiBtYXRjaDoKICAgICAgICAgICAgICAgIGV4cGVjdGVkLmFkZChpbnQobWF0Y2guZ3JvdXAoMSkpKQoKICAgIHJvdXRlcyA9IHt9CiAgICBwYXR0ZXJuID0gcmUuY29tcGlsZShyIkBce1xzKnZccyo9XHMqKFxkKylccyo7XHMqcmVsXHMqPVxzKicoW14nXSspJyIpCiAgICBmb3IgdmVyc2lvbiwgcGF0aCBpbiBwYXR0ZXJuLmZpbmRhbGwoaW5zdGFsbGVyX3RleHQpOgogICAgICAgIHJvdXRlcy5zZXRkZWZhdWx0KGludCh2ZXJzaW9uKSwgc2V0KCkpLmFkZChwYXRoLnJlcGxhY2UoIlxcIiwgIi8iKSkKCiAgICBmYWlscyA9IFtdCiAgICBmb3IgdmVyc2lvbiBpbiBzb3J0ZWQoZXhwZWN0ZWQpOgogICAgICAgIHBhdGhzID0gcm91dGVzLmdldCh2ZXJzaW9uLCBzZXQoKSkKICAgICAgICByZXF1aXJlZCA9IHsKICAgICAgICAgICAgInRvb2xzL3RpYXBvcnRhbC1tY3Avc3JjL1RpYU1jcFNlcnZlci8iCiAgICAgICAgICAgICsgKCJiaW4vUmVsZWFzZS9uZXQ0OCIgaWYgdmVyc2lvbiA9PSAyMSBlbHNlIGYiYmluLXZ7dmVyc2lvbn0vUmVsZWFzZS9uZXQ0OCIpCiAgICAgICAgICAgICsgIi9UaWFNY3BTZXJ2ZXIuZXhlIiwKICAgICAgICAgICAgZiJydW50aW1lL3Z7dmVyc2lvbn0vVGlhTWNwU2VydmVyLmV4ZSIsCiAgICAgICAgfQogICAgICAgIG1pc3NpbmcgPSBzb3J0ZWQocmVxdWlyZWQgLSBwYXRocykKICAgICAgICBpZiBtaXNzaW5nOgogICAgICAgICAgICBmYWlscy5hcHBlbmQoCiAgICAgICAgICAgICAgICBmImluc3RhbGwtbWNwLnBzMSBubyB0aWVuZSBydXRhcyBleGFjdGFzIHBhcmEgVnt2ZXJzaW9ufTogIgogICAgICAgICAgICAgICAgKyAiLCAiLmpvaW4obWlzc2luZykKICAgICAgICAgICAgKQogICAgcmV0dXJuIGZhaWxzCgoKZGVmIG1haW4oKToKICAgIHZlcnNpb25zLCBwbSA9IGNvbGxlY3QoKQogICAgcHJpbnQoImNzcHJvaiBBc3NlbWJseVZlcnNpb246ICVzIiAlICIsICIuam9pbigiJXM9JXMiICUgKGssIHYpIGZvciBrLCB2IGluIHNvcnRlZCh2ZXJzaW9ucy5pdGVtcygpKSkpCiAgICBwcmludCgicGFja2FnZS1tYW5pZmVzdDogYnVuZGxlVmVyc2lvbj0lciBwYWNrYWdlTmFtZT0lciIKICAgICAgICAgICUgKHBtLmdldCgiYnVuZGxlVmVyc2lvbiIpLCBwbS5nZXQoInBhY2thZ2VOYW1lIikpKQogICAgZmFpbHMgPSBjaGVjayh2ZXJzaW9ucywgcG0pCiAgICBmYWlscy5leHRlbmQoY2hlY2tfaW5zdGFsbGVyX2VuZ2luZV9yb3V0ZXModmVyc2lvbnMpKQogICAgaWYgbm90IGZhaWxzOg0KICAgICAgICBwcmludCgiW1BBU1NdIExhcyB2ZXJzaW9uZXMgZGUgY3Nwcm9qIHkgcGFja2FnZS1tYW5pZmVzdCBjb2luY2lkZW4uIikKICAgICAgICByZXR1cm4gMA0KICAgIHByaW50KCJbRkFJTF0gTGFzIHZlcnNpb25lcyBubyBjb2luY2lkZW46IikKICAgIGZvciBmIGluIGZhaWxzOg0KICAgICAgICBwcmludCgiICAtIiwgZikNCiAgICByZXR1cm4gMQ0KDQoNCmRlZiBzZWxmdGVzdCgpOgogICAgdmVyc2lvbnMsIHBtID0gY29sbGVjdCgpDQogICAgYXNzZXJ0IG5vdCBjaGVjayh2ZXJzaW9ucywgcG0pLCAiTGEgYXV0b3BydWViYSByZXF1aWVyZSBxdWUgbGFzIHZlcnNpb25lcyBhY3R1YWxlcyBjb2luY2lkYW4iCiAgICBpbXBvcnQgY29weQ0KICAgIGNhc2VzID0gW10NCg0KICAgIGEgPSBjb3B5LmRlZXBjb3B5KHZlcnNpb25zKQ0KICAgIGFbc29ydGVkKGEpWzBdXSA9ICI5LjkuOSINCiAgICBjYXNlcy5hcHBlbmQoKCJjc3Byb2ogbm8gY29pbmNpZGVuIiwgY2hlY2soYSwgY29weS5kZWVwY29weShwbSkpKSkKDQogICAgYiA9IGNvcHkuZGVlcGNvcHkocG0pDQogICAgYlsiYnVuZGxlVmVyc2lvbiJdID0gIjAuMC4xIg0KICAgIGNhc2VzLmFwcGVuZCgoIm1hbmlmZXN0IHkgY3Nwcm9qIG5vIGNvaW5jaWRlbiIsIGNoZWNrKGNvcHkuZGVlcGNvcHkodmVyc2lvbnMpLCBiKSkpCg0KICAgIGMgPSBjb3B5LmRlZXBjb3B5KHBtKQ0KICAgIGNbInBhY2thZ2VOYW1lIl0gPSAiVElBX01DUF9EZWxpdmVyeV9zaW5fdmVyc2lvbiINCiAgICBjYXNlcy5hcHBlbmQoKCJwYWNrYWdlTmFtZSBzaW4gdmVyc2nDs24iLCBjaGVjayhjb3B5LmRlZXBjb3B5KHZlcnNpb25zKSwgYykpKQoNCiAgICBvayA9IFRydWUNCiAgICBmb3IgbGFiZWwsIGZhaWxzIGluIGNhc2VzOgogICAgICAgIGNhdWdodCA9IGJvb2woZmFpbHMpCiAgICAgICAgcHJpbnQoIiAgSW55ZWNjacOzbiAlLTIycyAtPiAlcyIgJSAobGFiZWwsICJkZXRlY3RhZGEgT0siIGlmIGNhdWdodCBlbHNlICIhISBubyBkZXRlY3RhZGEiKSkKICAgICAgICBvayA9IG9rIGFuZCBjYXVnaHQKICAgIGluc3RhbGxlciA9IGlvLm9wZW4oImluc3RhbGwtbWNwLnBzMSIsIGVuY29kaW5nPSJ1dGYtOC1zaWciKS5yZWFkKCkKICAgIHdpdGhvdXRfdjE5ID0gaW5zdGFsbGVyLnJlcGxhY2UoCiAgICAgICAgIkB7IHYgPSAxOTsgcmVsID0gJ3Rvb2xzL3RpYXBvcnRhbC1tY3Avc3JjL1RpYU1jcFNlcnZlci9iaW4tdjE5L1JlbGVhc2UvbmV0NDgvVGlhTWNwU2VydmVyLmV4ZScgfSIsCiAgICAgICAgIiIsCiAgICApLnJlcGxhY2UoIkB7IHYgPSAxOTsgcmVsID0gJ3J1bnRpbWUvdjE5L1RpYU1jcFNlcnZlci5leGUnIH0iLCAiIikKICAgIGNhdWdodCA9IGJvb2woY2hlY2tfaW5zdGFsbGVyX2VuZ2luZV9yb3V0ZXModmVyc2lvbnMsIHdpdGhvdXRfdjE5KSkKICAgIHByaW50KCIgIElueWVjY2nDs24gcnV0YSBWMTkgYXVzZW50ZSAtPiAlcyIgJSAoImRldGVjdGFkYSBPSyIgaWYgY2F1Z2h0IGVsc2UgIiEhIG5vIGRldGVjdGFkYSIpKQogICAgb2sgPSBvayBhbmQgY2F1Z2h0CiAgICBwcmludCgiQXV0b3BydWViYSBkZSBpbnllY2Npw7NuIGRlIGVycm9yZXM6ICIgKyAoIlBBU1MiIGlmIG9rIGVsc2UgIkZBSUwiKSkKICAgIHJldHVybiAwIGlmIG9rIGVsc2UgMQ0KDQoNCmlmIF9fbmFtZV9fID09ICJfX21haW5fXyI6DQogICAgc3lzLmV4aXQoc2VsZnRlc3QoKSBpZiAiLS1zZWxmdGVzdCIgaW4gc3lzLmFyZ3YgZWxzZSBtYWluKCkpDQo=
+# -*- coding: utf-8 -*-
+"""Comprobación de versiones: csproj y package-manifest deben coincidir.
+
+Evita publicar versiones inconsistentes que dificulten identificar la entrega.
+CHANGELOG.md se mantiene por versión, pero su integridad no se comprueba aquí:
+esta verificación solo compara las versiones de csproj y package-manifest.
+
+Uso (desde la raíz del repositorio):
+    python scripts/Check-VersionConsistency.py            # 0=coinciden 1=no coinciden
+    python scripts/Check-VersionConsistency.py --selftest  # inyecta errores que deben detectarse
+"""
+import glob
+import io
+import json
+import os
+import re
+import sys
+
+# Configurar UTF-8 evita errores de codificación al imprimir en Windows.
+try:
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    sys.stderr.reconfigure(encoding="utf-8", errors="replace")
+except Exception:
+    pass
+
+SRC = "tools/tiaportal-mcp/src/TiaMcpServer"
+PKG_MANIFEST = "manifest/package-manifest.json"
+VER_RE = re.compile(r"<AssemblyVersion>\s*([^<\s]+)\s*</AssemblyVersion>")
+
+
+def collect():
+    versions = {}
+    for p in sorted(glob.glob(os.path.join(SRC, "*.csproj"))):
+        text = io.open(p, encoding="utf-8-sig", errors="replace").read()
+        m = VER_RE.search(text)
+        versions[os.path.basename(p)] = m.group(1) if m else None
+    pm = json.load(io.open(PKG_MANIFEST, encoding="utf-8-sig"))
+    return versions, pm
+
+
+def check(versions, pm):
+    fails = []
+
+    missing = [k for k, v in versions.items() if not v]
+    if missing:
+        fails.append("No se encuentra <AssemblyVersion> en estos csproj: %s" % ", ".join(missing))
+
+    known = sorted(set(v for v in versions.values() if v))
+    if len(known) > 1:
+        fails.append("AssemblyVersion no coincide entre los csproj: %s"
+                     % ", ".join("%s=%s" % (k, v) for k, v in sorted(versions.items())))
+
+    bv = pm.get("bundleVersion")
+    pn = pm.get("packageName", "") or ""
+    if known:
+        if bv != known[0]:
+            fails.append("package-manifest.bundleVersion=%r no coincide con %r de csproj" % (bv, known[0]))
+        if bv and str(bv) not in pn:
+            fails.append("package-manifest.packageName=%r no contiene la versión %s" % (pn, bv))
+    else:
+        fails.append("No se encontró ninguna versión de csproj para comparar")
+    return fails
+
+
+def check_installer_engine_routes(versions, installer_text=None):
+    """Every TIA build must have exact-version dev and bundled-runtime routes."""
+    if installer_text is None:
+        installer_text = io.open("install-mcp.ps1", encoding="utf-8-sig").read()
+
+    expected = set()
+    for name in versions:
+        if name == "TiaMcpServer.csproj":
+            expected.add(21)
+        else:
+            match = re.search(r"\.V(\d+)\.csproj$", name)
+            if match:
+                expected.add(int(match.group(1)))
+
+    routes = {}
+    pattern = re.compile(r"@\{\s*v\s*=\s*(\d+)\s*;\s*rel\s*=\s*'([^']+)'")
+    for version, path in pattern.findall(installer_text):
+        routes.setdefault(int(version), set()).add(path.replace("\\", "/"))
+
+    fails = []
+    for version in sorted(expected):
+        paths = routes.get(version, set())
+        required = {
+            "tools/tiaportal-mcp/src/TiaMcpServer/"
+            + ("bin/Release/net48" if version == 21 else f"bin-v{version}/Release/net48")
+            + "/TiaMcpServer.exe",
+            f"runtime/v{version}/TiaMcpServer.exe",
+        }
+        missing = sorted(required - paths)
+        if missing:
+            fails.append(
+                f"install-mcp.ps1 no tiene rutas exactas para V{version}: "
+                + ", ".join(missing)
+            )
+    return fails
+
+
+def main():
+    versions, pm = collect()
+    print("csproj AssemblyVersion: %s" % ", ".join("%s=%s" % (k, v) for k, v in sorted(versions.items())))
+    print("package-manifest: bundleVersion=%r packageName=%r"
+          % (pm.get("bundleVersion"), pm.get("packageName")))
+    fails = check(versions, pm)
+    fails.extend(check_installer_engine_routes(versions))
+    if not fails:
+        print("[PASS] Las versiones de csproj y package-manifest coinciden.")
+        return 0
+    print("[FAIL] Las versiones no coinciden:")
+    for f in fails:
+        print("  -", f)
+    return 1
+
+
+def selftest():
+    versions, pm = collect()
+    assert not check(versions, pm), "La autoprueba requiere que las versiones actuales coincidan"
+    import copy
+    cases = []
+
+    a = copy.deepcopy(versions)
+    a[sorted(a)[0]] = "9.9.9"
+    cases.append(("csproj no coinciden", check(a, copy.deepcopy(pm))))
+
+    b = copy.deepcopy(pm)
+    b["bundleVersion"] = "0.0.1"
+    cases.append(("manifest y csproj no coinciden", check(copy.deepcopy(versions), b)))
+
+    c = copy.deepcopy(pm)
+    c["packageName"] = "TIA_MCP_Delivery_sin_version"
+    cases.append(("packageName sin versión", check(copy.deepcopy(versions), c)))
+
+    ok = True
+    for label, fails in cases:
+        caught = bool(fails)
+        print("  Inyección %-22s -> %s" % (label, "detectada OK" if caught else "!! no detectada"))
+        ok = ok and caught
+    installer = io.open("install-mcp.ps1", encoding="utf-8-sig").read()
+    without_v19 = installer.replace(
+        "@{ v = 19; rel = 'tools/tiaportal-mcp/src/TiaMcpServer/bin-v19/Release/net48/TiaMcpServer.exe' }",
+        "",
+    ).replace("@{ v = 19; rel = 'runtime/v19/TiaMcpServer.exe' }", "")
+    caught = bool(check_installer_engine_routes(versions, without_v19))
+    print("  Inyección ruta V19 ausente -> %s" % ("detectada OK" if caught else "!! no detectada"))
+    ok = ok and caught
+    print("Autoprueba de inyección de errores: " + ("PASS" if ok else "FAIL"))
+    return 0 if ok else 1
+
+
+if __name__ == "__main__":
+    sys.exit(selftest() if "--selftest" in sys.argv else main())
