@@ -4,7 +4,7 @@
 > Al cambiar de equipo o agente, **lee primero este índice**: finalidad, uso y entorno de cada archivo.
 > Tras añadir archivos, vuelve a ejecutar el generador para mantener actualizado el índice.
 
-| 45 elementos | Entorno: `none` local · `python` requiere Python · `dotnet` requiere .NET SDK · `tia` requiere TIA Portal |
+| 52 elementos | Entorno: `none` local · `python` requiere Python · `dotnet` requiere .NET SDK · `tia` requiere TIA Portal |
 
 ## entry（1）
 
@@ -12,7 +12,7 @@
 |---|---|---|---|
 | [`AGENTS.md`](../AGENTS.md) | Punto de entrada para quien asuma el repositorio: qué contiene, qué leer, cómo comprobarlo, reglas y obligaciones al añadir contenido | Leer primero al conocer el repositorio o cambiar de ordenador, agente o responsable | `none` |
 
-## doc（18）
+## doc（19）
 
 | Archivo | Descripción | Cuándo usarlo | Entorno |
 |---|---|---|---|
@@ -33,9 +33,10 @@
 | [`docs/project-roadmap.md`](project-roadmap.md) | Identidad, alcance, arquitectura y plan por fases del proyecto para el soporte de TIA Portal V19. | Al planificar la implementación, el despliegue o la verificación de este proyecto. | `none` |
 | [`docs/tool-capability-matrix.md`](tool-capability-matrix.md) | Este archivo se genera mediante extracción estática de McpServerTool en el código fuente; en ejecución prevalece tools/l… | — | `none` |
 | [`docs/tool-usage-and-overview.md`](tool-usage-and-overview.md) | Una herramienta para realizar proyectos de automatización con TIA Portal de Siemens: conectar con TIA, crear proyectos, … | — | `none` |
+| [`tools/tiaportal-mcp/launcher/README.md`](../tools/tiaportal-mcp/launcher/README.md) | Manual Windows tray launcher for the version-matched TIA MCP server | Building or running the standalone tray launcher | `dotnet` |
 | [`tools/tiaportal-mcp/skill/SKILL.md`](../tools/tiaportal-mcp/skill/SKILL.md) | Esta es la habilidad operativa para la automatización de TIA Portal MCP. El | — | `none` |
 
-## script（23）
+## script（27）
 
 | Archivo | Descripción | Cuándo usarlo | Entorno |
 |---|---|---|---|
@@ -44,6 +45,9 @@
 | `configure-mcp-v20.bat` | Registra MCP en los clientes instalados según la versión de TIA (invoca install-mcp.ps1 y crea copias) | — | `python` |
 | `configure-mcp.bat` | Registra MCP en los clientes instalados según la versión de TIA (invoca install-mcp.ps1 y crea copias) | — | `python` |
 | `install-mcp.ps1` | Instalador de un solo archivo: detecta TIA local (≥V18) → elige compilación/lanzador → escribe en los clientes instalados → comprobación; idempotente, con copia previa | Cuando hay que instalar este MCP en un equipo nuevo o en el de un compañero (primero -DryRun para ver el plan) | `python` |
+| `installer/build.ps1` | Build an internal installer from already-built, locally available artifacts. | — | `none` |
+| `installer/firewall.ps1` | Firewall changes are machine-wide and may interrupt remote administration. | — | `none` |
+| `installer/test_installer_source.py` | Source-contract checks; Windows installer integration still requires a VM. | — | `python` |
 | `scripts/Check-DeadToolReferences.py` | Comprueba que las herramientas nombradas en las descripciones estén registradas. | — | `python` |
 | `scripts/Check-LiteProfile.py` | Comprobación del perfil lite：el conjunto reducido debe permitir completar el recorrido principal | Al cambiar el perfil lite o las herramientas principales | `python` |
 | `scripts/Check-ManifestConsistency.py` | Barrera de coherencia de manifiestos: los dos manifiestos deben ser coherentes entre sí. | — | `python` |
@@ -61,6 +65,7 @@
 | `tia-v20.cmd` | Entrada de línea de comandos: subcomandos tia del mismo ejecutable (como doctor) | — | `python` |
 | `tia.cmd` | Entrada de línea de comandos: subcomandos tia del mismo ejecutable (como doctor) | — | `python` |
 | `tools/tiaportal-mcp/detect_tia_version.ps1` | Detección de instalaciones de TIA Portal para tia_mcp_launcher.bat | — | `tia` |
+| `tools/tiaportal-mcp/launcher/test_launcher.py` | Focused source contract checks; these do not replace Windows integration tests. | — | `python` |
 | `tools/tiaportal-mcp/tia_mcp_launcher.bat` | Entrada de línea de comandos: subcomandos tia del mismo ejecutable (como doctor) | — | `python` |
 
 ## manifest（3）
@@ -70,6 +75,13 @@
 | `cursor-mcp.example.json` | Ejemplo de configuración del cliente MCP (formato Cursor/mcp.json) | — | `none` |
 | `manifest/package-manifest.json` | Metadatos del paquete: versión, capacidades, entradas y comprobaciones | — | `none` |
 | `manifest/tools-list.json` | Lista autorizada de herramientas (generada desde tools/list del motor; regenerar tras cambios) | — | `none` |
+
+## build（2）
+
+| Archivo | Descripción | Cuándo usarlo | Entorno |
+|---|---|---|---|
+| `installer/TiaMcp.iss` | ; Internal, offline packaging. Build with build.ps1; no credentials or public release required. | — | `none` |
+| `tools/tiaportal-mcp/launcher/TiaMcpLauncher.csproj` | <Project Sdk="Microsoft.NET.Sdk.WindowsDesktop"> | — | `dotnet` |
 
 ---
 

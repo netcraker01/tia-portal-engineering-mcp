@@ -57,14 +57,16 @@ SCAN = [
     ("", ("*.md", "*.ps1", "*.bat", "*.cmd", "*.json", "llms.txt", ".cursorrules"), "entry"),
     ("docs", ("*.md",), "doc"),
     ("scripts", ("*.py", "*.ps1"), "script"),
+    ("installer", ("*.iss", "*.ps1", "*.py"), "script"),
     ("manifest", ("*.json",), "manifest"),
     ("tools/tiaportal-mcp", ("skill/SKILL.md", "*.bat", "*.ps1", "*.csproj"), "skill"),
+    ("tools/tiaportal-mcp/launcher", ("*.md", "*.csproj", "*.py"), "skill"),
     # Entradas de lectura automática de agentes: todas apuntan a AGENTS.md.
     ("", (".github/copilot-instructions.md", ".cursor/rules/tia-mcp.mdc"), "entry"),
 ]
 
 EXT_KIND = {".md": "doc", ".py": "script", ".ps1": "script", ".bat": "script",
-            ".cmd": "script", ".json": "manifest", ".csproj": "build"}
+            ".cmd": "script", ".json": "manifest", ".csproj": "build", ".iss": "build"}
 
 FM_FENCE = re.compile(r"^---\s*$")
 

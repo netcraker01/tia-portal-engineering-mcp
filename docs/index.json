@@ -1,6 +1,6 @@
 {
  "generatedBy": "scripts/Generate-DocIndex.py",
- "count": 45,
+ "count": 52,
  "items": [
   {
    "path": "AGENTS.md",
@@ -195,6 +195,38 @@
    "env": "python"
   },
   {
+   "path": "installer/TiaMcp.iss",
+   "title": "TiaMcp.iss",
+   "kind": "build",
+   "summary": "; Internal, offline packaging. Build with build.ps1; no credentials or public release required.",
+   "when": "",
+   "env": "none"
+  },
+  {
+   "path": "installer/build.ps1",
+   "title": "Build an internal installer from already-built, locally available artifacts.",
+   "kind": "script",
+   "summary": "Build an internal installer from already-built, locally available artifacts.",
+   "when": "",
+   "env": "none"
+  },
+  {
+   "path": "installer/firewall.ps1",
+   "title": "Firewall changes are machine-wide and may interrupt remote administration.",
+   "kind": "script",
+   "summary": "Firewall changes are machine-wide and may interrupt remote administration.",
+   "when": "",
+   "env": "none"
+  },
+  {
+   "path": "installer/test_installer_source.py",
+   "title": "test_installer_source.py",
+   "kind": "script",
+   "summary": "Source-contract checks; Windows installer integration still requires a VM.",
+   "when": "",
+   "env": "python"
+  },
+  {
    "path": "manifest/package-manifest.json",
    "title": "package-manifest.json",
    "kind": "manifest",
@@ -345,6 +377,30 @@
    "summary": "Detección de instalaciones de TIA Portal para tia_mcp_launcher.bat",
    "when": "",
    "env": "tia"
+  },
+  {
+   "path": "tools/tiaportal-mcp/launcher/README.md",
+   "title": "TIA MCP tray launcher",
+   "kind": "doc",
+   "summary": "Manual Windows tray launcher for the version-matched TIA MCP server",
+   "when": "Building or running the standalone tray launcher",
+   "env": "dotnet"
+  },
+  {
+   "path": "tools/tiaportal-mcp/launcher/TiaMcpLauncher.csproj",
+   "title": "TiaMcpLauncher.csproj",
+   "kind": "build",
+   "summary": "<Project Sdk=\"Microsoft.NET.Sdk.WindowsDesktop\">",
+   "when": "",
+   "env": "dotnet"
+  },
+  {
+   "path": "tools/tiaportal-mcp/launcher/test_launcher.py",
+   "title": "test_launcher.py",
+   "kind": "script",
+   "summary": "Focused source contract checks; these do not replace Windows integration tests.",
+   "when": "",
+   "env": "python"
   },
   {
    "path": "tools/tiaportal-mcp/skill/SKILL.md",
