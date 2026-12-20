@@ -2702,7 +2702,11 @@ namespace TiaMcpServer.Siemens
             });
         }
 
-        public ModelContextProtocol.ResponseObjectDescribe EnsureClassicHmiConnection(string hmiSoftwarePath, string connectionName = "HMI_Connection_1", string plcName = "PLC_1")
+        public ModelContextProtocol.ResponseObjectDescribe EnsureClassicHmiConnection(
+            string hmiSoftwarePath,
+            string connectionName = "HMI_Connection_1",
+            string plcName = "PLC_1",
+            string importPath = "")
         {
             return _sta.Run(() =>
             {
@@ -2713,8 +2717,33 @@ namespace TiaMcpServer.Siemens
 
                 var report = new System.Text.StringBuilder();
                 object? connection = FindExistingByName(connections, connectionName) ?? TryFindByNameInCollection(connections, Array.Empty<string>(), connectionName);
+                string? importedName = null;
+                if (connection == null && !string.IsNullOrWhiteSpace(importPath))
+                {
+                    if (!TryImportEngineeringObjectIntoCollection(connections, importPath, out importedName, out var importErr))
+                    {
+                        throw new PortalException(
+                            PortalErrorCode.ImportFailed,
+                            "Classic HMI connection import failed. " + (importErr ?? "Unknown import error."));
+                    }
+
+                    connection = FindExistingByName(connections, connectionName)
+                        ?? (!string.IsNullOrWhiteSpace(importedName)
+                            ? FindExistingByName(connections, importedName!)
+                            : null)
+                        ?? TryFindByNameInCollection(connections, Array.Empty<string>(), connectionName);
+                }
+
                 if (connection == null)
                 {
+                    if (!string.IsNullOrWhiteSpace(importPath))
+                    {
+                        throw new PortalException(
+                            PortalErrorCode.NotFound,
+                            $"Classic HMI connection import succeeded but '{connectionName}' was not found afterwards. " +
+                            $"Imported object: '{importedName ?? Path.GetFileNameWithoutExtension(importPath)}'.");
+                    }
+
                     var connectionType = FindTypeBySuffix("Siemens.Engineering.Hmi.Communication.Connection")
                         ?? FindTypeBySuffix("Hmi.Communication.Connection")
                         ?? FindTypeBySuffix("Communication.Connection");
@@ -2724,7 +2753,14 @@ namespace TiaMcpServer.Siemens
                     {
                         connection = FindExistingByName(connections, connectionName) ?? TryFindByNameInCollection(connections, Array.Empty<string>(), connectionName);
                     }
-                    if (connection == null) throw new PortalException(PortalErrorCode.ImportFailed, "Classic HMI connection create returned null. " + (createErr ?? ""));
+                    if (connection == null)
+                    {
+                        throw new PortalException(
+                            PortalErrorCode.ImportFailed,
+                            "Classic HMI connection create returned null. " + (createErr ?? "") +
+                            " TIA Openness documents Connections.Import(FileInfo, ImportOptions.Override) for Classic HMI connections; " +
+                            "provide importPath with an exported connection XML instead.");
+                    }
                     report.AppendLine("Create=OK");
                 }
                 else

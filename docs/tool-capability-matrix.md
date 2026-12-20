@@ -217,7 +217,7 @@ Este archivo se genera mediante extracción estática de `[McpServerTool]` en el
 
 | Herramienta | Descripción |
 |---|---|
-| `EnsureClassicHmiConnection` | [L2][HMI-Classic] Crea o verifica la conexión de comunicación PLC<->HMI para una HMI Classic/Basic WinCC (HMI_Connection_1 de forma predeterminada). Requiere: Connect + OpenProject + dispositivos PLC y Classic HMI. Es necesaria antes de importar variables HMI vinculadas simbólicamente al PLC. La configuración del controlador se realiza según las posibilidades disponibles; verifica el interlocutor de la conexión en TIA si las variables muestran una vinculación sin resolver. |
+| `EnsureClassicHmiConnection` | [L2][HMI-Classic] Verifica una conexión PLC<->HMI Classic/Basic o la importa desde XML cuando ConnectionComposition.Create no está soportado por la versión de TIA. Sin importPath intenta crearla mediante Openness; con importPath usa Connections.Import(FileInfo, override), la ruta pública documentada para conexiones Classic. Requiere Connect + OpenProject + dispositivos PLC y HMI. |
 
 ### HMI-Library
 

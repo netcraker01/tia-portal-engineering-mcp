@@ -248,15 +248,16 @@ namespace TiaMcpServer.ModelContextProtocol
             }
         }
 
-        [McpServerTool(Name = "EnsureClassicHmiConnection"), Description("[L2][HMI-Classic] Crea o verifica la conexión de comunicación PLC<->HMI para una HMI Classic/Basic WinCC (HMI_Connection_1 de forma predeterminada). Requiere: Connect + OpenProject + dispositivos PLC y Classic HMI. Es necesaria antes de importar variables HMI vinculadas simbólicamente al PLC. La configuración del controlador se realiza según las posibilidades disponibles; verifica el interlocutor de la conexión en TIA si las variables muestran una vinculación sin resolver.")]
+        [McpServerTool(Name = "EnsureClassicHmiConnection"), Description("[L2][HMI-Classic] Verifica una conexión PLC<->HMI Classic/Basic o la importa desde XML cuando ConnectionComposition.Create no está soportado por la versión de TIA. Sin importPath intenta crearla mediante Openness; con importPath usa Connections.Import(FileInfo, override), la ruta pública documentada para conexiones Classic. Requiere Connect + OpenProject + dispositivos PLC y HMI.")]
         public static ResponseObjectDescribe EnsureClassicHmiConnection(
             [Description("hmiSoftwarePath: path to HMI software (e.g. 'HMI_RT_1')")] string hmiSoftwarePath,
             [Description("connectionName: HMI connection name")] string connectionName = "HMI_Connection_1",
-            [Description("plcName: PLC device symbolic name")] string plcName = "PLC_1")
+            [Description("plcName: PLC device symbolic name")] string plcName = "PLC_1",
+            [Description("importPath: optional full path to an exported Classic HMI connection XML; use this when TIA does not support creating connections")] string importPath = "")
         {
             try
             {
-                var res = Portal.EnsureClassicHmiConnection(hmiSoftwarePath, connectionName, plcName);
+                var res = Portal.EnsureClassicHmiConnection(hmiSoftwarePath, connectionName, plcName, importPath);
                 res.Meta = new JsonObject { ["timestamp"] = DateTime.Now, ["success"] = true };
                 return res;
             }

@@ -1,5 +1,5 @@
 {
-  "package": "TIA_MCP_Delivery_v2.6.0_20261028",
+  "package": "TIA_MCP_Delivery_v0.0.1_20261220",
   "generatedAt": "2026-10-28T16:59:01.978400+08:00",
   "source": "tools/list de MCP en ejecución de TiaMcpServer.exe (compilación de desarrollo)",
   "toolCount": 232,
@@ -886,9 +886,10 @@
       "parameters": [
         "hmiSoftwarePath",
         "connectionName",
-        "plcName"
+        "plcName",
+        "importPath"
       ],
-      "description": "[L2][HMI-Classic] Crea o verifica la conexión de comunicación PLC<->HMI para una HMI Classic/Basic WinCC (HMI_Connection_1 de forma predeterminada). Requiere: Connect + OpenProject + dispositivos PLC y Classic HMI. Es necesaria antes de importar variables HMI vinculadas simbólicamente al PLC. La configuración del controlador se realiza según las posibilidades disponibles; verifica el interlocutor de la conexión en TIA si las variables muestran una vinculación sin resolver."
+      "description": "[L2][HMI-Classic] Verifica una conexión PLC<->HMI Classic/Basic o la importa desde XML cuando ConnectionComposition.Create no está soportado por la versión de TIA. Sin importPath intenta crearla mediante Openness; con importPath usa Connections.Import(FileInfo, override), la ruta pública documentada para conexiones Classic. Requiere Connect + OpenProject + dispositivos PLC y HMI."
     },
     {
       "name": "EnsureOpennessUserGroup",
