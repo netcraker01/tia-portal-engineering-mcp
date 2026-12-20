@@ -18,11 +18,13 @@ env: none
 
 ---
 
-## [Sin publicar]
+## [0.0.1] — 2026-12-20
 
 - Novedad: se añade un wizard Inno Setup para instalar un lanzador de bandeja iniciado manualmente, con selección de TIA V18–V21, logs, copia de credenciales de conexión y cierre limitado al proceso MCP iniciado.
 - Seguridad: el wizard comprueba .NET Framework 4.8 y ofrece la página oficial si falta; la configuración LAN requiere confirmación, reserva HTTP.sys para la cuenta elevada y crea una regla TCP limitada a Domain/Private y LocalSubnet. Advierte que HTTP no cifra datos, que el cambio global del Firewall puede afectar otros servicios y que esos valores no se revierten al desinstalar.
-- Novedad: el workflow Windows construye `TiaMcp-Setup.exe` como artefacto privado; la compilación, URLACL, Firewall y prueba LAN en una VM Windows siguen pendientes de aceptación.
+- Novedad: el workflow prepara `TiaMcp-Setup-0.0.1.exe` y adjunta los binarios de las etiquetas a GitHub Releases; los artefactos de Actions son temporales y no se usan como descarga permanente.
+- Seguridad: `Workstation.UaClient.dll` no se incluye en el instalador; el instalador descarga el paquete NuGet oficial, comprueba su SHA-256 y conserva el aviso MIT junto a la instalación.
+- Seguridad: el empaquetado elimina del runtime distribuido los símbolos `.pdb` y los logs de inicio locales, que pueden revelar rutas del equipo de compilación.
 - Documentación: los README separan el nuevo wizard del instalador PowerShell heredado, que conserva su tarea al iniciar sesión.
 - Cambio: se renombraron a nombres en inglés los directorios y archivos que aún tenían nombres en chino; se actualizaron sus referencias en scripts, manifiestos, plantillas, documentación e índice.
 - Novedad: el instalador de Windows prepara también el endpoint MCP TCP autenticado para agentes remotos, además del registro local por `stdio`; almacena el token fuera del paquete y configura el arranque en el inicio de sesión.
@@ -31,8 +33,14 @@ env: none
 - Novedad: `TiaMcpServer.V19.csproj` específico para TIA Portal V19, con el paquete Openness NuGet `19.0.1725520202`.
 - Novedad: el lanzador, el enrutamiento de versiones y las pruebas parametrizadas admiten `bin-v19`.
 - Cambio: la compilación V19 oculta la importación de documentos SIMATIC SD y la API de objetos de asignación de Version Control para V20+; V19 conserva las vías XML y SCL externo.
+- Runtime: V19 se reconstruyó desde las fuentes 0.0.1 en el host Windows con TIA V19. V18, V20 y V21 conservan los motores del repositorio original (versiones de ensamblado 2.5.3.0, 2.5.3.0 y 2.3.0.0); sus hashes de origen y empaquetado están registrados en `manifest/package-manifest.json`.
 - Validación: compilación correcta en un equipo Windows con V19, pruebas administradas de V19 `20/20`, suite sin conexión `228/228` y handshake MCP/tools/list con `227` herramientas.
+- Corrección: `EnsureClassicHmiConnection` ya no trata `ConnectionComposition.Create` como única ruta; acepta `importPath` y usa la importación pública de conexiones XML (`Connections.Import(..., Override)`), que sí está documentada por Openness para HMI Classic.
+- Corrección: `GoOnline` conserva el intento normal y reintenta las rutas PG/PC configuradas en `ConnectionConfiguration` —interfaces, direcciones de subred y puertas de enlace— cuando la ruta predeterminada devuelve `NotReachable`; no modifica el proyecto ni descarga.
+- Documentación: el primer `GoOnline` requiere aceptar en TIA Portal la confirmación de conexión **de confianza**; Openness no puede omitirla.
+- Limitación documentada: la CPU S7-1200 V4.5 probada no expone mediante Openness el ajuste «Permit access with PUT/GET communication»; el cambio debe hacerse en TIA y descargarse manualmente.
 - Limitación conocida: al iniciar TIA Portal mediante una sesión SSH no interactiva, Openness informa `not executed in user interactive mode`; es necesaria una prueba básica de conexión a un proyecto real en una sesión interactiva de Windows.
+- Seguridad: se sustituyeron identificadores e IP de una red de PLC de prueba por ejemplos sintéticos y se eliminó una ruta local con nombre de usuario.
 
 ## [2.6.3] — 2026-10-29
 

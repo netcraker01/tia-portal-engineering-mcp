@@ -1,14 +1,9 @@
-name: Build Windows setup
+name: Compilar instalador de Windows
 
 on:
   workflow_dispatch:
   push:
-    branches: [main]
-    paths:
-      - "installer/**"
-      - "tools/tiaportal-mcp/launcher/**"
-      - "runtime/**"
-      - ".github/workflows/build-windows-setup.yml"
+    tags: ["v*"]
 
 permissions:
   contents: read
@@ -27,27 +22,51 @@ jobs:
         with:
           python-version: "3.13"
 
-      - name: Build tray launcher
+      - name: Compilar el lanzador de bandeja
         run: dotnet build tools/tiaportal-mcp/launcher/TiaMcpLauncher.csproj --configuration Release
 
-      - name: Run launcher contract tests
+      - name: Ejecutar pruebas del lanzador
         run: python -m unittest discover -s tools/tiaportal-mcp/launcher -p "test_launcher.py" -v
 
-      - name: Run installer contract tests
+      - name: Ejecutar pruebas del instalador
         run: python -m unittest discover -s installer -p "test_*.py" -v
 
-      - name: Install Inno Setup
+      - name: Instalar Inno Setup
         shell: pwsh
         run: choco install innosetup --yes --no-progress
 
-      - name: Build setup wizard
+      - name: Compilar el asistente de instalación
         shell: pwsh
         run: ./installer/build.ps1
 
       - uses: actions/upload-artifact@v7
         with:
           name: TiaMcp-Setup
-          path: installer/output/TiaMcp-Setup.exe
+          path: installer/output/TiaMcp-Setup-0.0.1.exe
           if-no-files-found: error
           retention-days: 30
           compression-level: 0
+
+  publish-release:
+    if: startsWith(github.ref, 'refs/tags/')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          name: TiaMcp-Setup
+          path: release-assets
+
+      - name: Publicar el instalador como recurso de la versión
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" \
+            release-assets/TiaMcp-Setup-0.0.1.exe \
+            --verify-tag \
+            --title "$GITHUB_REF_NAME" \
+            --generate-notes

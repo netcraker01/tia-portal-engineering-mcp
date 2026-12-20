@@ -1,6 +1,6 @@
 ---
 name: tiaportal-mcp
-description: Controla Siemens TIA Portal (博途) de extremo a extremo mediante el plugin MCP TiaMcpServer. Úsala cuando el usuario mencione TIA Portal, 博途, STEP 7, WinCC, S7-1200/1500, PLC, HMI, SCL, LAD, STL u Openness, o pida crear/modificar/compilar/descargar un proyecto. Para tareas de TIA empieza con la herramienta `Bootstrap`: devuelve el estado del entorno y la siguiente herramienta recomendada. No llames a ninguna herramienta de este servidor para solicitudes no relacionadas con TIA Portal.
+description: Controla Siemens TIA Portal de extremo a extremo mediante el complemento MCP TiaMcpServer. Úsala cuando el usuario mencione TIA Portal, STEP 7, WinCC, S7-1200/1500, PLC, HMI, SCL, LAD, STL u Openness, o pida crear, modificar, compilar o descargar un proyecto. Para tareas de TIA empieza con `Bootstrap`, que devuelve el estado del entorno y la siguiente herramienta recomendada. No llames a herramientas de este servidor para solicitudes ajenas a TIA Portal.
 ---
 
 # TIA Portal MCP — Habilidad única
@@ -462,19 +462,19 @@ GetOnlineState / CheckDownloadReadiness       ← diagnóstico de solo lectura
 Disconnect
 ```
 
-### Escritura real en un dispositivo con nombre chino (verificada el 2026-05-11 con `安全PLC`)
+### Escritura de prueba en una CPU ficticia
 
 ```
 Connect
-GetProject                                     → "江夏测试项目V21-260511"
-AttachToOpenProject(projectName="江夏测试项目V21-260511")
-GetProjectTree                                → descubrir "PlcSoftware: 安全PLC"
-PlcBuildAndImport(softwarePath="安全PLC", kind="tagtable", json=…, dryRun=false) → 10s, ok
-PlcBuildAndImport(softwarePath="安全PLC", kind="globaldb", json=…, dryRun=false) → 5s, ok
-PlcBuildAndImport(softwarePath="安全PLC", kind="fc",       json=…, dryRun=false) → 5s, ok
-GetBlocks(softwarePath="安全PLC", namePattern="MCPVerify_*") → confirma los bloques importados
-CompileSoftware(softwarePath="安全PLC")        → 18s, errorCount=0 (advertencias permitidas)
-CheckDownloadReadiness / GetOnlineState        → ready=true / state=Offline
+GetProject                                     → obtener el nombre del proyecto abierto
+AttachToOpenProject(projectName=<nombre devuelto>)
+GetProjectTree                                → descubrir la ruta real del PLC
+PlcBuildAndImport(softwarePath="ExamplePLC", kind="tagtable", json=…, dryRun=true) → validar
+PlcBuildAndImport(softwarePath="ExamplePLC", kind="globaldb", json=…, dryRun=true) → validar
+PlcBuildAndImport(softwarePath="ExamplePLC", kind="fc",       json=…, dryRun=true) → validar
+GetBlocks(softwarePath="ExamplePLC", namePattern="MCPVerify_*") → revisar los bloques importados
+CompileSoftware(softwarePath="ExamplePLC")      → comprobar errores antes de guardar
+SaveProject → Disconnect
 SaveProject → Disconnect
 ```
 
@@ -576,8 +576,8 @@ varias instrucciones NO se puede volver a importar** (la gramática de exportaci
 (todas procedentes de *exportaciones* de bloques reales) **fallan en `ImportFromDocuments`** con el mensaje genérico "Failed importing".
 Las formas **verificadas para importación** aparecen a continuación.
 
-**Vocabulario verificado en bloques reales — formas de IMPORTACIÓN** (江夏5T车, bloques escritos a mano, compilación con 0 errores,
-2026-06-11). ⚠️ escriba la forma de importación (izquierda), nunca la de exportación (derecha):
+**Formas de IMPORTACIÓN verificadas** (bloques de ejemplo compilados sin errores,
+2026-06-11). ⚠️ Escriba la forma de importación (izquierda), nunca la de exportación (derecha):
 
 | Necesidad | Forma S7DCL de **importación** (escriba esta) | Forma de exportación (NO la escriba) |
 |---|---|---|
@@ -598,7 +598,7 @@ Las formas **verificadas para importación** aparecen a continuación.
 ese punto) + unión de *entrada* (`… END_RUNG wire#wN` = OR de vuelta a la unión wN).
 
 **Los títulos deben ser referencias `MLC_*` (en `.s7res`) o deben omitirse**: los títulos literales en línea
-(`S7_NetworkTitle := "中文"`) **fallan al importar**; elimínelos o conviértalos a `MLC_*`.
+(`S7_NetworkTitle := "Título de ejemplo"`) **fallan al importar**; elimínelos o conviértalos a `MLC_*`.
 
 **LAD+SCL mixto (verificado en V21):** un bloque con `S7_PreferredLanguage := "LAD"` puede intercalar
 `{ S7_Language := "SCL" } NETWORK <scl statements> END_NETWORK` con redes LAD. Un bloque exclusivamente SCL
@@ -607,8 +607,7 @@ no puede contener redes LAD; créelo en LAD cuando necesite mezclarlos. Véase e
 
 **Elección LAD/SCL por red** — escriba **LAD** para lógica de enclavamiento, límites, temporizador de freno, disparo de etapas
 e indicadores (los electricistas leen el flujo de energía); reserve **SCL** para aritmética y escalado, llamadas FC/FB
-con múltiples parámetros, máquinas de estados, comunicaciones y combinación de condiciones complejas. **No fuerce LAD.** (Validado en
-江夏5T车: 02/03/04/09 + A3_2/3/5 reescritos como mixtos, 0 errores; A0_1/A4_1/comunicaciones permanecieron en SCL.)
+con múltiples parámetros, máquinas de estados, comunicaciones y combinación de condiciones complejas. **No fuerce LAD.**
 
 Importación (flujo MCP verificado el 2026-06-11):
 ```
@@ -756,7 +755,7 @@ DSL admitido. Operaciones verificadas: `assignment`, `if`, `else`, `endif`, `lin
 - Las salidas `String`/`WString` pueden provocar errores de compilación en algunos grupos estándar de seguridad;
   pruebe primero con `dryRun=true`.
 
-## 11. LAD v2 — instrucciones ampliadas (verificadas el 2026-05-11 con `安全PLC`, errorCount=0)
+## 11. LAD v2 — instrucciones ampliadas
 
 Un segundo FC de ejemplo añade 10 instrucciones a las de §9. Se importa correctamente
 y compila con errorCount=0 en la parte estándar del PLC de seguridad:
@@ -993,8 +992,8 @@ Causa raíz y corrección en `Portal.cs::DownloadToPlc` (cada paso verificado co
 3. Los fallos de invocación por reflexión se desenvuelven ahora (`TargetInvocationException`) para que quien llama vea
    la causa real.
 
-**Verificado el 2026-06-17 en un S7-1200 real (江夏 安全PLC): `DownloadToPlc` →
-`state=Success, 0 errors` (parada → descarga del programa existente → reinicio).**
+La descarga a una CPU física modifica su estado operativo. Use `CheckDownloadReadiness`
+y solicite autorización explícita antes de ejecutar `DownloadToPlc`.
 
 `CheckDownloadReadiness` solo comprueba el proyecto (`ready=true` ⇒ bloques coherentes y configuración
 de red existente). Tenga en cuenta que `GetOnlineState` informa de la sesión de **supervisión en línea** de TIA, no

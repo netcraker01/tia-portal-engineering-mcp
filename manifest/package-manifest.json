@@ -1,10 +1,40 @@
 ﻿{
   "schemaVersion": "2026-05-25",
-  "bundleVersion": "2.6.3",
-  "packageName": "TIA_MCP_Delivery_v2.6.3_20261029",
-  "packageType": "tia-portal-mcp-complete-offline-delivery-bundle",
+  "bundleVersion": "0.0.1",
+  "packageName": "TIA_MCP_Delivery_v0.0.1_20261220",
+  "packageType": "tia-portal-mcp-runtime-bundle-with-nuget-bootstrap",
+  "runtimeEngines": {
+    "V18": {
+      "assemblyVersion": "2.5.3.0",
+      "sourceRepository": "1748477582/tia-portal-openness-mcp",
+      "sourceCommit": "8e7ca425d5d257132ac8cd5ed9cbc318a7c340e2",
+      "sourceSha256": "05638775c77b9dbdfbc62ab380fcada5b314a461a0e193534a52978e6aa71dc7",
+      "packagedSha256": "f78dcc6cda5c087f9a3ef9abf9a3a7a428dcf843b5b4ec88725949bf1ab024a0"
+    },
+    "V19": {
+      "assemblyVersion": "0.0.1.0",
+      "sourceRepository": "netcraker01/tia-portal-engineering-mcp",
+      "sourceVersion": "0.0.1",
+      "buildHost": "Windows TIA Portal V19",
+      "packagedSha256": "f01cb516543d91a3208fb02849613415a82d3fc3b0df0a2f98bddd38aff4e6e4"
+    },
+    "V20": {
+      "assemblyVersion": "2.5.3.0",
+      "sourceRepository": "1748477582/tia-portal-openness-mcp",
+      "sourceCommit": "8e7ca425d5d257132ac8cd5ed9cbc318a7c340e2",
+      "sourceSha256": "86b70288366ecfdae050e57bfaad462350d4cae17f9cd2453db645af9d6c97b5",
+      "packagedSha256": "6a2d7fa2ad300af33ffeded1cb4ff8c6200685b216af1574443a5b46b416a4d1"
+    },
+    "V21": {
+      "assemblyVersion": "2.3.0.0",
+      "sourceRepository": "1748477582/tia-portal-openness-mcp",
+      "sourceCommit": "8e7ca425d5d257132ac8cd5ed9cbc318a7c340e2",
+      "sourceSha256": "86a08740599ef7d8ae497190b7f1e64278d8c903fa74d587da0a2f744e6c197e",
+      "packagedSha256": "8d28858e9279fb1a20000935a4b3a296b53471f4ff74161392b05a9aa0bb9d4e"
+    }
+  },
   "generatedAt": "2026-05-31T20:30:00+08:00",
-  "refreshedAt": "2026-10-28T16:59:01.978400+08:00",
+  "refreshedAt": "2026-12-20T00:00:00+00:00",
   "target": {
     "tiaPortalMajorVersion": [
       18,

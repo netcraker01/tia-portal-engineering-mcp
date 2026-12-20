@@ -435,7 +435,7 @@ namespace TiaMcpServer.ModelContextProtocol
 
         [McpServerTool(Name = "DumpDeviceAttributes"), Description("[L2][Hardware][PreCondition:Connect+OpenProject] Inventario de solo lectura de TODOS los atributos Openness expuestos en los elementos de un dispositivo (CPU, módulos, interfaces y puertos): nombre, modo de acceso (solo lectura o lectura/escritura), valor actual y tipo de valor. Ejecútala UNA VEZ por CPU/firmware para conocer qué se expone realmente y basar las lecturas y escrituras de hardware en esa información en lugar de adivinar nombres de atributos. El parámetro opcional nameFilter limita los resultados a atributos cuyo nombre contenga una subcadena (por ejemplo, 'protection', 'putget', 'ip'). NOTA: GetAttributeInfos() no enumera todos los atributos que se pueden leer en todas las CPU, por lo que su ausencia aquí significa 'no enumerado', no garantiza que 'no exista interfaz'.")]
         public static ResponseJsonReport DumpDeviceAttributes(
-            [Description("devicePath: nombre del dispositivo, de la CPU/programa o nombre completo (p. ej. 'S7-1200 station_3', '安全PLC', 'S7-1500/ET200MP station_1').")] string devicePath,
+            [Description("devicePath: nombre del dispositivo, de la CPU o del programa, o ruta completa (p. ej. 'S7-1200 Station_1' o 'S7-1500/ET200MP Station_1').")] string devicePath,
             [Description("nameFilter: optional case-insensitive substring to narrow attribute names (e.g. 'protection'). Empty = all.")] string? nameFilter = null)
         {
             try

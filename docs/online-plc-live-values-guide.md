@@ -139,21 +139,21 @@ Conociendo el nombre simbólico se puede construir el NodeId **sin crear una int
 
 **Consultar posición / frecuencia actuales (más rápido, S7)**
 
-> Usa ReadPlcLiveValuesS7 para leer `DB34.DBD116:DINT`, `DB34.DBD120:DINT` y `DB34.DBX98.1` en 192.168.0.32.
+> Usa ReadPlcLiveValuesS7 para leer `DB1.DBD0:DINT`, `DB1.DBD4:DINT` y `DB1.DBX8.1` en 192.0.2.32.
 
 **Leer una tabla de observación completa (S7)**
 
-> Usa MonitorWatchTableLiveS7 para leer `监控表_1` del PLC `安全PLC`, IP 192.168.0.32.
+> Usa MonitorWatchTableLiveS7 para leer `ExampleWatchTable` del PLC `ExamplePLC`, IP 192.0.2.32.
 
 **Leer datos expuestos mediante OPC UA**
 
-> Usa ReadPlcLiveValuesOpcUa para leer `ns=4;i=13` en opc.tcp://192.168.0.32:4840.
+> Usa ReadPlcLiveValuesOpcUa para leer `ns=2;i=1` en opc.tcp://192.0.2.32:4840.
 
 **Investigar por qué un código de fallo vale 1**
 
-> Usa TraceTagCause para analizar `故障码` del PLC `安全PLC`, obtener las redes que escriben y sus condiciones de habilitación, y después usa ReadPlcLiveValuesS7 para comprobar cuál de esas condiciones es True.
+> Usa TraceTagCause para analizar `FaultCode` del PLC `ExamplePLC`, obtener las redes que escriben y sus condiciones de habilitación, y después usa ReadPlcLiveValuesS7 para comprobar cuál de esas condiciones es True.
 
-> Nota: nombres como `监控表_1`, `安全PLC`, `故障码` y `数据` son identificadores reales del proyecto de prueba y se conservan tal cual, porque deben coincidir exactamente con los nombres del proyecto TIA. Sustitúyelos por los de tu proyecto.
+> Nota: `ExampleWatchTable`, `ExamplePLC` y `FaultCode` son identificadores ficticios. Sustitúyelos por los nombres exactos del proyecto TIA que vayas a consultar.
 
 ---
 
@@ -162,7 +162,7 @@ Conociendo el nombre simbólico se puede construir el NodeId **sin crear una int
 - Las cuatro herramientas de lectura **solo llaman a servicios de lectura**: `ReadArea`/`GetCpuInfo` de S7 y `Read` de OPC UA. **Nunca** llaman a `WriteArea` ni escriben, fuerzan, arrancan o detienen.
 - La respuesta incluye `safety:{readOnly:true, writesValues:false, usesForce:false, changesCpuMode:false}` como evidencia.
 - Protección de identidad `expectModuleContains`: indica un modelo (por ejemplo, `1211C`) para comprobarlo antes de leer. Si no coincide, se interrumpe la operación y se evita leer otro PLC por error.
-- Se ha probado en un equipo real (`安全PLC`, CPU 1211C @192.168.0.32): lectura de M/I/Q, DB no optimizados y nodos OPC UA **sin modificar valores ni el modo de funcionamiento**.
+- Los ejemplos anteriores son sintéticos y no documentan una instalación o red de producción. Valida las lecturas primero en un PLC de prueba; estas herramientas están diseñadas para lectura y no deben ejecutarse contra un sistema de producción sin la autorización y verificación correspondientes.
 
 ---
 

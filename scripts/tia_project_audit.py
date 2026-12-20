@@ -15,8 +15,9 @@ from datetime import datetime
 
 sys.stdout.reconfigure(encoding="utf-8")
 SEV = {"P1": 0, "P2": 1, "INFO": 2}
-ENGINE_DEFAULT = (r"C:\Users\106905\Downloads\TIA_MCP_V18_Work\TIA_MCP_Delivery_v2.3.0_20260704"
-                  r"\tools\tiaportal-mcp\src\TiaMcpServer\bin-v20\Release\net48\TiaMcpServer.exe")
+ENGINE_DEFAULT = os.path.join(
+    os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+    "runtime", "v21", "TiaMcpServer.exe")
 
 
 class McpClient:

@@ -1,6 +1,6 @@
-# Build an internal installer from already-built, locally available artifacts.
-# Requires Windows PowerShell, Inno Setup 6 (ISCC.exe), the four checked-in
-# runtime directories, and a Release/net48 launcher build. No source is downloaded.
+# Compila el instalador a partir de los artefactos locales ya construidos.
+# Requiere Windows PowerShell, Inno Setup 6 (ISCC.exe), los cuatro directorios
+# runtime y una compilación Release/net48 del lanzador. No descarga código fuente.
 [CmdletBinding()]
 param(
     [string]$Iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe",
@@ -10,13 +10,32 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
-if (-not (Test-Path -LiteralPath $Iscc -PathType Leaf)) { throw "ISCC.exe not found: $Iscc" }
+if (-not (Test-Path -LiteralPath $Iscc -PathType Leaf)) { throw "No se encontró ISCC.exe: $Iscc" }
 if (-not (Test-Path -LiteralPath (Join-Path $LauncherOutput 'TiaMcpTray.exe') -PathType Leaf)) {
-    throw "Build the launcher first; TiaMcpTray.exe is missing from $LauncherOutput"
+    throw "Compile primero el lanzador; falta TiaMcpTray.exe en $LauncherOutput"
 }
 foreach ($v in 18, 19, 20, 21) {
     $exe = Join-Path $root "runtime\v$v\TiaMcpServer.exe"
-    if (-not (Test-Path -LiteralPath $exe -PathType Leaf)) { throw "Missing packaged engine: $exe" }
+    if (-not (Test-Path -LiteralPath $exe -PathType Leaf)) { throw "Falta el motor para empaquetar: $exe" }
+    $expectedEngines = @{
+        18 = @{ Version = '2.5.3.0'; Sha256 = 'f78dcc6cda5c087f9a3ef9abf9a3a7a428dcf843b5b4ec88725949bf1ab024a0' }
+        19 = @{ Version = '0.0.1.0'; Sha256 = 'f01cb516543d91a3208fb02849613415a82d3fc3b0df0a2f98bddd38aff4e6e4' }
+        20 = @{ Version = '2.5.3.0'; Sha256 = '6a2d7fa2ad300af33ffeded1cb4ff8c6200685b216af1574443a5b46b416a4d1' }
+        21 = @{ Version = '2.3.0.0'; Sha256 = '8d28858e9279fb1a20000935a4b3a296b53471f4ff74161392b05a9aa0bb9d4e' }
+    }
+    $assemblyVersion = [System.Reflection.AssemblyName]::GetAssemblyName($exe).Version.ToString()
+    $expected = $expectedEngines[$v]
+    if ($assemblyVersion -ne $expected.Version) {
+        throw "El motor V$v es la versión $assemblyVersion; se esperaba $($expected.Version) según el manifiesto de procedencia."
+    }
+    if ($expected.Sha256 -and
+        (Get-FileHash -LiteralPath $exe -Algorithm SHA256).Hash.ToLowerInvariant() -ne $expected.Sha256) {
+        throw "La huella del motor V$v no coincide con la compilación original autorizada."
+    }
+    $binaryText = [Text.Encoding]::ASCII.GetString([IO.File]::ReadAllBytes($exe))
+    if ($binaryText -match '(?i)C:\\Users\\[^\\\x00\r\n" ]+') {
+        throw "El motor V$v aún contiene una ruta de usuario de Windows; vuelva a compilarlo o anonimícelo antes de empaquetar."
+    }
 }
 
 # Keep staging under the assigned installer path, never under a shared temp folder.
@@ -29,6 +48,15 @@ try {
     foreach ($v in 18, 19, 20, 21) {
         Copy-Item -LiteralPath (Join-Path $root "runtime\v$v") -Destination (Join-Path $stage 'runtime') -Recurse -Force
     }
+    # El instalador obtiene esta dependencia firmada del paquete NuGet oficial;
+    # no se redistribuye dentro del instalador.
+    Get-ChildItem -LiteralPath (Join-Path $stage 'runtime') -Filter 'Workstation.UaClient.dll' -Recurse |
+        Remove-Item -Force
+    # Los símbolos y logs de compilación pueden revelar rutas locales y no son
+    # necesarios en el paquete distribuido.
+    Get-ChildItem -LiteralPath $stage -Recurse -File |
+        Where-Object { $_.Extension -eq '.pdb' -or $_.Name -like '*.startup.log' } |
+        Remove-Item -Force
     $absoluteStage = (Resolve-Path -LiteralPath $stage).Path
     $absoluteOutput = (Resolve-Path -LiteralPath $OutputDir).Path
     & $Iscc "/DPayloadDir=$absoluteStage" "/O$absoluteOutput" (Join-Path $PSScriptRoot 'TiaMcp.iss')

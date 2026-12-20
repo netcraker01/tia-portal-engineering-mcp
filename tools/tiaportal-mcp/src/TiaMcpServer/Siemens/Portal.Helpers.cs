@@ -953,7 +953,7 @@ namespace TiaMcpServer.Siemens
             // Siemens hardware device names legitimately contain '/', e.g. "S7-1500/ET200MP station_1".
             // An exact full-name match must therefore win BEFORE we treat '/' as a path separator,
             // otherwise such devices are impossible to address (split -> bogus group lookup -> null).
-            // Also accept the IDE-visible CPU name (a DeviceItem name, e.g. "安全PLC"/"5T车"), which differs
+            // También acepta el nombre de CPU visible en el IDE (DeviceItem), que puede diferir
             // from the parent Device name (e.g. "S7-1200 station_3"); resolve it back to its owning Device.
             var allDevices = EnumerateAllDevices().ToList();
             var exact = allDevices.FirstOrDefault(d => d.Name.Equals(devicePath, StringComparison.OrdinalIgnoreCase));

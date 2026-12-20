@@ -126,7 +126,7 @@ def selftest():
     cases.append(("csproj no coinciden", check(a, copy.deepcopy(pm))))
 
     b = copy.deepcopy(pm)
-    b["bundleVersion"] = "0.0.1"
+    b["bundleVersion"] = "9.9.9"
     cases.append(("manifest y csproj no coinciden", check(copy.deepcopy(versions), b)))
 
     c = copy.deepcopy(pm)

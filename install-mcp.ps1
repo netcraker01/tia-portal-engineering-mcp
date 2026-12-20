@@ -369,6 +369,16 @@ function Install-HttpEndpoint {
                         Copy-Item -LiteralPath $file.FullName -Destination $spec.Runtime
                     }
                 }
+                $dependencyInstaller = Join-Path $PSScriptRoot 'installer\InstallOpcUaDependency.ps1'
+                if (-not (Test-Path -LiteralPath $dependencyInstaller -PathType Leaf)) {
+                    throw 'No se encontró el instalador de la dependencia OPC UA.'
+                }
+                & (Join-Path $PSHOME 'powershell.exe') -NoProfile -NonInteractive `
+                    -ExecutionPolicy Bypass -File $dependencyInstaller `
+                    -InstallDir $spec.Base -RuntimeDirectory $spec.Runtime
+                if ($LASTEXITCODE -ne 0) {
+                    throw 'No se pudo instalar la dependencia OPC UA oficial desde NuGet.'
+                }
                 $bytes = New-Object byte[] 32
                 $rng = [Security.Cryptography.RandomNumberGenerator]::Create()
                 try { $rng.GetBytes($bytes) } finally { $rng.Dispose() }
@@ -743,6 +753,21 @@ if (-not $engine) {
     else { Die "No se encontró el exe del motor. Directorio raíz: $root" }
 } else {
     Ok "$($engine.Path)  (compilación V$($engine.Version))"
+}
+
+if (-not $DryRun -and -not $Remove -and $engine) {
+    $dependencyInstaller = Join-Path $root 'installer\InstallOpcUaDependency.ps1'
+    if (-not (Test-Path -LiteralPath $dependencyInstaller -PathType Leaf)) {
+        Die 'No se encontró el instalador de la dependencia OPC UA.'
+    }
+    Step 'Instalando la dependencia OPC UA verificada desde NuGet'
+    & (Join-Path $PSHOME 'powershell.exe') -NoProfile -NonInteractive `
+        -ExecutionPolicy Bypass -File $dependencyInstaller `
+        -InstallDir $root -RuntimeDirectory (Split-Path -Parent $engine.Path)
+    if ($LASTEXITCODE -ne 0) {
+        Die 'No se pudo instalar la dependencia OPC UA oficial desde NuGet; no se modificó la configuración MCP.'
+    }
+    Ok 'Dependencia OPC UA instalada y verificada.'
 }
 
 # Lanzador (la forma correcta en equipos con varias versiones: una sola configuración para cambiar de versión)

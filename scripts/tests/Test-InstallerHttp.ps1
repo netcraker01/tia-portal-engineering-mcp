@@ -91,7 +91,7 @@ function Invoke-HttpNetsh { 'HTTP://+:8765/' }
 $script:authDisabled = $false
 function Get-HttpStatus {
     param($Path, $Token)
-    if ($Path -eq '/mcp/health') { return @{ Status = 200; Body = '{"server":"TIA Portal MCP","transport":"http","build":"2.6.3.0"}' } }
+    if ($Path -eq '/mcp/health') { return @{ Status = 200; Body = '{"server":"TIA Portal MCP","transport":"http","build":"0.0.1.0"}' } }
     if ($script:authDisabled -or $Token -eq 'test-token') { return @{ Status = 405 } }
     return @{ Status = 401 }
 }

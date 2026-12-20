@@ -41,3 +41,5 @@ __pycache__/
 
 # Generated push tooling state
 gh_push_plan.json
+.atl/
+**/Workstation.UaClient.dll

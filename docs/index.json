@@ -1,6 +1,6 @@
 {
  "generatedBy": "scripts/Generate-DocIndex.py",
- "count": 52,
+ "count": 53,
  "items": [
   {
    "path": "AGENTS.md",
@@ -195,26 +195,34 @@
    "env": "python"
   },
   {
+   "path": "installer/InstallOpcUaDependency.ps1",
+   "title": "InstallOpcUaDependency.ps1",
+   "kind": "script",
+   "summary": "[CmdletBinding()]",
+   "when": "",
+   "env": "none"
+  },
+  {
    "path": "installer/TiaMcp.iss",
    "title": "TiaMcp.iss",
    "kind": "build",
-   "summary": "; Internal, offline packaging. Build with build.ps1; no credentials or public release required.",
+   "summary": "; Paquete de instalación. Se compila con build.ps1.",
    "when": "",
    "env": "none"
   },
   {
    "path": "installer/build.ps1",
-   "title": "Build an internal installer from already-built, locally available artifacts.",
+   "title": "Compila el instalador a partir de los artefactos locales ya construidos.",
    "kind": "script",
-   "summary": "Build an internal installer from already-built, locally available artifacts.",
+   "summary": "Compila el instalador a partir de los artefactos locales ya construidos.",
    "when": "",
    "env": "none"
   },
   {
    "path": "installer/firewall.ps1",
-   "title": "Firewall changes are machine-wide and may interrupt remote administration.",
+   "title": "Los cambios del Firewall afectan a todo el equipo y pueden interrumpir la",
    "kind": "script",
-   "summary": "Firewall changes are machine-wide and may interrupt remote administration.",
+   "summary": "Los cambios del Firewall afectan a todo el equipo y pueden interrumpir la",
    "when": "",
    "env": "none"
   },
@@ -222,7 +230,7 @@
    "path": "installer/test_installer_source.py",
    "title": "test_installer_source.py",
    "kind": "script",
-   "summary": "Source-contract checks; Windows installer integration still requires a VM.",
+   "summary": "Comprobaciones estáticas del instalador; la integración aún requiere Windows.",
    "when": "",
    "env": "python"
   },

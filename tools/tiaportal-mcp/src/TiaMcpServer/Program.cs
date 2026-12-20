@@ -377,12 +377,11 @@ namespace TiaMcpServer
                     catch (FileNotFoundException ex)
                     {
                         LogDiag("Openness.Initialize failed: FileNotFoundException");
-                        LogDiag($"FIX: TIA Portal V{Engineering.TiaMajorVersion} (with the Openness option) was not found on this machine. Install it, or pass --tia-major-version <n> matching the installed version, or set the TiaPortalLocation environment variable to the install path. Run `tia.cmd doctor` for a full check.");
-                        LogDiag($"Corrección: no se encontró TIA Portal V{Engineering.TiaMajorVersion} (con el componente Openness) en este equipo. Instala la versión correspondiente, o usa --tia-major-version para indicar una versión instalada, o
-                        LogDiag($"FileName: {ex.FileName}");
+                        LogDiag($"Corrección: no se encontró TIA Portal V{Engineering.TiaMajorVersion} con Openness. Instale una versión compatible, indique --tia-major-version según la versión instalada o establezca TiaPortalLocation con su ruta. Ejecute `tia.cmd doctor` para un diagnóstico completo.");
+                        LogDiag($"Ruta del archivo: {ex.FileName}");
                         if (!string.IsNullOrWhiteSpace(ex.FusionLog))
                         {
-                            LogDiag("FusionLog:");
+                            LogDiag("Registro de resolución del ensamblado:");
                             LogDiag(ex.FusionLog);
                         }
                         throw;

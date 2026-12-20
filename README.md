@@ -4,14 +4,14 @@
 > La primera fase tiene como objetivo admitir TIA Portal V19 y permitir su uso desde
 > clientes locales en Windows y agentes remotos mediante MCP por HTTP autenticado.
 
-[Documento principal](README.md) · [Documento alternativo](README.en.md) · [Índice de documentación](docs/INDEX.md) · [Registro de cambios](CHANGELOG.md)
+[Presentación](README.md) · [Instalación](README.en.md) · [Índice de documentación](docs/INDEX.md) · [Registro de cambios](CHANGELOG.md)
 
 [![Licencia: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=flat-square)](LICENSE)
 [![TIA Portal](https://img.shields.io/badge/TIA_Portal-V18%20%7C%20V19%20%7C%20V20%20%7C%20V21-009999.svg?style=flat-square)](https://www.siemens.com)
 [![.NET Framework](https://img.shields.io/badge/.NET_Framework-4.8-512BD4.svg?style=flat-square)](https://dotnet.microsoft.com)
 [![MCP](https://img.shields.io/badge/MCP-stdio%20%2B%20HTTP-000000.svg?style=flat-square)](https://modelcontextprotocol.io)
 [![Herramientas](https://img.shields.io/badge/tools-232%20%2F%20227%20%2F%20204-2f8f46.svg?style=flat-square)](#herramientas)
-[![Versión](https://img.shields.io/badge/version-2.6.3-blue.svg?style=flat-square)](CHANGELOG.md)
+[![Versión](https://img.shields.io/badge/version-0.0.1-blue.svg?style=flat-square)](CHANGELOG.md)
 
 Servidor MCP basado en Siemens Openness que permite a clientes de IA (WorkBuddy / Claude Desktop / Cursor / VS Code, entre otros)
 leer y escribir directamente proyectos TIA Portal: consultar estructuras, exportar bloques, generar programas PLC, modificar la configuración de hardware, compilar y diagnosticar, y auditar proyectos.
@@ -40,6 +40,14 @@ la compilación V18 oculta 28 funciones que V18 no admite y expone 204.
 | HMI | `EnsureUnifiedHmiScreen` `ApplyUnifiedHmiLayout` `EnsureClassicHmiConnection` `ImportHmiScreen` `ImportAlarmClasses` | Classic / Comfort / Unified |
 | Conexión en línea y diagnóstico | `GoOnline` `GoOffline` `DownloadToPlc` `GetPlcLiveValuesS7` `CompileAndDiagnosePlc` `GetCrossReferences` | Transferencias, valores en línea, mensajes de compilación y referencias cruzadas |
 | Exportación | `ExportBlocks` `ExportTypes` `ExportBlockSourceUtf8` `SaveExport` `GetExport` | Exportación por lotes o de bloques individuales; almacenamiento en disco de respuestas grandes |
+
+### Primera conexión en línea
+
+Antes del primer `GoOnline`, TIA Portal puede pedir que la conexión con la CPU
+se marque como **de confianza**. Acepte esa solicitud en la sesión interactiva
+de TIA y con la misma cuenta de Windows que ejecuta el MCP. Si no se acepta,
+Openness puede devolver `Changing to online mode failed` aunque la CPU responda
+por red. El MCP no omite ni automatiza esta confirmación de seguridad.
 
 **Instrucciones de flujo de trabajo** (no son herramientas; establecen para la IA el orden y las condiciones de parada):
 `Workflow_AuditProject` · `Workflow_ExportForReview` · `Workflow_EditBlock`
@@ -83,9 +91,9 @@ Antes se guarda y cierra el proyecto. Cada proceso TIA de la misma versión pued
 
 ## Instalación en Windows
 
-> **Situación actual:** todavía no hay un `setup.exe`. La instalación se realiza
-> con `install-mcp.ps1`; más abajo se describe el instalador gráfico propuesto
-> para una etapa posterior.
+> **Situación actual:** la versión 0.0.1 incluye un instalador gráfico
+> `TiaMcp-Setup-0.0.1.exe`. También se conserva `install-mcp.ps1` como flujo
+> heredado y alternativo.
 
 ### Antes de empezar
 
@@ -96,7 +104,7 @@ Antes se guarda y cierra el proyecto. Cada proceso TIA de la misma versión pued
 | .NET Framework 4.8 | Normalmente viene incluido en las versiones compatibles de Windows. |
 | Cuenta Windows en `Siemens TIA Openness` | Si acabas de añadirla, cierra sesión y vuelve a entrar antes de instalar. |
 | Firewall: los tres perfiles activos y entrada bloqueada por defecto | El instalador no activa perfiles ni cambia la política. |
-| Acceso al paquete | Este repositorio es privado: debes tener acceso a GitHub para descargar el ZIP. |
+| Acceso al paquete | El repositorio es público; descarga el ZIP desde la página principal de GitHub. |
 
 Comprueba el estado del firewall en PowerShell:
 
@@ -125,10 +133,12 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tools\tiaportal-mcp\de
 
 ### Instalación recomendada con wizard
 
-1. Inicia sesión en GitHub con una cuenta autorizada para este repositorio
-   privado. Descarga `TiaMcp-Setup.exe` desde el artefacto **TiaMcp-Setup** del
-   último workflow correcto [Build Windows setup](https://github.com/netcraker01/tia-portal-engineering-mcp/actions/workflows/build-windows-setup.yml).
-2. Ejecuta el instalador en la misma cuenta Windows que usa TIA Portal. No
+1. Descarga `TiaMcp-Setup-0.0.1.exe` desde el asset de la
+   [versión 0.0.1](https://github.com/netcraker01/tia-portal-engineering-mcp/releases/tag/v0.0.1).
+   Los artefactos de Actions son temporales; los assets de Releases no usan esa caducidad.
+2. Ejecuta el instalador en la misma cuenta Windows que usa TIA Portal. Se
+   necesita conexión a NuGet para descargar de forma verificada la biblioteca
+   OPC UA que no se distribuye con el instalador. No
    instales TIA ni Openness desde este wizard: deben estar instalados previamente.
    Si falta .NET Framework 4.8 o posterior, el wizard ofrece abrir la página
    oficial de Microsoft; Python y el SDK de .NET no son requisitos de uso normal.
@@ -151,10 +161,12 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tools\tiaportal-mcp\de
    ni el token ni los datos**: usa únicamente una LAN de confianza o VPN; nunca
    reenvíes el puerto a Internet.
 
-El artefacto de Actions requiere acceso al repositorio privado. Esta versión del
-wizard es candidata a la prueba en VM; todavía no se ha validado en Windows una
-instalación limpia, el permiso URLACL, el Firewall efectivo ni la conexión desde
-otro equipo.
+El paquete se identifica como versión 0.0.1. Por indicación del usuario, V18,
+V20 y V21 conservan los motores originales del proyecto base (versiones de
+ensamblado 2.5.3.0, 2.5.3.0 y 2.3.0.0); V19 se compila desde este código como
+0.0.1. El manifiesto registra su procedencia y huellas. La instalación limpia,
+la reserva URLACL, el Firewall efectivo y la conexión desde otro equipo aún
+requieren una prueba en Windows.
 
 ### Instalación PowerShell heredada
 
@@ -229,7 +241,7 @@ volver a instalar; no sustituyas manualmente su runtime privado.
 | «Use Windows PowerShell 5.1» | Abre `powershell.exe`; no uses PowerShell 7 (`pwsh`). |
 | No detecta TIA | Confirma que Openness está instalado. Para una ruta no estándar, ejecuta `setx TiaPortalLocation "D:\Siemens\Automation\Portal V19"`, abre una terminal nueva y vuelve a ejecutar. |
 | Firewall desactivado o entrada no bloqueada por defecto | El instalador falla deliberadamente sin cambiar la política. Pide al administrador que revise el firewall. |
-| No se puede descargar el ZIP | Comprueba que tu cuenta tenga acceso al repositorio privado o descarga el ZIP en otro equipo autorizado y cópialo a la VM. |
+| No se puede descargar el ZIP | Comprueba la conexión a GitHub o descarga el ZIP en otro equipo y cópialo a la VM. |
 | La tarea o el puerto 8765 ya existen | No los borres a ciegas. El instalador se detiene ante componentes que no puede identificar como propios. |
 | El cliente no ve el servidor | Reinicia el cliente después de instalar y revisa que su configuración apunte al launcher extraído. |
 
@@ -338,7 +350,7 @@ Proyectos comparables de código abierto (consultados el 2026-10-29 mediante la 
 | [asckye/TIA_Portal_Openness_MCP](https://github.com/asckye/TIA_Portal_Openness_MCP) | v3.3.0 | V14 SP1–V21 · Workbench + MCP |
 | [renanlido/tia-openness](https://github.com/renanlido/tia-openness) | app-v1.7.0 | V21 · motor HTTP/JSON + puente |
 | [a4webdev/tiacommander-mcp](https://github.com/a4webdev/tiacommander-mcp) | v3.42.0 | 16 herramientas / 166 operaciones · V15.1–V21 |
-| **Este proyecto** | **2.6.3** | Cuatro compilaciones V18/V19/V20/V21 y encaminamiento automático · ventana obligatoria para escritura · auditoría sin conexión |
+| **Este proyecto** | **0.0.1** | Cuatro compilaciones V18/V19/V20/V21 y encaminamiento automático · ventana obligatoria para escritura · auditoría sin conexión |
 
 Como orientación: para **una versión, pocas herramientas y tokens de vista previa**, usa Czarnak; para **varias versiones, control detallado y auditoría integrada**, usa este proyecto.
 

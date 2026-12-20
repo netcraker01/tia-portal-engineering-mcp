@@ -4,7 +4,7 @@
 > Al cambiar de equipo o agente, **lee primero este índice**: finalidad, uso y entorno de cada archivo.
 > Tras añadir archivos, vuelve a ejecutar el generador para mantener actualizado el índice.
 
-| 52 elementos | Entorno: `none` local · `python` requiere Python · `dotnet` requiere .NET SDK · `tia` requiere TIA Portal |
+| 53 elementos | Entorno: `none` local · `python` requiere Python · `dotnet` requiere .NET SDK · `tia` requiere TIA Portal |
 
 ## entry（1）
 
@@ -36,7 +36,7 @@
 | [`tools/tiaportal-mcp/launcher/README.md`](../tools/tiaportal-mcp/launcher/README.md) | Manual Windows tray launcher for the version-matched TIA MCP server | Building or running the standalone tray launcher | `dotnet` |
 | [`tools/tiaportal-mcp/skill/SKILL.md`](../tools/tiaportal-mcp/skill/SKILL.md) | Esta es la habilidad operativa para la automatización de TIA Portal MCP. El | — | `none` |
 
-## script（27）
+## script（28）
 
 | Archivo | Descripción | Cuándo usarlo | Entorno |
 |---|---|---|---|
@@ -45,9 +45,10 @@
 | `configure-mcp-v20.bat` | Registra MCP en los clientes instalados según la versión de TIA (invoca install-mcp.ps1 y crea copias) | — | `python` |
 | `configure-mcp.bat` | Registra MCP en los clientes instalados según la versión de TIA (invoca install-mcp.ps1 y crea copias) | — | `python` |
 | `install-mcp.ps1` | Instalador de un solo archivo: detecta TIA local (≥V18) → elige compilación/lanzador → escribe en los clientes instalados → comprobación; idempotente, con copia previa | Cuando hay que instalar este MCP en un equipo nuevo o en el de un compañero (primero -DryRun para ver el plan) | `python` |
-| `installer/build.ps1` | Build an internal installer from already-built, locally available artifacts. | — | `none` |
-| `installer/firewall.ps1` | Firewall changes are machine-wide and may interrupt remote administration. | — | `none` |
-| `installer/test_installer_source.py` | Source-contract checks; Windows installer integration still requires a VM. | — | `python` |
+| `installer/InstallOpcUaDependency.ps1` | [CmdletBinding()] | — | `none` |
+| `installer/build.ps1` | Compila el instalador a partir de los artefactos locales ya construidos. | — | `none` |
+| `installer/firewall.ps1` | Los cambios del Firewall afectan a todo el equipo y pueden interrumpir la | — | `none` |
+| `installer/test_installer_source.py` | Comprobaciones estáticas del instalador; la integración aún requiere Windows. | — | `python` |
 | `scripts/Check-DeadToolReferences.py` | Comprueba que las herramientas nombradas en las descripciones estén registradas. | — | `python` |
 | `scripts/Check-LiteProfile.py` | Comprobación del perfil lite：el conjunto reducido debe permitir completar el recorrido principal | Al cambiar el perfil lite o las herramientas principales | `python` |
 | `scripts/Check-ManifestConsistency.py` | Barrera de coherencia de manifiestos: los dos manifiestos deben ser coherentes entre sí. | — | `python` |
@@ -80,7 +81,7 @@
 
 | Archivo | Descripción | Cuándo usarlo | Entorno |
 |---|---|---|---|
-| `installer/TiaMcp.iss` | ; Internal, offline packaging. Build with build.ps1; no credentials or public release required. | — | `none` |
+| `installer/TiaMcp.iss` | ; Paquete de instalación. Se compila con build.ps1. | — | `none` |
 | `tools/tiaportal-mcp/launcher/TiaMcpLauncher.csproj` | <Project Sdk="Microsoft.NET.Sdk.WindowsDesktop"> | — | `dotnet` |
 
 ---
