@@ -2,7 +2,7 @@ Este paquete no incluye el texto íntegro de los manuales oficiales de Siemens.
 El paquete incluye las reglas de llamada a MCP, el resumen de instrucciones PLC, las especificaciones de pantallas HMI, la matriz de capacidades de herramientas y el manual operativo necesarios para generar proyectos:
 - README.md
 - docs/basic-plc-template-library.md
-- docs/HMI_Unified_画面生成规范与模板.md
+- docs/hmi-unified-screen-generation-spec-and-template.md
 - docs/full-project-generation-runbook.md
 - docs/tools/*.md
 - tools/tiaportal-mcp/skill/SKILL.md

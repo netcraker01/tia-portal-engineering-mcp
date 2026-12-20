@@ -21,14 +21,14 @@ para que cualquier cliente MCP (WorkBuddy / Claude / Cursor / VS Code) gestione 
 
 - **El código fuente está en el mismo árbol**; cuatro csproj corresponden a las cuatro versiones de TIA: `TiaMcpServer.V18.csproj` / `.V19.csproj` / `.V20.csproj` / `TiaMcpServer.csproj` (V21).
 - **Los binarios no son intercambiables entre versiones** por la vinculación de ensamblados con nombre seguro; hay cuatro directorios de salida: `bin-v18/` `bin-v19/` `bin-v20/` `bin/`.
-- **Versión actual 2.5.0**, con **232 herramientas** (la compilación V18 tiene 204: oculta 28 funciones no admitidas por V18).
+- **Versión actual 2.6.3**, con **232 herramientas** en V20/V21; V19 expone 227 y V18 expone 204.
 
 ---
 
 ## 1. Cambio de ordenador o primeros pasos: sigue estas cuatro etapas
 
-> **Si solo vas a instalarlo para otra persona**, sin asumir el desarrollo, basta con el **comando de una línea** al principio del README; no necesitas esta sección.
-> El comando usa `bootstrap.ps1`: sin versión solo detecta y muestra el siguiente comando; con `-Version 20` instala directamente.
+> **Si solo vas a instalarlo para otra persona**, sigue la sección **Instalación en Windows** de `README.md`; no necesitas esta sección.
+> El repositorio todavía no distribuye un `setup.exe`: el instalador actual es `install-mcp.ps1`.
 
 ```powershell
 # 1) Instalar MCP: detectar las versiones de TIA locales → pedir confirmación → elegir una versión sin preseleccionarla
@@ -110,18 +110,19 @@ Los detalles, pruebas y alternativas están en la base interna de experiencias (
 | Ruta | Contenido |
 |---|---|
 | `install-mcp.ps1` | Instalador de un archivo: detecta TIA, configura clientes y comprueba el estado |
-| `配置MCP*.bat` | Configuración directa por versión (V18 / V19 / V20 / V21) |
+| `configure-mcp*.bat` | Configuración directa por versión (V18 / V19 / V20 / V21) |
 | `README.md` / `README.en.md` | Presentación pública, instalación y versiones |
 | `CHANGELOG.md` | Cambios de versión, incluidos los de comportamiento |
 | `AGENTS.md` | **Este documento**: punto de entrada para agentes |
 | `CLAUDE.md` / `llms.txt` / `.cursorrules` / `.cursor/rules/tia-mcp.mdc` / `.github/copilot-instructions.md` | **Archivos de lectura automática de los distintos agentes**: son referencias ligeras a `AGENTS.md`, con una sola fuente para evitar divergencias |
 | `docs/` | Manuales, biblioteca de instrucciones, matriz de capacidades, **INDEX.md** y **lessons-and-shortcuts.md** |
+| `manual/` | Guías operativas del paquete y límites conocidos de Openness |
 | `scripts/` | Comprobaciones (`Check-*.py`), generadores (`Generate-*`) y pruebas de humo |
 | `manifest/` | `tools-list.json` (lista autorizada de herramientas) y `package-manifest.json` (versión y resumen de capacidades) |
 | `tools/tiaportal-mcp/src/TiaMcpServer/` | Código fuente (cuatro csproj + `Siemens/` + `ModelContextProtocol/`) |
 | `tools/tiaportal-mcp/skill/SKILL.md` | Documentación de la habilidad para el modelo: niveles y orden de llamadas |
 | `tools/tiaportal-mcp/tia_mcp_launcher.bat` | Lanzador multiversión, selecciona la compilación leyendo `TIA_MCP_VERSION` |
-| `runtime/` | Entornos de ejecución incluidos (v18 / v20 / v21; V19 se compila en un equipo V19 según csproj) |
+| `runtime/` | Entornos de ejecución incluidos (v18 / v19 / v20 / v21), compilados para cada versión de TIA |
 | `.github/workflows/` | CI con comprobaciones sin conexión, sin necesidad de TIA |
 
 ---
@@ -151,7 +152,7 @@ Los detalles, pruebas y alternativas están en la base interna de experiencias (
 
 | Tarea | Dónde empezar |
 |---|---|
-| Instalar para un compañero o equipo nuevo | `install-mcp.ps1` (consulta primero con `-DryRun`); instrucciones en `同事安装_给Agent的一句话.md` |
+| Instalar para un compañero o equipo nuevo | Sigue la sección de instalación de `README.md`; consulta primero con `-DryRun` |
 | Consultar parámetros o existencia de una herramienta | `FindTools(query)` o `docs/tool-capability-matrix.md` |
 | **Cambiar de versión de TIA** | `switch-version.ps1` enumera las versiones instaladas y permite elegir; solo modifica `TIA_MCP_VERSION` |
 | Cambiar una herramienta | Regla obligatoria #4 y procedimiento completo de la base interna de experiencias (no distribuida con el repositorio), §4.5 |

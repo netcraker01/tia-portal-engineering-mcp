@@ -20,6 +20,11 @@ env: none
 
 ## [Sin publicar]
 
+- Documentación: los README distinguen el instalador PowerShell actual del futuro `setup.exe` con acceso directo y lanzador de bandeja; el diseño acordado inicia solo manualmente y ofrece instalar únicamente requisitos de ejecución necesarios.
+- Cambio: se renombraron a nombres en inglés los directorios y archivos que aún tenían nombres en chino; se actualizaron sus referencias en scripts, manifiestos, plantillas, documentación e índice.
+- Novedad: el instalador de Windows prepara también el endpoint MCP TCP autenticado para agentes remotos, además del registro local por `stdio`; almacena el token fuera del paquete y configura el arranque en el inicio de sesión.
+- Seguridad: la regla de firewall del endpoint remoto se limita a Domain/Private y a la subred local; el instalador no habilita el firewall ni abre el perfil público.
+- Documentación: se describe la configuración manual de agentes remotos con `Authorization: Bearer <token>` y se advierte que HTTP debe permanecer en una LAN de confianza o VPN.
 - Novedad: `TiaMcpServer.V19.csproj` específico para TIA Portal V19, con el paquete Openness NuGet `19.0.1725520202`.
 - Novedad: el lanzador, el enrutamiento de versiones y las pruebas parametrizadas admiten `bin-v19`.
 - Cambio: la compilación V19 oculta la importación de documentos SIMATIC SD y la API de objetos de asignación de Version Control para V20+; V19 conserva las vías XML y SCL externo.
@@ -92,7 +97,7 @@ env: none
 - **`bootstrap.ps1 -Check` (comprobación de solo lectura previa a la instalación)**: informa de la versión de PowerShell, .NET Framework 4.8,
   la política de ejecución, la versión de TIA, el espacio libre, **cuáles de los cuatro canales de descarga funcionan y cuánto tardan**, y las configuraciones de cliente que se modificarán; además ofrece una conclusión.
   Convierte las precauciones previas a la instalación en comprobaciones ejecutables.
-- **README / `同事安装_给Agent的一句话.md` añaden información previa a la instalación**: tabla de requisitos (sistema / TIA+Openness / .NET / disco / red / permisos de administrador),
+- **La documentación de instalación añade información previa a la instalación**: tabla de requisitos (sistema / TIA+Openness / .NET / disco / red / permisos de administrador),
   **archivos que se modificarán**, **procedimiento de reversión** e **instalación sin conexión**, transportando el ZIP en una memoria USB.
 - **`bootstrap.ps1` (entrada de instalación de una línea)**: permite instalar copiando un único comando. Un uso típico consiste en enviar esta línea completa:
   `powershell -NoProfile -ExecutionPolicy Bypass -Command "Invoke-WebRequest -UseBasicParsing '<raw url>/bootstrap.ps1' -OutFile .\tia-bootstrap.ps1; & .\tia-bootstrap.ps1"`
@@ -123,8 +128,8 @@ env: none
   escribe la configuración de los clientes instalados (**WorkBuddy** / Claude Desktop / Claude Code / Cursor / VS Code) → ejecuta la comprobación `doctor`.
   Es idempotente, crea una copia `*.bak` antes de modificar y no toca otras entradas MCP ni estructuras anidadas del mismo archivo; escribe **sin BOM**, que provocaría errores del analizador JSON.
   Opciones: `-Client / -Lite / -DryRun / -Remove / -Direct / -TiaMajorVersion / -Source / -ConfigPath / -SkipDoctor`.
-- **`配置MCP-v18.bat`**: añade la entrada de configuración directa para V18 que faltaba; ya existían las de V21 / V20.
-- **`同事安装_给Agent的一句话.md`**: instrucción de instalación de una frase que se puede copiar íntegramente para el agente de otra persona, versión completa, desinstalación, ubicaciones de configuración y problemas habituales.
+- **`configure-mcp-v18.bat`**: añade la entrada de configuración directa para V18 que faltaba; ya existían las de V21 / V20.
+- **Documentación de instalación**: instrucción de una frase que se podía copiar íntegramente para el agente de otra persona, versión completa, desinstalación, ubicaciones de configuración y problemas habituales.
 - **`tools/tiaportal-mcp/push_repo.py`**: herramienta de envío incluida en el repositorio (`--plan` / `--push`). Antes esta capacidad residía en dos scripts **solo presentes en el equipo local**,
   por lo que no se podía enviar desde otro equipo. Se conservan dos reglas de seguridad: **solo enviar archivos existentes en remoto y archivos nuevos indicados explícitamente con `--add`** (el árbol local puede ser un subconjunto del remoto
   y enviarlo entero podría revertir contenido silenciosamente), y **nunca eliminar automáticamente archivos remotos**.

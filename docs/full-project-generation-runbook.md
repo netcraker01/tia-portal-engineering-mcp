@@ -21,7 +21,7 @@ Conéctate a MCP después de superar la comprobación; `-Strict` es opcional.
 | `templates/plc/README.md` | Índice de plantillas PLC |
 | `templates/hmi/README.md` | Índice de plantillas HMI |
 | `docs/basic-plc-template-library.md` | Instrucciones PLC |
-| `docs/HMI_Unified_画面生成规范与模板.md` | Especificación de pantallas HMI |
+| `docs/hmi-unified-screen-generation-spec-and-template.md` | Especificación de pantallas HMI |
 | `docs/hmi-plc-tag-binding-and-addressing.md` | Símbolos y direcciones absolutas HMI↔PLC y diagnóstico de indicadores en rojo |
 | `docs/mcp-ide-and-tool-visibility.md` | Independencia de MCP respecto al IDE y fuente autorizada de la lista de herramientas |
 | `docs/optional-reference-materials.md` | Uso de las muestras `reference` del repositorio |

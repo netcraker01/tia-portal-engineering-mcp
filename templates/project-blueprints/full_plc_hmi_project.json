@@ -12,7 +12,7 @@
     "manifest/tools-list.json",
     "docs/tool-capability-matrix.md",
     "docs/basic-plc-template-library.md",
-    "docs/HMI_Unified_画面生成规范与模板.md",
+    "docs/hmi-unified-screen-generation-spec-and-template.md",
     "docs/mcp-ide-and-tool-visibility.md",
     "docs/hmi-plc-tag-binding-and-addressing.md",
     "docs/hmi-connection-driver-matrix.md",

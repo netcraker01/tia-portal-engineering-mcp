@@ -1,7 +1,7 @@
 @echo off
 chcp 65001 >nul
 rem Registra este MCP V18 en los clientes instalados: WorkBuddy, Claude Desktop, Claude Code, Cursor y VS Code.
-rem Para V20 use 配置MCP-v20.bat; para V21 use 配置MCP.bat.
+rem Para V20 use configure-mcp-v20.bat; para V21 use configure-mcp.bat.
 rem Combina la ruta del ejecutable con la configuración existente y crea una copia *.bak.
 rem No requiere permisos de administrador; reinicie el cliente después.
 if not exist "%~dp0install-mcp.ps1" (

@@ -69,7 +69,7 @@
     "hmiTemplateIndex": "templates/hmi/README.md",
     "plcTemplateIndex": "templates/plc/README.md",
     "plcTemplateLibrary": "docs/basic-plc-template-library.md",
-    "hmiTemplateGuide": "docs/HMI_Unified_画面生成规范与模板.md",
+    "hmiTemplateGuide": "docs/hmi-unified-screen-generation-spec-and-template.md",
     "plcNetworkPatterns": "docs/plc-network-patterns-expanded.md",
     "hmiBindingGuide": "docs/hmi-plc-tag-binding-and-addressing.md",
     "mcpIdeNeutral": "docs/mcp-ide-and-tool-visibility.md",

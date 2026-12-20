@@ -43,6 +43,30 @@
    "env": "python"
   },
   {
+   "path": "configure-mcp-v18.bat",
+   "title": "configure-mcp-v18.bat",
+   "kind": "script",
+   "summary": "Registra MCP en los clientes instalados según la versión de TIA (invoca install-mcp.ps1 y crea copias)",
+   "when": "",
+   "env": "python"
+  },
+  {
+   "path": "configure-mcp-v20.bat",
+   "title": "configure-mcp-v20.bat",
+   "kind": "script",
+   "summary": "Registra MCP en los clientes instalados según la versión de TIA (invoca install-mcp.ps1 y crea copias)",
+   "when": "",
+   "env": "python"
+  },
+  {
+   "path": "configure-mcp.bat",
+   "title": "configure-mcp.bat",
+   "kind": "script",
+   "summary": "Registra MCP en los clientes instalados según la versión de TIA (invoca install-mcp.ps1 y crea copias)",
+   "when": "",
+   "env": "python"
+  },
+  {
    "path": "cursor-mcp.example.json",
    "title": "cursor-mcp.example.json",
    "kind": "manifest",
@@ -63,14 +87,6 @@
    "title": "Línea de comandos tia: primeros pasos en 5 minutos",
    "kind": "doc",
    "summary": "Desde la versión v2.0, el mismo ejecutable del paquete funciona como servicio MCP y como línea de comandos tia.",
-   "when": "",
-   "env": "none"
-  },
-  {
-   "path": "docs/HMI_Unified_画面生成规范与模板.md",
-   "title": "Especificación de generación de pantallas WinCC Unified",
-   "kind": "doc",
-   "summary": "Esta especificación sirve para generar pantallas, variables, acciones de botón y enlaces de dinamización de WinCC Unifie…",
    "when": "",
    "env": "none"
   },
@@ -107,11 +123,27 @@
    "env": "none"
   },
   {
+   "path": "docs/hmi-unified-screen-generation-spec-and-template.md",
+   "title": "Especificación de generación de pantallas WinCC Unified",
+   "kind": "doc",
+   "summary": "Esta especificación sirve para generar pantallas, variables, acciones de botón y enlaces de dinamización de WinCC Unifie…",
+   "when": "",
+   "env": "none"
+  },
+  {
    "path": "docs/mcp-ide-and-tool-visibility.md",
    "title": "Visibilidad de clientes MCP y herramientas",
    "kind": "doc",
    "summary": "Configura los clientes MCP y controla qué herramientas de TIA Portal se exponen a un agente.",
    "when": "Al conectar un cliente MCP o al reducir la superficie de herramientas visibles.",
+   "env": "none"
+  },
+  {
+   "path": "docs/online-plc-live-values-guide.md",
+   "title": "Guía de lectura en línea",
+   "kind": "doc",
+   "summary": "Guía de lectura en línea：cómo leer variables actuales del PLC sin modificar el programa",
+   "when": "Al leer valores en tiempo real en un equipo físico",
    "env": "none"
   },
   {
@@ -147,15 +179,7 @@
    "env": "none"
   },
   {
-   "path": "docs/在线实时读值_使用指南.md",
-   "title": "Guía de lectura en línea",
-   "kind": "doc",
-   "summary": "Guía de lectura en línea：cómo leer variables actuales del PLC sin modificar el programa",
-   "when": "Al leer valores en tiempo real en un equipo físico",
-   "env": "none"
-  },
-  {
-   "path": "docs/工具使用说明与介绍.md",
+   "path": "docs/tool-usage-and-overview.md",
    "title": "Herramientas TIA Portal Openness: introducción y guía de uso (v2.0)",
    "kind": "doc",
    "summary": "Una herramienta para realizar proyectos de automatización con TIA Portal de Siemens: conectar con TIA, crear proyectos, …",
@@ -335,30 +359,6 @@
    "title": "tia_mcp_launcher.bat",
    "kind": "script",
    "summary": "Entrada de línea de comandos: subcomandos tia del mismo ejecutable (como doctor)",
-   "when": "",
-   "env": "python"
-  },
-  {
-   "path": "配置MCP-v18.bat",
-   "title": "配置MCP-v18.bat",
-   "kind": "script",
-   "summary": "Registra MCP en los clientes instalados según la versión de TIA (invoca install-mcp.ps1 y crea copias)",
-   "when": "",
-   "env": "python"
-  },
-  {
-   "path": "配置MCP-v20.bat",
-   "title": "配置MCP-v20.bat",
-   "kind": "script",
-   "summary": "Registra MCP en los clientes instalados según la versión de TIA (invoca install-mcp.ps1 y crea copias)",
-   "when": "",
-   "env": "python"
-  },
-  {
-   "path": "配置MCP.bat",
-   "title": "配置MCP.bat",
-   "kind": "script",
-   "summary": "Registra MCP en los clientes instalados según la versión de TIA (invoca install-mcp.ps1 y crea copias)",
    "when": "",
    "env": "python"
   }

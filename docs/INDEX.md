@@ -21,18 +21,18 @@
 | [`README.md`](../README.md) | Servidor MCP basado en Siemens Openness que permite a clientes de IA (WorkBuddy / Claude Desktop / Cursor / VS Code, ent… | — | `none` |
 | [`docs/AI_spec_prompt.md`](AI_spec_prompt.md) | Pega el siguiente texto junto con la salida de tia schema en cualquier IA | — | `none` |
 | [`docs/CLI_quickstart.md`](CLI_quickstart.md) | Desde la versión v2.0, el mismo ejecutable del paquete funciona como servicio MCP y como línea de comandos tia. | — | `none` |
-| [`docs/HMI_Unified_画面生成规范与模板.md`](HMI_Unified_画面生成规范与模板.md) | Esta especificación sirve para generar pantallas, variables, acciones de botón y enlaces de dinamización de WinCC Unifie… | — | `none` |
 | [`docs/basic-plc-template-library.md`](basic-plc-template-library.md) | Esta guía acompaña a templates/plc/ para generar estructuras genéricas de programas PLC. Las plantillas cubren SCL, rede… | — | `none` |
 | [`docs/full-project-generation-runbook.md`](full-project-generation-runbook.md) | Este manual describe el proceso completo para generar un proyecto PLC + WinCC Unified desde un proyecto vacío. Todos los… | — | `none` |
 | [`docs/hmi-connection-driver-matrix.md`](hmi-connection-driver-matrix.md) | Este documento describe cómo elegir el controlador de comunicación (CommunicationDriver) al crear conexiones HMI mediant… | — | `none` |
 | [`docs/hmi-plc-tag-binding-and-addressing.md`](hmi-plc-tag-binding-and-addressing.md) | Este paquete utiliza direcciones absolutas para conectar las variables de WinCC Unified con el PLC. Motivos: | — | `none` |
+| [`docs/hmi-unified-screen-generation-spec-and-template.md`](hmi-unified-screen-generation-spec-and-template.md) | Esta especificación sirve para generar pantallas, variables, acciones de botón y enlaces de dinamización de WinCC Unifie… | — | `none` |
 | [`docs/mcp-ide-and-tool-visibility.md`](mcp-ide-and-tool-visibility.md) | Configura los clientes MCP y controla qué herramientas de TIA Portal se exponen a un agente. | Al conectar un cliente MCP o al reducir la superficie de herramientas visibles. | `none` |
+| [`docs/online-plc-live-values-guide.md`](online-plc-live-values-guide.md) | Guía de lectura en línea：cómo leer variables actuales del PLC sin modificar el programa | Al leer valores en tiempo real en un equipo físico | `none` |
 | [`docs/optional-reference-materials.md`](optional-reference-materials.md) | Directrices para mantener proyectos y bibliotecas de referencia opcionales de TIA Portal fuera del paquete de entrega. | Al añadir ejemplos específicos de proyecto, bloques exportados o bibliotecas de referencia. | `tia` |
 | [`docs/plc-network-patterns-expanded.md`](plc-network-patterns-expanded.md) | Esta página complementa docs/basic-plc-template-library.md y tools/tiaportal-mcp/skill/SKILL.md (LAD §9–11, SCL §10) con… | — | `none` |
 | [`docs/project-roadmap.md`](project-roadmap.md) | Identidad, alcance, arquitectura y plan por fases del proyecto para el soporte de TIA Portal V19. | Al planificar la implementación, el despliegue o la verificación de este proyecto. | `none` |
 | [`docs/tool-capability-matrix.md`](tool-capability-matrix.md) | Este archivo se genera mediante extracción estática de McpServerTool en el código fuente; en ejecución prevalece tools/l… | — | `none` |
-| [`docs/在线实时读值_使用指南.md`](在线实时读值_使用指南.md) | Guía de lectura en línea：cómo leer variables actuales del PLC sin modificar el programa | Al leer valores en tiempo real en un equipo físico | `none` |
-| [`docs/工具使用说明与介绍.md`](工具使用说明与介绍.md) | Una herramienta para realizar proyectos de automatización con TIA Portal de Siemens: conectar con TIA, crear proyectos, … | — | `none` |
+| [`docs/tool-usage-and-overview.md`](tool-usage-and-overview.md) | Una herramienta para realizar proyectos de automatización con TIA Portal de Siemens: conectar con TIA, crear proyectos, … | — | `none` |
 | [`tools/tiaportal-mcp/skill/SKILL.md`](../tools/tiaportal-mcp/skill/SKILL.md) | Esta es la habilidad operativa para la automatización de TIA Portal MCP. El | — | `none` |
 
 ## script（23）
@@ -40,6 +40,9 @@
 | Archivo | Descripción | Cuándo usarlo | Entorno |
 |---|---|---|---|
 | `bootstrap.ps1` | Entrada de instalación en una línea: puede descargarse de GitHub e invocar install-mcp.ps1; sin versión solo detecta y muestra el siguiente comando (sin adivinar) | Cuando otra persona quiere instalar este MCP en su equipo; basta copiar la línea de comando del README | `python` |
+| `configure-mcp-v18.bat` | Registra MCP en los clientes instalados según la versión de TIA (invoca install-mcp.ps1 y crea copias) | — | `python` |
+| `configure-mcp-v20.bat` | Registra MCP en los clientes instalados según la versión de TIA (invoca install-mcp.ps1 y crea copias) | — | `python` |
+| `configure-mcp.bat` | Registra MCP en los clientes instalados según la versión de TIA (invoca install-mcp.ps1 y crea copias) | — | `python` |
 | `install-mcp.ps1` | Instalador de un solo archivo: detecta TIA local (≥V18) → elige compilación/lanzador → escribe en los clientes instalados → comprobación; idempotente, con copia previa | Cuando hay que instalar este MCP en un equipo nuevo o en el de un compañero (primero -DryRun para ver el plan) | `python` |
 | `scripts/Check-DeadToolReferences.py` | Comprueba que las herramientas nombradas en las descripciones estén registradas. | — | `python` |
 | `scripts/Check-LiteProfile.py` | Comprobación del perfil lite：el conjunto reducido debe permitir completar el recorrido principal | Al cambiar el perfil lite o las herramientas principales | `python` |
@@ -59,9 +62,6 @@
 | `tia.cmd` | Entrada de línea de comandos: subcomandos tia del mismo ejecutable (como doctor) | — | `python` |
 | `tools/tiaportal-mcp/detect_tia_version.ps1` | Detección de instalaciones de TIA Portal para tia_mcp_launcher.bat | — | `tia` |
 | `tools/tiaportal-mcp/tia_mcp_launcher.bat` | Entrada de línea de comandos: subcomandos tia del mismo ejecutable (como doctor) | — | `python` |
-| `配置MCP-v18.bat` | Registra MCP en los clientes instalados según la versión de TIA (invoca install-mcp.ps1 y crea copias) | — | `python` |
-| `配置MCP-v20.bat` | Registra MCP en los clientes instalados según la versión de TIA (invoca install-mcp.ps1 y crea copias) | — | `python` |
-| `配置MCP.bat` | Registra MCP en los clientes instalados según la versión de TIA (invoca install-mcp.ps1 y crea copias) | — | `python` |
 
 ## manifest（3）
 

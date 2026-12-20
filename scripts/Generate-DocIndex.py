@@ -225,7 +225,7 @@ def iter_candidates():
 PINNED = {
     "docs/server-maturity-roadmap.md": (
         "Hoja de ruta de madurez del servidor：brechas frente a productos comerciales y orden de implementación", "Al planificar las próximas capacidades"),
-    "docs/在线实时读值_使用指南.md": (
+    "docs/online-plc-live-values-guide.md": (
         "Guía de lectura en línea：cómo leer variables actuales del PLC sin modificar el programa", "Al leer valores en tiempo real en un equipo físico"),
     "scripts/Check-LiteProfile.py": (
         "Comprobación del perfil lite：el conjunto reducido debe permitir completar el recorrido principal", "Al cambiar el perfil lite o las herramientas principales"),
@@ -260,7 +260,7 @@ def special_summary(rel, text):
     if rel == "llms.txt":
         return "Entrada legible por máquinas para agentes y LLM (convención llmstxt): proyecto, inicio y restricciones"
     if low.endswith((".bat", ".cmd")):
-        if name.startswith("配置MCP"):
+        if name.startswith("configure-mcp"):
             return "Registra MCP en los clientes instalados según la versión de TIA (invoca install-mcp.ps1 y crea copias)"
         if name.startswith("tia"):
             return "Entrada de línea de comandos: subcomandos tia del mismo ejecutable (como doctor)"

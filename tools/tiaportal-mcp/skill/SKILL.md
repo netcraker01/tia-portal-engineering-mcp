@@ -207,7 +207,7 @@ Estas funciones NO tienen API de Openness; no intente inventar soluciones median
 Las herramientas de tablas Force/Watch editan la definición del proyecto; los valores solo
 surten efecto cuando el proyecto está en línea y se activa el disparador de la tabla.
 
-Lista completa (en este paquete): `手册/openness-limitations.md` (raíz del paquete: la misma carpeta que `README.md`).
+Lista completa (en este paquete): `manual/openness-limitations.md` (raíz del paquete: la misma carpeta que `README.md`).
 
 ## 5. Problemas de codificación y PowerShell (solo scripts controladores)
 
@@ -251,16 +251,16 @@ Lista completa (en este paquete): `手册/openness-limitations.md` (raíz del pa
 
 ## 6. Documentación del paquete + JSON para copiar y pegar en `PlcBuildAndImport` / Unified HMI
 
-Las rutas siguientes son relativas a la **raíz del paquete de entrega** (la carpeta que contiene `README.md`, `手册/` y `tools/`).
+Las rutas siguientes son relativas a la **raíz del paquete de entrega** (la carpeta que contiene `README.md`, `manual/` y `tools/`).
 
 ### 6.1 Archivos de referencia incluidos en este paquete
 
 | Necesidad | Ruta |
 |---|---|
-| Instalación y configuración de MCP | `手册/quickstart.md` |
-| Limitaciones de Openness | `手册/openness-limitations.md` |
-| Modelo de errores | `手册/error-model.md` |
-| Lenguaje natural → secuencias de herramientas (16 casos) | `手册/TIA_NL_INTENT_RECIPES.md` |
+| Instalación y configuración de MCP | `manual/quickstart.md` |
+| Limitaciones de Openness | `manual/openness-limitations.md` |
+| Modelo de errores | `manual/error-model.md` |
+| Lenguaje natural → secuencias de herramientas (16 casos) | `manual/TIA_NL_INTENT_RECIPES.md` |
 | Lista estática de herramientas | `manifest/tools-list.json` |
 | Matriz de capacidades de herramientas | `docs/tool-capability-matrix.md` |
 | Plantilla de proyecto completo PLC+HMI | `templates/project-blueprints/full_plc_hmi_project.json` |
@@ -413,7 +413,7 @@ Bootstrap → AttachToOpenProject → GoOnline
 ```
 
 Para más situaciones (alarmas, OPC UA, texto multilingüe y páginas Unified HMI),
-consulte `手册/TIA_NL_INTENT_RECIPES.md` (raíz del paquete).
+consulte `manual/TIA_NL_INTENT_RECIPES.md` (raíz del paquete).
 
 ## 8. Herramientas de uso frecuente — nombres exactos de parámetros
 
