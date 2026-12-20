@@ -119,75 +119,40 @@ $release = (Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\NET Framework Setup\NDP\v
 if ($release -ge 528040) { ".NET Framework 4.8 o posterior detectado (Release=$release)" } else { "Falta .NET Framework 4.8 (Release=$release)" }
 ```
 
-### Instalación paso a paso
+### Instalación recomendada con wizard
 
-1. En GitHub, descarga el ZIP de `main` (`Code` → `Download ZIP`) y
-   descomprímelo. No ejecutes el instalador desde dentro del ZIP.
-2. Cierra los clientes de IA que vayas a configurar. Abre Windows PowerShell
-   5.1 como administrador con **la misma cuenta Windows que usa TIA Portal**.
-3. Entra en la carpeta descomprimida y elige la versión correcta:
+1. Inicia sesión en GitHub con una cuenta autorizada para este repositorio
+   privado. Descarga `TiaMcp-Setup.exe` del artefacto **TiaMcp-Setup** del último
+   workflow correcto [Build Windows setup](https://github.com/netcraker01/tia-portal-engineering-mcp/actions/workflows/build-windows-setup.yml).
+2. Ejecuta el wizard en la misma cuenta Windows que usa TIA Portal. TIA y
+   Openness deben estar instalados previamente. Si falta .NET Framework 4.8 o
+   posterior, el wizard ofrece abrir la página oficial de Microsoft; Python y el
+   SDK de .NET no son requisitos de uso normal.
+3. Para conexión desde otros equipos, conserva seleccionada la configuración de
+   LAN y confirma la advertencia. Esta cambia el Firewall global: habilita los
+   tres perfiles y establece entrada predeterminada `Block`, lo que puede
+   interrumpir otros servicios. La regla MCP abre TCP 8765 solo desde
+   `LocalSubnet` en Domain/Private; es por puerto, no por ejecutable. La
+   desinstalación retira la regla y la URLACL propia sin cambios, pero no restaura
+   los valores globales.
+4. Finaliza y abre el acceso directo **TIA Portal MCP**. No hay arranque
+   automático. El lanzador detecta las versiones instaladas y pide elegir una;
+   desde la bandeja se muestran logs y datos de conexión. Salir detiene solo el
+   proceso MCP iniciado, nunca TIA.
+5. Configura el cliente remoto con la URL y `X-API-Key` que muestra el lanzador;
+   los clientes no se configuran automáticamente. HTTP no cifra token ni datos:
+   usa únicamente una LAN de confianza o VPN y nunca reenvíes el puerto a
+   Internet.
 
-   ```powershell
-   cd "C:\ruta\carpeta-descomprimida"
-   powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\install-mcp.ps1 -TiaMajorVersion 19
-   ```
+El artefacto requiere acceso al repositorio privado. El código del wizard,
+lanzador y workflow ya está añadido, pero una instalación limpia, URLACL,
+Firewall efectivo y conexión desde otro equipo aún deben probarse en Windows.
 
-   Sin parámetro, el instalador detecta TIA y pregunta qué versión usar.
-4. Guarda el token que muestra en un gestor de contraseñas. Los clientes locales
-   siguen usando `stdio`; para configurar un agente remoto usa la URL y el
-   encabezado Bearer de la
-   [guía de clientes MCP](docs/mcp-ide-and-tool-visibility.md).
-5. No muevas ni borres la carpeta descomprimida: los clientes locales usan desde
-   allí el launcher. Después, reinicia el cliente de IA.
+### Instalación PowerShell heredada
 
-Vista previa sin escrituras (requiere el paquete ya descomprimido):
-
-```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\install-mcp.ps1 -DryRun -TiaMajorVersion 19
-```
-
-El instalador configura un runtime privado, una reserva HTTP.sys, una tarea al
-iniciar sesión y una regla de Firewall limitada a Domain/Private y `LocalSubnet`.
-No conecta con TIA ni abre un proyecto. La tarea funciona mientras la cuenta
-Windows tenga una sesión iniciada.
-
-Verifica el endpoint local:
-
-```powershell
-Invoke-WebRequest -UseBasicParsing http://127.0.0.1:8765/mcp/health
-```
-
-Debe responder HTTP 200. La petición a `/mcp` sin token debe rechazarse. HTTP no
-cifra el token ni el tráfico: usa solo una LAN de confianza o VPN; nunca
-reenvíes el puerto a Internet.
-
-Si no detecta TIA, confirma Openness o define `TiaPortalLocation` con
-`setx TiaPortalLocation "D:\Siemens\Automation\Portal V19"` y abre una terminal
-nueva. Si la tarea o el puerto 8765 ya existen, no los elimines a ciegas: revisa
-el conflicto antes de volver a instalar.
-
-Para retirar la configuración, ejecuta
-`powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\install-mcp.ps1 -Remove`
-desde la carpeta descomprimida y con elevación. Si la tarea HTTP está ejecutándose,
-detén primero solo esa tarea; el instalador no la interrumpe.
-
-### Instalador gráfico `.exe`
-
-El diseño solicitado es viable. El `setup.exe` debe comprobar requisitos,
-instalar en una ruta estable y crear un acceso directo **TIA Portal MCP**. Al
-abrirlo, el lanzador detectará las versiones de TIA, preguntará cuál usar e
-iniciará el motor correspondiente; no se iniciará automáticamente al iniciar
-sesión. Una ventana de logs minimizada a la bandeja permitirá consultar el
-diagnóstico y salir; salir detendrá el proceso MCP iniciado, no TIA.
-
-Para uso normal se comprobarán .NET Framework 4.8 o posterior compatible, TIA
-con Openness y la política del Firewall requerida. Si falta .NET, se podrá
-ofrecer su instalador oficial. Python y .NET SDK quedan fuera de la instalación
-normal; TIA y Openness se instalan por separado. Inno Setup es una opción para
-crear el paquete, pero hay que reemplazar la tarea actual de inicio de sesión
-por el lanzador manual y probar instalación, reparación, actualización y
-desinstalación en snapshots limpios de la VM para cada versión de TIA. Ese
-ejecutable todavía no está implementado.
+El script anterior `install-mcp.ps1` configura una tarea al iniciar sesión y no
+usa el lanzador manual con bandeja. Sus pasos y opciones siguen disponibles para
+administración heredada, pero **no representan la prueba normal del wizard**.
 
 Configuración local manual (registra **una** entrada):
 

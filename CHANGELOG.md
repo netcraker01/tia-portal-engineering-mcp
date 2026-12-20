@@ -20,7 +20,10 @@ env: none
 
 ## [Sin publicar]
 
-- Documentación: los README distinguen el instalador PowerShell actual del futuro `setup.exe` con acceso directo y lanzador de bandeja; el diseño acordado inicia solo manualmente y ofrece instalar únicamente requisitos de ejecución necesarios.
+- Novedad: se añade un wizard Inno Setup para instalar un lanzador de bandeja iniciado manualmente, con selección de TIA V18–V21, logs, copia de credenciales de conexión y cierre limitado al proceso MCP iniciado.
+- Seguridad: el wizard comprueba .NET Framework 4.8 y ofrece la página oficial si falta; la configuración LAN requiere confirmación, reserva HTTP.sys para la cuenta elevada y crea una regla TCP limitada a Domain/Private y LocalSubnet. Advierte que HTTP no cifra datos, que el cambio global del Firewall puede afectar otros servicios y que esos valores no se revierten al desinstalar.
+- Novedad: el workflow Windows construye `TiaMcp-Setup.exe` como artefacto privado; la compilación, URLACL, Firewall y prueba LAN en una VM Windows siguen pendientes de aceptación.
+- Documentación: los README separan el nuevo wizard del instalador PowerShell heredado, que conserva su tarea al iniciar sesión.
 - Cambio: se renombraron a nombres en inglés los directorios y archivos que aún tenían nombres en chino; se actualizaron sus referencias en scripts, manifiestos, plantillas, documentación e índice.
 - Novedad: el instalador de Windows prepara también el endpoint MCP TCP autenticado para agentes remotos, además del registro local por `stdio`; almacena el token fuera del paquete y configura el arranque en el inicio de sesión.
 - Seguridad: la regla de firewall del endpoint remoto se limita a Domain/Private y a la subred local; el instalador no habilita el firewall ni abre el perfil público.

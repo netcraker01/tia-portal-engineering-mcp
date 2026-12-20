@@ -57,14 +57,19 @@ vinculados a una versión principal de TIA Portal.
 
 3. **Transporte remoto**
    - El instalador configura el endpoint `/mcp` en TCP 8765, protegido con un
-     token aleatorio.
-   - Restringir la regla de firewall a Domain/Private y la subred local; nunca
-     activar el firewall ni abrir el perfil público desde el instalador.
+     token aleatorio y persistente por usuario.
+   - El wizard solicita confirmación antes de habilitar los tres perfiles y
+     fijar la entrada predeterminada global en `Block`; advierte que puede
+     interrumpir otros servicios y que esos valores no se revierten al desinstalar.
+   - Limitar la regla MCP a Domain/Private y `LocalSubnet`; no crear una regla
+     de permiso en el perfil Public. Reservar la URL HTTP.sys para el SID de la
+     misma cuenta Windows que ejecuta TIA y el lanzador.
    - Documentar la configuración manual de agentes remotos con
-     `Authorization: Bearer <token>`.
-   - No admitir acceso HTTP sin autenticación en interfaces de red.
+     `X-API-Key` o `Authorization: Bearer <token>`.
+   - HTTP no cifra datos ni credenciales: limitarlo a LAN de confianza/VPN y
+     nunca publicar el puerto en Internet.
 
-4. **Instalador gráfico y lanzador de bandeja (pendiente)**
+4. **Instalador gráfico y lanzador de bandeja (fuente implementada; aceptación pendiente)**
    - Comprobar requisitos de ejecución; ofrecer instalar .NET Framework si falta.
      Python y el SDK de .NET son solo dependencias opcionales de desarrollo.
    - No instalar TIA Portal ni Openness; detectar las versiones disponibles y
@@ -73,8 +78,9 @@ vinculados a una versión principal de TIA Portal.
      bandeja; no arrancar el MCP automáticamente al iniciar sesión.
    - Mostrar logs en una ventana minimizable a la bandeja; al salir, detener
      solo el proceso MCP hijo iniciado por el lanzador, nunca TIA.
-   - Instalar en una ruta estable y probar instalación, actualización,
-     reparación y desinstalación con snapshots de VM para V18–V21.
+   - Instalar en una ruta estable. El workflow de Windows genera un artefacto
+     privado para descarga; probar instalación, actualización, reparación y
+     desinstalación con snapshots de VM para V18–V21 antes de distribuirlo.
 
 5. **Verificación**
    - Ejecutar las comprobaciones sin conexión en Linux y Windows.

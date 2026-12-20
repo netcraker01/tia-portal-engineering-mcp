@@ -123,7 +123,40 @@ Consulta las versiones de TIA detectadas desde la carpeta descomprimida:
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tools\tiaportal-mcp\detect_tia_version.ps1 -List
 ```
 
-### Instalación paso a paso
+### Instalación recomendada con wizard
+
+1. Inicia sesión en GitHub con una cuenta autorizada para este repositorio
+   privado. Descarga `TiaMcp-Setup.exe` desde el artefacto **TiaMcp-Setup** del
+   último workflow correcto [Build Windows setup](https://github.com/netcraker01/tia-portal-engineering-mcp/actions/workflows/build-windows-setup.yml).
+2. Ejecuta el instalador en la misma cuenta Windows que usa TIA Portal. No
+   instales TIA ni Openness desde este wizard: deben estar instalados previamente.
+   Si falta .NET Framework 4.8 o posterior, el wizard ofrece abrir la página
+   oficial de Microsoft; Python y el SDK de .NET no son requisitos de uso normal.
+3. En la página de red, deja seleccionada la configuración de LAN si necesitas
+   conectar clientes MCP desde otros equipos. Lee la advertencia y confirma el
+   cambio: activa los tres perfiles de Windows Firewall y fija la entrada
+   predeterminada en `Block`; esto afecta al equipo completo y puede interrumpir
+   otros servicios. El wizard crea una reserva HTTP para la cuenta elevada y
+   permite TCP 8765 solo desde `LocalSubnet`, en perfiles Domain/Private. El
+   acceso del servicio es por puerto, no por ejecutable. La desinstalación retira
+   la regla y la reserva que sigan coincidiendo con las creadas por el instalador,
+   pero **no revierte los valores globales del Firewall**.
+4. Finaliza la instalación y abre el acceso directo **TIA Portal MCP**. No hay
+   arranque automático al iniciar sesión. El lanzador detecta las versiones de
+   TIA instaladas y pide elegir una; después, el icono de bandeja abre los logs,
+   muestra los datos de conexión y permite copiarlos. Salir detiene solo el
+   proceso MCP iniciado por el lanzador; nunca termina TIA.
+5. Configura el cliente remoto con la URL y `X-API-Key` que muestra el lanzador.
+   La configuración de clientes no se modifica automáticamente. **HTTP no cifra
+   ni el token ni los datos**: usa únicamente una LAN de confianza o VPN; nunca
+   reenvíes el puerto a Internet.
+
+El artefacto de Actions requiere acceso al repositorio privado. Esta versión del
+wizard es candidata a la prueba en VM; todavía no se ha validado en Windows una
+instalación limpia, el permiso URLACL, el Firewall efectivo ni la conexión desde
+otro equipo.
+
+### Instalación PowerShell heredada
 
 1. En GitHub, descarga el ZIP de la rama `main` (`Code` → `Download ZIP`) y
    descomprímelo en una carpeta local. No ejecutes el instalador desde dentro
@@ -206,35 +239,14 @@ desde la carpeta descomprimida y con elevación. Si la tarea HTTP está ejecutá
 detén primero **solo esa tarea** desde el Programador de tareas; el instalador no
 la interrumpe por su cuenta.
 
-### Instalador gráfico `.exe` (siguiente etapa)
+### Estado de validación del wizard
 
-El diseño solicitado es viable. El `setup.exe` debe comprobar requisitos antes
-de instalar, colocar los archivos en una ruta estable y crear un acceso directo
-**TIA Portal MCP**. Al abrir ese acceso directo, el lanzador debe detectar las
-versiones de TIA disponibles, pedir que se elija una y arrancar la compilación
-correspondiente. El servidor no se iniciará automáticamente al iniciar sesión.
-
-Mientras esté activo, el programa de bandeja debe mostrar el log en una ventana
-minimizada a la bandeja del sistema. El menú del icono permitirá abrir los logs y
-salir; salir debe detener el proceso MCP que ese lanzador inició, sin cerrar TIA
-ni afectar procesos ajenos.
-
-La comprobación de dependencias de uso normal debe cubrir .NET Framework 4.8
-(aceptando una versión posterior compatible), TIA Portal con Openness y la
-política de Firewall necesaria para el endpoint autenticado. Si falta .NET, el
-instalador podrá ofrecer el instalador oficial; no instalará Python ni el SDK de
-.NET, porque solo se necesitan para desarrollo/comprobaciones del repositorio.
-No instalará TIA Portal ni Openness automáticamente.
-
-Una opción práctica para generar el paquete gráfico es Inno Setup, pero no
-bastaría con envolver el script actual: hay que sustituir la tarea actual de
-inicio de sesión por el lanzador controlado por acceso directo, preservar la
-configuración por usuario y coordinar HTTP.sys/Firewall sin cambiar la cuenta
-que usa TIA. **Ese ejecutable y el comportamiento de bandeja todavía no están
-implementados.** Antes de distribuirlo hay que probar instalación, actualización,
-reparación y desinstalación con snapshots de una VM limpia para cada versión de
-TIA. También hay que decidir cómo entregar el paquete mientras el repositorio
-siga siendo privado.
+El código fuente del wizard Inno Setup, el lanzador de bandeja y el workflow de
+Windows están en el repositorio. La prueba pendiente es descargar el artefacto
+de Actions y ejecutar instalación, selección de TIA, conexión MCP desde otro
+equipo, cierre del proceso hijo y desinstalación en un snapshot limpio. El
+instalador antiguo de PowerShell descrito arriba es distinto: configura una
+tarea al iniciar sesión y no representa el flujo manual con acceso directo.
 
 La primera llamada después de instalar puede ser de solo lectura:
 
