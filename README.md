@@ -104,7 +104,7 @@ Antes se guarda y cierra el proyecto. Cada proceso TIA de la misma versión pued
 | .NET Framework 4.8 | Normalmente viene incluido en las versiones compatibles de Windows. |
 | Cuenta Windows en `Siemens TIA Openness` | Si acabas de añadirla, cierra sesión y vuelve a entrar antes de instalar. |
 | Firewall: los tres perfiles activos y entrada bloqueada por defecto | El instalador no activa perfiles ni cambia la política. |
-| Acceso al paquete | El repositorio es público; descarga el ZIP desde la página principal de GitHub. |
+| Acceso al paquete | El repositorio es privado; necesitas acceso a GitHub para descargar el ZIP o el instalador. |
 
 Comprueba el estado del firewall en PowerShell:
 
@@ -241,7 +241,7 @@ volver a instalar; no sustituyas manualmente su runtime privado.
 | «Use Windows PowerShell 5.1» | Abre `powershell.exe`; no uses PowerShell 7 (`pwsh`). |
 | No detecta TIA | Confirma que Openness está instalado. Para una ruta no estándar, ejecuta `setx TiaPortalLocation "D:\Siemens\Automation\Portal V19"`, abre una terminal nueva y vuelve a ejecutar. |
 | Firewall desactivado o entrada no bloqueada por defecto | El instalador falla deliberadamente sin cambiar la política. Pide al administrador que revise el firewall. |
-| No se puede descargar el ZIP | Comprueba la conexión a GitHub o descarga el ZIP en otro equipo y cópialo a la VM. |
+| No se puede descargar el ZIP | Comprueba que tu cuenta tenga acceso al repositorio privado o descarga el ZIP en otro equipo autorizado y cópialo a la VM. |
 | La tarea o el puerto 8765 ya existen | No los borres a ciegas. El instalador se detiene ante componentes que no puede identificar como propios. |
 | El cliente no ve el servidor | Reinicia el cliente después de instalar y revisa que su configuración apunte al launcher extraído. |
 

@@ -109,7 +109,7 @@ tener un motor propio; se sigue rechazando que dos motores compitan por el mismo
 | .NET Framework 4.8 | Normalmente viene incluido en las versiones compatibles de Windows. |
 | Cuenta Windows en `Siemens TIA Openness` | Si acabas de añadirla, cierra sesión y vuelve a entrar. |
 | Firewall: los tres perfiles activos y entrada bloqueada por defecto | El instalador no activa perfiles ni cambia la política. |
-| Acceso al paquete | El repositorio es público; descarga el ZIP desde la página principal de GitHub. |
+| Acceso al paquete | El repositorio es privado; necesitas acceso a GitHub para descargar el ZIP o el instalador. |
 
 Comprueba el estado del firewall:
 
