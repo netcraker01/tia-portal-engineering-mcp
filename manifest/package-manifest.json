@@ -16,7 +16,7 @@
       "sourceRepository": "netcraker01/tia-portal-engineering-mcp",
       "sourceVersion": "0.0.3",
       "buildHost": "Windows TIA Portal V19",
-      "packagedSha256": "9422100757f890d9d5d3ee62a80abe93dfb969c84203619cb7d8098d774c7652"
+      "packagedSha256": "dda388d71c841519f38ac52eb26f0edadde8e14d34237570bdb68c8b68f0a0b6"
     },
     "V20": {
       "assemblyVersion": "2.5.3.0",
