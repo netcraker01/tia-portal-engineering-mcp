@@ -22,7 +22,7 @@ foreach ($v in 18, 19, 20, 21) {
     if (-not (Test-Path -LiteralPath $exe -PathType Leaf)) { throw "Falta el motor para empaquetar: $exe" }
     $expectedEngines = @{
         18 = @{ Version = '2.5.3.0'; Sha256 = 'f78dcc6cda5c087f9a3ef9abf9a3a7a428dcf843b5b4ec88725949bf1ab024a0' }
-        19 = @{ Version = '0.0.1.0'; Sha256 = 'f01cb516543d91a3208fb02849613415a82d3fc3b0df0a2f98bddd38aff4e6e4' }
+        19 = @{ Version = '0.0.3.0'; Sha256 = '9422100757f890d9d5d3ee62a80abe93dfb969c84203619cb7d8098d774c7652' }
         20 = @{ Version = '2.5.3.0'; Sha256 = '6a2d7fa2ad300af33ffeded1cb4ff8c6200685b216af1574443a5b46b416a4d1' }
         21 = @{ Version = '2.3.0.0'; Sha256 = '8d28858e9279fb1a20000935a4b3a296b53471f4ff74161392b05a9aa0bb9d4e' }
     }

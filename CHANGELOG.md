@@ -31,6 +31,7 @@ env: none
 ### Correcciones
 
 - `GenerateBlocksFromExternalSource` genera los bloques en el grupo PLC de usuario `MCP_ExternalSource` cuando la raíz de bloques de TIA V19 no es compatible con la API de Openness.
+- La validación del instalador reconoce la nueva versión y huella SHA-256 del runtime V19.
 
 ### Eliminaciones
 
