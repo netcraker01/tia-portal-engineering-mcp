@@ -1194,6 +1194,224 @@ namespace TiaMcpServer.Siemens
             });
         }
 
+        /// <summary>
+        /// Sets the dynamic IP attributes on the first industrial-Ethernet NetworkNode
+        /// belonging to a device. These are NetworkNode attributes, not DeviceItem
+        /// attributes; Openness exposes them through IEngineeringObject.Get/SetAttribute.
+        /// </summary>
+        public ResponseMessage SetProfinetNodeNetworkConfiguration(
+            string devicePath,
+            string ipAddress,
+            string subnetMask = "255.255.255.0",
+            string routerAddress = "",
+            bool dryRun = true)
+        {
+            return _sta.Run(() =>
+            {
+                var meta = new JsonObject
+                {
+                    ["timestamp"] = DateTime.Now,
+                    ["success"] = false,
+                    ["devicePath"] = devicePath ?? string.Empty,
+                    ["ipAddress"] = ipAddress ?? string.Empty,
+                    ["subnetMask"] = subnetMask ?? string.Empty,
+                    ["routerAddress"] = routerAddress ?? string.Empty,
+                    ["dryRun"] = dryRun
+                };
+
+                try
+                {
+                    if (IsProjectNull())
+                    {
+                        meta["error"] = "Project is null";
+                        return new ResponseMessage { Message = "Project is null", Meta = meta };
+                    }
+
+                    if (!TryParseIpv4(ipAddress, out _))
+                    {
+                        meta["error"] = "ipAddress must be a valid IPv4 address";
+                        return new ResponseMessage { Message = "Invalid IPv4 address", Meta = meta };
+                    }
+
+                    if (!TryParseIpv4(subnetMask, out _))
+                    {
+                        meta["error"] = "subnetMask must be a valid IPv4 subnet mask";
+                        return new ResponseMessage { Message = "Invalid IPv4 subnet mask", Meta = meta };
+                    }
+
+                    if (!string.IsNullOrWhiteSpace(routerAddress) && !TryParseIpv4(routerAddress, out _))
+                    {
+                        meta["error"] = "routerAddress must be empty or a valid IPv4 address";
+                        return new ResponseMessage { Message = "Invalid IPv4 router address", Meta = meta };
+                    }
+
+                    var device = GetDeviceByPath(devicePath);
+                    if (device == null)
+                    {
+                        meta["error"] = "Device not found";
+                        return new ResponseMessage { Message = "Device not found", Meta = meta };
+                    }
+
+                    NetworkNodeInfo? selected = null;
+                    foreach (var root in device.DeviceItems)
+                    {
+                        var candidate = FindNetworkNodes(root)
+                            .FirstOrDefault(n => IsIndustrialEthernetNode(n.Node));
+                        if (candidate.Node == null) continue;
+                        selected = candidate;
+                        break;
+                    }
+
+                    if (!selected.HasValue)
+                    {
+                        meta["error"] = "No industrial-Ethernet NetworkNode found under the device";
+                        return new ResponseMessage
+                        {
+                            Message = "PROFINET NetworkNode not found",
+                            Meta = meta
+                        };
+                    }
+
+                    var node = selected.Value.Node;
+                    var beforeAddress = ReadNodeDynamicAttribute(node, "Address");
+                    var beforeMask = ReadNodeDynamicAttribute(node, "SubnetMask");
+                    var beforeRouter = ReadNodeDynamicAttribute(node, "RouterAddress");
+                    meta["nodePath"] = selected.Value.Path;
+                    meta["nodeName"] = TryGetName(node) ?? string.Empty;
+                    meta["nodeType"] = TryGetPropertyValue(node, "NodeType")?.ToString() ?? string.Empty;
+                    meta["before"] = new JsonObject
+                    {
+                        ["address"] = beforeAddress ?? string.Empty,
+                        ["subnetMask"] = beforeMask ?? string.Empty,
+                        ["routerAddress"] = beforeRouter ?? string.Empty
+                    };
+
+                    if (dryRun)
+                    {
+                        meta["success"] = true;
+                        meta["after"] = new JsonObject
+                        {
+                            ["address"] = ipAddress,
+                            ["subnetMask"] = subnetMask,
+                            ["routerAddress"] = string.IsNullOrWhiteSpace(routerAddress)
+                                ? beforeRouter ?? string.Empty
+                                : routerAddress
+                        };
+                        return new ResponseMessage
+                        {
+                            Message = "PROFINET NetworkNode configuration validated (dry run; no changes made)",
+                            Meta = meta
+                        };
+                    }
+
+                    var changed = new List<string>();
+                    try
+                    {
+                        SetNodeDynamicAttribute(node, "Address", ipAddress);
+                        changed.Add("Address");
+                        SetNodeDynamicAttribute(node, "SubnetMask", subnetMask);
+                        changed.Add("SubnetMask");
+                        if (!string.IsNullOrWhiteSpace(routerAddress))
+                        {
+                            SetNodeDynamicAttribute(node, "RouterAddress", routerAddress);
+                            changed.Add("RouterAddress");
+                        }
+                    }
+                    catch
+                    {
+                        // Best-effort rollback keeps a partial write from leaving the
+                        // node with a mixed address/mask pair.
+                        TryRestoreNodeAttribute(node, "Address", beforeAddress);
+                        TryRestoreNodeAttribute(node, "SubnetMask", beforeMask);
+                        TryRestoreNodeAttribute(node, "RouterAddress", beforeRouter);
+                        throw;
+                    }
+
+                    var afterAddress = ReadNodeDynamicAttribute(node, "Address");
+                    var afterMask = ReadNodeDynamicAttribute(node, "SubnetMask");
+                    var afterRouter = ReadNodeDynamicAttribute(node, "RouterAddress");
+                    var verified =
+                        string.Equals(afterAddress, ipAddress, StringComparison.OrdinalIgnoreCase) &&
+                        string.Equals(afterMask, subnetMask, StringComparison.OrdinalIgnoreCase);
+                    meta["changedAttributes"] = ToJsonArray(changed);
+                    meta["after"] = new JsonObject
+                    {
+                        ["address"] = afterAddress ?? string.Empty,
+                        ["subnetMask"] = afterMask ?? string.Empty,
+                        ["routerAddress"] = afterRouter ?? string.Empty
+                    };
+                    meta["success"] = verified;
+
+                    return new ResponseMessage
+                    {
+                        Message = verified
+                            ? "PROFINET NetworkNode configuration set and verified"
+                            : "PROFINET NetworkNode configuration write completed but readback did not match",
+                        Meta = meta
+                    };
+                }
+                catch (Exception ex)
+                {
+                    meta["error"] = FormatExceptionDetail(ex);
+                    return new ResponseMessage
+                    {
+                        Message = "Failed setting PROFINET NetworkNode configuration",
+                        Meta = meta
+                    };
+                }
+            });
+        }
+
+        private static bool TryParseIpv4(string? value, out IPAddress? address)
+        {
+            address = null;
+            if (!IPAddress.TryParse(value, out var parsed)) return false;
+            if (parsed.GetAddressBytes().Length != 4) return false;
+            address = parsed;
+            return true;
+        }
+
+        private static string? ReadNodeDynamicAttribute(object node, string attributeName)
+            => TryGetEngineeringAttribute(node, attributeName)?.ToString()
+               ?? TryGetPropertyValue(node, attributeName)?.ToString();
+
+        private static void SetNodeDynamicAttribute(object node, string attributeName, string value)
+        {
+            var set = node.GetType().GetMethod(
+                "SetAttribute",
+                BindingFlags.Public | BindingFlags.Instance,
+                binder: null,
+                types: new[] { typeof(string), typeof(object) },
+                modifiers: null);
+            if (set == null)
+                throw new InvalidOperationException(
+                    $"NetworkNode does not expose IEngineeringObject.SetAttribute for '{attributeName}'.");
+
+            var get = node.GetType().GetMethod(
+                "GetAttribute",
+                BindingFlags.Public | BindingFlags.Instance,
+                binder: null,
+                types: new[] { typeof(string) },
+                modifiers: null);
+            object? oldValue = null;
+            try { oldValue = get?.Invoke(node, new object[] { attributeName }); } catch { }
+            var typedValue = oldValue == null ? value : CoerceReflectionValue(value, oldValue.GetType());
+            try
+            {
+                set.Invoke(node, new object[] { attributeName, typedValue });
+            }
+            catch (TargetInvocationException ex) when (ex.InnerException != null)
+            {
+                throw ex.InnerException;
+            }
+        }
+
+        private static void TryRestoreNodeAttribute(object node, string attributeName, string? value)
+        {
+            if (string.IsNullOrWhiteSpace(value)) return;
+            try { SetNodeDynamicAttribute(node, attributeName, value); } catch { }
+        }
+
         // ----- Network topology / IP read-out (Openness as the source of truth) -----
         // Replaces the old "probe S7 / hand-parse exported AML" workaround for finding a PLC's IP.
 

@@ -18,6 +18,24 @@ env: none
 
 ---
 
+## [0.0.3] — 2026-12-21
+
+### Novedades
+
+- `SetProfinetNodeNetworkConfiguration` permite configurar la IP, máscara de subred y puerta de enlace del primer nodo PROFINET/Ethernet; valida primero con `dryRun=true`.
+
+### Cambios
+
+- Se actualiza el paquete a `0.0.3` y el inventario MCP a 233 herramientas.
+
+### Correcciones
+
+- `GenerateBlocksFromExternalSource` genera los bloques en el grupo PLC de usuario `MCP_ExternalSource` cuando la raíz de bloques de TIA V19 no es compatible con la API de Openness.
+
+### Eliminaciones
+
+- Ninguna.
+
 ## [0.0.2] — 2026-12-21
 
 ### Novedades
@@ -31,6 +49,7 @@ env: none
 ### Correcciones
 
 - Las carpetas sin proyecto o con varios proyectos se rechazan con un diagnóstico claro para evitar abrir el archivo equivocado.
+- `GenerateBlocksFromExternalSource` genera en el grupo PLC de usuario `MCP_ExternalSource` cuando la raíz de bloques de TIA V19 es un `PlcBlockSystemGroup` incompatible con la API de Openness.
 
 ### Eliminaciones
 

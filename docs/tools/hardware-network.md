@@ -11,11 +11,11 @@ Estas herramientas dividen la configuración de la red de hardware en operacione
 3. `GetProjectTree`
 4. `GetDeviceItemTree(deviceItemPath)`
 5. `GetDeviceItemNetworkInfo(deviceItemPath)`
-6. `PlanHardwareNetworkConfiguration(planJson)`
-7. `EnsureSubnet(...)`
-8. `AttachDeviceNodeToSubnet(...)`
-9. `SetCpuCommonSettings(...)`
-10. `GetDeviceItemNetworkInfo(...)` o el `readback` devuelto
+6. `GetDeviceIpAddress(devicePath)` para leer la IP real del `NetworkNode`
+7. `SetProfinetNodeNetworkConfiguration(..., dryRun=true)`
+8. `SetProfinetNodeNetworkConfiguration(..., dryRun=false)` si la previsualización es correcta
+9. `PlanHardwareNetworkConfiguration(planJson)` para las operaciones de subred/CPU restantes
+10. `GetDeviceIpAddress(devicePath)` como lectura posterior
 11. Compila y guarda solo cuando la lectura de comprobación y los diagnósticos sean aceptables.
 
 ## PlanHardwareNetworkConfiguration
@@ -98,6 +98,20 @@ Reglas:
 ```
 
 No indiques alias como `ip`, `gateway` o `profinetName` salvo que sean los nombres exactos de atributos de TIA devueltos por `GetDeviceItemInfo` o `GetDeviceItemNetworkInfo`. La herramienta rechaza atributos inexistentes o no modificables y devuelve listas de los aplicados y rechazados, junto con evidencia de lectura.
+
+## SetProfinetNodeNetworkConfiguration
+
+`SetProfinetNodeNetworkConfiguration(devicePath, ipAddress, subnetMask, routerAddress, dryRun)`
+es la herramienta específica para cambiar la IP de un PLC o HMI. Openness expone
+`Address` y `SubnetMask` como atributos dinámicos del `NetworkNode`, no como
+atributos del `DeviceItem`.
+
+La llamada predeterminada `dryRun=true` valida la IPv4, localiza el primer nodo
+Industrial Ethernet del dispositivo y devuelve `before/after` sin escribir. Para
+aplicar el cambio se debe pasar `dryRun=false`; el MCP relee los atributos y
+devuelve el resultado. Después hay que ejecutar `CompileSoftware` y
+`SaveProject`. Esta escritura modifica el proyecto offline; para cambiar el
+equipo físico hace falta la descarga normal de TIA.
 
 ## Notas de seguridad
 

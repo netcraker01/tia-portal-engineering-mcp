@@ -4,7 +4,7 @@
 > Al cambiar de equipo o agente, **lee primero este índice**: finalidad, uso y entorno de cada archivo.
 > Tras añadir archivos, vuelve a ejecutar el generador para mantener actualizado el índice.
 
-| 53 elementos | Entorno: `none` local · `python` requiere Python · `dotnet` requiere .NET SDK · `tia` requiere TIA Portal |
+| 54 elementos | Entorno: `none` local · `python` requiere Python · `dotnet` requiere .NET SDK · `tia` requiere TIA Portal |
 
 ## entry（1）
 
@@ -12,7 +12,7 @@
 |---|---|---|---|
 | [`AGENTS.md`](../AGENTS.md) | Punto de entrada para quien asuma el repositorio: qué contiene, qué leer, cómo comprobarlo, reglas y obligaciones al añadir contenido | Leer primero al conocer el repositorio o cambiar de ordenador, agente o responsable | `none` |
 
-## doc（19）
+## doc（20）
 
 | Archivo | Descripción | Cuándo usarlo | Entorno |
 |---|---|---|---|
@@ -30,6 +30,7 @@
 | [`docs/online-plc-live-values-guide.md`](online-plc-live-values-guide.md) | Guía de lectura en línea：cómo leer variables actuales del PLC sin modificar el programa | Al leer valores en tiempo real en un equipo físico | `none` |
 | [`docs/optional-reference-materials.md`](optional-reference-materials.md) | Directrices para mantener proyectos y bibliotecas de referencia opcionales de TIA Portal fuera del paquete de entrega. | Al añadir ejemplos específicos de proyecto, bloques exportados o bibliotecas de referencia. | `tia` |
 | [`docs/plc-network-patterns-expanded.md`](plc-network-patterns-expanded.md) | Esta página complementa docs/basic-plc-template-library.md y tools/tiaportal-mcp/skill/SKILL.md (LAD §9–11, SCL §10) con… | — | `none` |
+| [`docs/profinet-networknode-address.md`](profinet-networknode-address.md) | Cambiar direcciones IP PROFINET mediante los atributos dinámicos de NetworkNode en Openness | Consultar al editar la IP o máscara de un PLC/HMI desde el MCP | `tia` |
 | [`docs/project-roadmap.md`](project-roadmap.md) | Identidad, alcance, arquitectura y plan por fases del proyecto para el soporte de TIA Portal V19. | Al planificar la implementación, el despliegue o la verificación de este proyecto. | `none` |
 | [`docs/tool-capability-matrix.md`](tool-capability-matrix.md) | Este archivo se genera mediante extracción estática de McpServerTool en el código fuente; en ejecución prevalece tools/l… | — | `none` |
 | [`docs/tool-usage-and-overview.md`](tool-usage-and-overview.md) | Una herramienta para realizar proyectos de automatización con TIA Portal de Siemens: conectar con TIA, crear proyectos, … | — | `none` |

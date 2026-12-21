@@ -7119,10 +7119,26 @@ namespace TiaMcpServer.Siemens
                             continue;
                         }
 
-                        if (!folderType.IsAssignableFrom(blockRoot.GetType()))
+                        object targetGroup = blockRoot;
+                        if (!folderType.IsAssignableFrom(targetGroup.GetType()))
                         {
-                            failures.Add($"{gen.Name}: BlockGroup type {blockRoot.GetType().Name} not assignable to {folderType.Name}");
-                            continue;
+                            // TIA V19 exposes BlockGroup as PlcBlockSystemGroup, while
+                            // GenerateBlocksFromSource requires a PlcBlockUserGroup.
+                            // Generate into a dedicated user group rather than passing the
+                            // incompatible system root (which makes every SCL generation fail).
+                            var created = new List<string>();
+                            var generatedGroup = EnsurePlcBlockGroupCore(
+                                softwarePath, "MCP_ExternalSource", created);
+                            if (generatedGroup == null ||
+                                !folderType.IsAssignableFrom(generatedGroup.GetType()))
+                            {
+                                failures.Add(
+                                    $"{gen.Name}: BlockGroup type {blockRoot.GetType().Name} is not assignable to {folderType.Name}, " +
+                                    $"and fallback user group 'MCP_ExternalSource' could not be resolved as {folderType.Name}");
+                                continue;
+                            }
+
+                            targetGroup = generatedGroup;
                         }
 
                         object optionVal;
@@ -7141,7 +7157,7 @@ namespace TiaMcpServer.Siemens
                             optionVal = vals.GetValue(0)!;
                         }
 
-                        gen.Invoke(src, new[] { blockRoot, optionVal });
+                        gen.Invoke(src, new[] { targetGroup, optionVal });
                         return;
                     }
                 }

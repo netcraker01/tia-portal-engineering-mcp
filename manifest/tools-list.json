@@ -2,7 +2,7 @@
   "package": "TIA_MCP_Delivery_v0.0.2_20261221",
   "generatedAt": "2026-10-28T16:59:01.978400+08:00",
   "source": "tools/list de MCP en ejecución de TiaMcpServer.exe (compilación de desarrollo)",
-  "toolCount": 232,
+  "toolCount": 233,
   "note": "Lista completa generada a partir del motor MCP en ejecución. Regenerar con scripts/Generate-ToolsList.py después de añadir o eliminar cualquier herramienta. Mientras el servidor está en ejecución, tools/list es la fuente de referencia.",
   "tools": [
     {
@@ -2737,6 +2737,21 @@
         "value"
       ],
       "description": "[L2][Hardware] Establece un atributo exacto de DeviceItem por nombre, con coerción de tipo y detalle de error devuelto. Usa primero GetDeviceItemInfo/GetDeviceItemNetworkInfo."
+    },
+    {
+      "name": "SetProfinetNodeNetworkConfiguration",
+      "layer": "L2",
+      "domain": "Hardware",
+      "method": "SetProfinetNodeNetworkConfiguration",
+      "returnType": "",
+      "parameters": [
+        "devicePath",
+        "ipAddress",
+        "subnetMask",
+        "routerAddress",
+        "dryRun"
+      ],
+      "description": "[L2][Hardware][Destructivo] Cambia Address y SubnetMask del primer nodo PROFINET/Ethernet de un dispositivo mediante los atributos dinámicos de NetworkNode de Openness. Por defecto dryRun=true; con dryRun=false escribe, relee y devuelve before/after. Después de escribir, ejecuta CompileSoftware y SaveProject."
     },
     {
       "name": "SetDeviceItemIoAddress",

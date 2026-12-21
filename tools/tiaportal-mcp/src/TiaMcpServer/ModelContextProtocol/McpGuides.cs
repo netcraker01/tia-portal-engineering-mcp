@@ -167,7 +167,7 @@ Los bloques mixtos LAD+SCL están soportados por .s7dcl. Tras importar: CompileS
 
             ["online"] =
 @"EN LÍNEA / DEPURACIÓN EN VIVO (verificado). Descubre el entorno TÚ MISMO — nunca le pidas al usuario la IP, el modelo de CPU ni el estado de PUT/GET:
-  GetDevices / GetDeviceItemNetworkInfo -> dispositivo + IP; GetDeviceIpAddress -> IP;
+  GetDevices / GetDeviceItemNetworkInfo -> dispositivo + atributos del DeviceItem; GetDeviceIpAddress -> IP del NetworkNode;
   ProbeS7CpuIdentity(ip) -> confirma que es la CPU prevista; GetPutGetAccess(devicePath) -> ¿está habilitado PUT/GET (OBLIGATORIO para lecturas absolutas)?
 LEE valores en vivo — elige según el tipo de acceso del bloque:
 - Bloque NO optimizado -> ReadPlcLiveValuesS7 con direcciones absolutas (DB10.DBD0:REAL, DB1.DBX2.3, M0.0, MW12, DB5.DBD8:DINT): una sola ida y vuelta, la más rápida.

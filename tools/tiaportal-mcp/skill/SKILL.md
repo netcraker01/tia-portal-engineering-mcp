@@ -270,6 +270,7 @@ Las rutas siguientes son relativas a la **raíz del paquete de entrega** (la car
 | Diagnóstico de vinculación HMI↔PLC simbólica / absoluta / variables rojas | `docs/hmi-plc-tag-binding-and-addressing.md` |
 | Proyectos de ejemplo opcionales en `reference/` (fuera del paquete) | `docs/optional-reference-materials.md` |
 | Patrones de ampliación de redes e instrucciones PLC | `docs/plc-network-patterns-expanded.md` |
+| Edición de IP/máscara del nodo PROFINET | `docs/profinet-networknode-address.md` |
 | Ejemplos XML LAD importables | `tools/tiaportal-mcp/skill/lad-cookbook/*.xml` |
 | Fuentes SCL externas (UTF-8 con BOM en disco) | `tools/tiaportal-mcp/skill/scl-cookbook/*.scl` |
 

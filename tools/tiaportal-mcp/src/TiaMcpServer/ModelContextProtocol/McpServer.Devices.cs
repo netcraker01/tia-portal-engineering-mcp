@@ -151,7 +151,7 @@ namespace TiaMcpServer.ModelContextProtocol
             }
         }
 
-        [McpServerTool(Name = "GetDeviceItemNetworkInfo"), Description("[L2][Hardware] Obtiene los atributos relacionados con la red de un elemento de dispositivo (filtro heurístico según las posibilidades disponibles).")]
+        [McpServerTool(Name = "GetDeviceItemNetworkInfo"), Description("[L2][Hardware] Obtiene los atributos relacionados con la red del DeviceItem mediante un filtro heurístico. No incluye los atributos dinámicos Address/SubnetMask del NetworkNode PROFINET; use GetDeviceIpAddress para leerlos y SetProfinetNodeNetworkConfiguration para cambiarlos.")]
         public static ResponseNetworkInfo GetDeviceItemNetworkInfo(
             [Description("deviceItemPath: path in the project structure to the device item")] string deviceItemPath)
         {
@@ -208,7 +208,7 @@ namespace TiaMcpServer.ModelContextProtocol
             }
         }
 
-        [McpServerTool(Name = "SetDeviceItemAttribute"), Description("[L2][Hardware] Establece un atributo exacto de DeviceItem por nombre, con coerción de tipo y detalle de error devuelto. Usa primero GetDeviceItemInfo/GetDeviceItemNetworkInfo.")]
+        [McpServerTool(Name = "SetDeviceItemAttribute"), Description("[L2][Hardware] Establece un atributo exacto de DeviceItem por nombre, con coerción de tipo y detalle de error devuelto. No modifica los atributos dinámicos Address/SubnetMask de un NetworkNode PROFINET; para IP use SetProfinetNodeNetworkConfiguration.")]
         public static ResponseMessage SetDeviceItemAttribute(
             [Description("deviceItemPath: path in the project structure to the device item")] string deviceItemPath,
             [Description("attributeName: exact attribute name from GetDeviceItemInfo/GetDeviceItemNetworkInfo")] string attributeName,
@@ -221,6 +221,24 @@ namespace TiaMcpServer.ModelContextProtocol
             catch (Exception ex) when (ex is not McpException)
             {
                 throw McpError.WithRecovery(ex, $"Unexpected error setting device item attribute '{attributeName}': {ex.Message}{McpHints.Recovery(ex)}");
+            }
+        }
+
+        [McpServerTool(Name = "SetProfinetNodeNetworkConfiguration"), Description("[L2][Hardware][Destructivo] Cambia la configuración IP del primer NetworkNode PROFINET/Ethernet del dispositivo mediante los atributos dinámicos Address y SubnetMask de Openness. No usa atributos de DeviceItem. Por defecto dryRun=true; para escribir pase dryRun=false. Después de escribir, relee los atributos y devuelve before/after. CompileSoftware y SaveProject son obligatorios después de una escritura.")]
+        public static ResponseMessage SetProfinetNodeNetworkConfiguration(
+            [Description("devicePath: exact station/device path from GetProjectTree, e.g. 'PLC_1' or 'HMI_TP700'")] string devicePath,
+            [Description("ipAddress: new IPv4 address for the first industrial-Ethernet NetworkNode")] string ipAddress,
+            [Description("subnetMask: IPv4 subnet mask, default 255.255.255.0")] string subnetMask = "255.255.255.0",
+            [Description("routerAddress: optional IPv4 router address; empty leaves the current router unchanged")] string routerAddress = "",
+            [Description("dryRun: validate and show before/after without writing; default true")] bool dryRun = true)
+        {
+            try
+            {
+                return Portal.SetProfinetNodeNetworkConfiguration(devicePath, ipAddress, subnetMask, routerAddress, dryRun);
+            }
+            catch (Exception ex) when (ex is not McpException)
+            {
+                throw McpError.WithRecovery(ex, $"Unexpected error setting PROFINET NetworkNode configuration for '{devicePath}': {ex.Message}{McpHints.Recovery(ex)}");
             }
         }
 

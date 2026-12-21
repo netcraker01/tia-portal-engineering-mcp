@@ -1,6 +1,6 @@
 {
  "generatedBy": "scripts/Generate-DocIndex.py",
- "count": 53,
+ "count": 54,
  "items": [
   {
    "path": "AGENTS.md",
@@ -161,6 +161,14 @@
    "summary": "Esta página complementa docs/basic-plc-template-library.md y tools/tiaportal-mcp/skill/SKILL.md (LAD §9–11, SCL §10) con…",
    "when": "",
    "env": "none"
+  },
+  {
+   "path": "docs/profinet-networknode-address.md",
+   "title": "Direcciones IP PROFINET y `NetworkNode`",
+   "kind": "doc",
+   "summary": "Cambiar direcciones IP PROFINET mediante los atributos dinámicos de NetworkNode en Openness",
+   "when": "Consultar al editar la IP o máscara de un PLC/HMI desde el MCP",
+   "env": "tia"
   },
   {
    "path": "docs/project-roadmap.md",
