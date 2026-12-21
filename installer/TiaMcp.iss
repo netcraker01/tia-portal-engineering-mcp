@@ -16,14 +16,14 @@
 [Setup]
 AppId={{E686BD4D-E99B-450E-B01B-093F809D8AF8}
 AppName=TIA Portal MCP
-AppVersion=0.0.1
+AppVersion={#AppVersion}
 DefaultDirName={autopf}\TIA Portal MCP
 DisableDirPage=yes
 DisableProgramGroupPage=yes
 PrivilegesRequired=admin
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
-OutputBaseFilename=TiaMcp-Setup-0.0.1
+OutputBaseFilename=TiaMcp-Setup-{#AppVersion}
 Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern

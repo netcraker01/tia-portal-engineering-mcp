@@ -11,7 +11,7 @@
 [![.NET Framework](https://img.shields.io/badge/.NET_Framework-4.8-512BD4.svg?style=flat-square)](https://dotnet.microsoft.com)
 [![MCP](https://img.shields.io/badge/MCP-stdio%20%2B%20HTTP-000000.svg?style=flat-square)](https://modelcontextprotocol.io)
 [![Herramientas](https://img.shields.io/badge/tools-232%20%2F%20227%20%2F%20204-2f8f46.svg?style=flat-square)](#herramientas)
-[![Versión](https://img.shields.io/badge/version-0.0.1-blue.svg?style=flat-square)](CHANGELOG.md)
+[![Versión](https://img.shields.io/badge/version-0.0.2-blue.svg?style=flat-square)](CHANGELOG.md)
 
 Servidor MCP basado en Siemens Openness que permite a clientes de IA (WorkBuddy / Claude Desktop / Cursor / VS Code, entre otros)
 leer y escribir directamente proyectos TIA Portal: consultar estructuras, exportar bloques, generar programas PLC, modificar la configuración de hardware, compilar y diagnosticar, y auditar proyectos.
@@ -91,8 +91,8 @@ Antes se guarda y cierra el proyecto. Cada proceso TIA de la misma versión pued
 
 ## Instalación en Windows
 
-> **Situación actual:** la versión 0.0.1 incluye un instalador gráfico
-> `TiaMcp-Setup-0.0.1.exe`. También se conserva `install-mcp.ps1` como flujo
+> **Situación actual:** la versión 0.0.2 incluye un instalador gráfico
+> `TiaMcp-Setup-0.0.2.exe`. También se conserva `install-mcp.ps1` como flujo
 > heredado y alternativo.
 
 ### Antes de empezar
@@ -133,8 +133,8 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tools\tiaportal-mcp\de
 
 ### Instalación recomendada con wizard
 
-1. Descarga `TiaMcp-Setup-0.0.1.exe` desde el asset de la
-   [versión 0.0.1](https://github.com/netcraker01/tia-portal-engineering-mcp/releases/tag/v0.0.1).
+1. Descarga `TiaMcp-Setup-0.0.2.exe` desde el asset de la
+   [versión 0.0.2](https://github.com/netcraker01/tia-portal-engineering-mcp/releases/tag/v0.0.2).
    Los artefactos de Actions son temporales; los assets de Releases no usan esa caducidad.
 2. Ejecuta el instalador en la misma cuenta Windows que usa TIA Portal. Se
    necesita conexión a NuGet para descargar de forma verificada la biblioteca
@@ -161,10 +161,10 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tools\tiaportal-mcp\de
    ni el token ni los datos**: usa únicamente una LAN de confianza o VPN; nunca
    reenvíes el puerto a Internet.
 
-El paquete se identifica como versión 0.0.1. Por indicación del usuario, V18,
+El paquete se identifica como versión 0.0.2. Por indicación del usuario, V18,
 V20 y V21 conservan los motores originales del proyecto base (versiones de
 ensamblado 2.5.3.0, 2.5.3.0 y 2.3.0.0); V19 se compila desde este código como
-0.0.1. El manifiesto registra su procedencia y huellas. La instalación limpia,
+0.0.2. El manifiesto registra su procedencia y huellas. La instalación limpia,
 la reserva URLACL, el Firewall efectivo y la conexión desde otro equipo aún
 requieren una prueba en Windows.
 
@@ -268,6 +268,14 @@ OpenProject("D:\\Work\\Line1\\Line1.ap19")
 GetProjectTree()
 ```
 
+`OpenProject` también acepta una carpeta si contiene exactamente un archivo
+`.apXX` o `.alsXX`; si contiene varios, indica el archivo concreto para evitar
+abrir el proyecto equivocado:
+
+```text
+OpenProject("D:\\Work\\Line1\\")  # descubre Line1.ap19 automáticamente
+```
+
 ### Configuración local manual (registra **una sola** entrada):
 
 ```json
@@ -350,7 +358,7 @@ Proyectos comparables de código abierto (consultados el 2026-10-29 mediante la 
 | [asckye/TIA_Portal_Openness_MCP](https://github.com/asckye/TIA_Portal_Openness_MCP) | v3.3.0 | V14 SP1–V21 · Workbench + MCP |
 | [renanlido/tia-openness](https://github.com/renanlido/tia-openness) | app-v1.7.0 | V21 · motor HTTP/JSON + puente |
 | [a4webdev/tiacommander-mcp](https://github.com/a4webdev/tiacommander-mcp) | v3.42.0 | 16 herramientas / 166 operaciones · V15.1–V21 |
-| **Este proyecto** | **0.0.1** | Cuatro compilaciones V18/V19/V20/V21 y encaminamiento automático · ventana obligatoria para escritura · auditoría sin conexión |
+| **Este proyecto** | **0.0.2** | Cuatro compilaciones V18/V19/V20/V21 y encaminamiento automático · ventana obligatoria para escritura · auditoría sin conexión |
 
 Como orientación: para **una versión, pocas herramientas y tokens de vista previa**, usa Czarnak; para **varias versiones, control detallado y auditoría integrada**, usa este proyecto.
 

@@ -29,7 +29,7 @@ Use the Connect tool to initiate the connection.";
             return $@"Open a TIA Portal project.
 
 Common parameter values:
-- projectPath: full path to project file (.ap21) or multi-user session (.als21).
+- projectPath: full path to a project file (.ap21), multi-user session (.als21), or a folder containing exactly one of them.
 
 Steps:
 1. Connect (if not already connected).

@@ -108,6 +108,9 @@ namespace TiaMcpServer.OfflineChecks
             Console.WriteLine("\nTempArtifactSweeper:");
             TempArtifactSweeperTests.Run();
 
+            Console.WriteLine("\nProjectPathResolver:");
+            ProjectPathResolverTests.Run();
+
             Console.WriteLine($"\n{T.Passed} superadas, {T.Failed} fallidas");
             return T.Failed == 0 ? 0 : 1;
         }

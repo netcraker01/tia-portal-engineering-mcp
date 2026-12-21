@@ -58,6 +58,7 @@
     <!-- Tabla de clasificación de riesgo de las herramientas: sin dependencias. Vigila que «una herramienta que parece de solo lectura en realidad modifique datos del proyecto, cierre el proyecto o actúe sobre una CPU en ejecución»:
          un etiquetado erróneo así hace que los lectores dejen de fiarse de las etiquetas, y entonces es como no tener etiquetas. -->
     <Compile Include="..\..\src\TiaMcpServer\ModelContextProtocol\ToolSafety.cs" Link="ToolSafety.cs" />
+    <Compile Include="..\..\src\TiaMcpServer\ModelContextProtocol\ProjectPathResolver.cs" Link="ProjectPathResolver.cs" />
     <!-- Limpiador de artefactos propios en %TEMP%: sin dependencias (System + IO + LINQ). Vigila que «solo se borre lo propio, con sufijo único y caducado»;
          los directorios recientes y los de nombre fijo nunca se borran: este código borra archivos en nombre del usuario y el coste de borrar de más supera con creces el de dejar restos. -->
     <Compile Include="..\..\src\TiaMcpServer\TempArtifactSweeper.cs" Link="TempArtifactSweeper.cs" />

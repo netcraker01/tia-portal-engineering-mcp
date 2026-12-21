@@ -21,7 +21,7 @@ para que cualquier cliente MCP (WorkBuddy / Claude / Cursor / VS Code) gestione 
 
 - **El código fuente está en el mismo árbol**; cuatro csproj corresponden a las cuatro versiones de TIA: `TiaMcpServer.V18.csproj` / `.V19.csproj` / `.V20.csproj` / `TiaMcpServer.csproj` (V21).
 - **Los binarios no son intercambiables entre versiones** por la vinculación de ensamblados con nombre seguro; hay cuatro directorios de salida: `bin-v18/` `bin-v19/` `bin-v20/` `bin/`.
-- **Versión actual 0.0.1**, con **232 herramientas** en V20/V21; V19 expone 227 y V18 expone 204.
+- **Versión actual 0.0.2**, con **232 herramientas** en V20/V21; V19 expone 227 y V18 expone 204.
 
 ---
 

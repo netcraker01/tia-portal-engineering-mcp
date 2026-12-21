@@ -39,10 +39,17 @@ jobs:
         shell: pwsh
         run: ./installer/build.ps1
 
+      - name: Resolver la versión del paquete
+        id: package-version
+        shell: pwsh
+        run: |
+          $version = (Get-Content manifest/package-manifest.json -Raw | ConvertFrom-Json).bundleVersion
+          "version=$version" >> $env:GITHUB_OUTPUT
+
       - uses: actions/upload-artifact@v7
         with:
           name: TiaMcp-Setup
-          path: installer/output/TiaMcp-Setup-0.0.1.exe
+          path: installer/output/TiaMcp-Setup-${{ steps.package-version.outputs.version }}.exe
           if-no-files-found: error
           retention-days: 30
           compression-level: 0
@@ -66,8 +73,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          VERSION="${GITHUB_REF_NAME#v}"
           gh release create "$GITHUB_REF_NAME" \
-            release-assets/TiaMcp-Setup-0.0.1.exe \
+            "release-assets/TiaMcp-Setup-${VERSION}.exe" \
             --verify-tag \
             --title "$GITHUB_REF_NAME" \
             --generate-notes

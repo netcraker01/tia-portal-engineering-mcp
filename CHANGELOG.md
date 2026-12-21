@@ -18,6 +18,24 @@ env: none
 
 ---
 
+## [0.0.2] — 2026-12-21
+
+### Novedades
+
+- `OpenProject` acepta una carpeta que contenga exactamente un archivo `.apXX` o `.alsXX`.
+
+### Cambios
+
+- El instalador y el workflow de release derivan el nombre del instalador y el asset de `bundleVersion`, sin valores fijados a una versión concreta.
+
+### Correcciones
+
+- Las carpetas sin proyecto o con varios proyectos se rechazan con un diagnóstico claro para evitar abrir el archivo equivocado.
+
+### Eliminaciones
+
+- Ninguna.
+
 ## [0.0.1] — 2026-12-20
 
 - Novedad: se añade un wizard Inno Setup para instalar un lanzador de bandeja iniciado manualmente, con selección de TIA V18–V21, logs, copia de credenciales de conexión y cierre limitado al proceso MCP iniciado.
@@ -38,6 +56,7 @@ env: none
 - Corrección: `EnsureClassicHmiConnection` ya no trata `ConnectionComposition.Create` como única ruta; acepta `importPath` y usa la importación pública de conexiones XML (`Connections.Import(..., Override)`), que sí está documentada por Openness para HMI Classic.
 - Corrección: `GoOnline` conserva el intento normal y reintenta las rutas PG/PC configuradas en `ConnectionConfiguration` —interfaces, direcciones de subred y puertas de enlace— cuando la ruta predeterminada devuelve `NotReachable`; no modifica el proyecto ni descarga.
 - Documentación: el primer `GoOnline` requiere aceptar en TIA Portal la confirmación de conexión **de confianza**; Openness no puede omitirla.
+- Novedad: `OpenProject` acepta una carpeta con un único archivo `.apXX` o `.alsXX` y rechaza carpetas sin proyecto o ambiguas con un diagnóstico claro.
 - Limitación documentada: la CPU S7-1200 V4.5 probada no expone mediante Openness el ajuste «Permit access with PUT/GET communication»; el cambio debe hacerse en TIA y descargarse manualmente.
 - Limitación conocida: al iniciar TIA Portal mediante una sesión SSH no interactiva, Openness informa `not executed in user interactive mode`; es necesaria una prueba básica de conexión a un proyecto real en una sesión interactiva de Windows.
 - Seguridad: se sustituyeron identificadores e IP de una red de PLC de prueba por ejemplos sintéticos y se eliminó una ruta local con nombre de usuario.

@@ -54,12 +54,21 @@ namespace TiaMcpServer.ModelContextProtocol
             }
         }
 
-        [McpServerTool(Name = "OpenProject"), Description("[L1][Project] Abre un archivo de proyecto local de TIA Portal (.apXX) o de sesión multiusuario (.alsXX), donde XX es el número de versión de TIA (p. ej. .ap21, .als21). Requiere: Connect. Cierra primero cualquier proyecto abierto actualmente. Tras el éxito, llama a GetProjectTree para explorar su estructura.")]
+        [McpServerTool(Name = "OpenProject"), Description("[L1][Project] Abre un archivo de proyecto local de TIA Portal (.apXX), una sesión multiusuario (.alsXX) o una carpeta que contenga exactamente uno de esos archivos. Si la carpeta contiene varios, indica el archivo exacto. XX es el número de versión de TIA (p. ej. .ap21, .als21). Requiere: Connect. Cierra primero cualquier proyecto abierto actualmente. Tras el éxito, llama a GetProjectTree para explorar su estructura.")]
         public static ResponseOpenProject OpenProject(
-            [Description("path: defines the path where to the project/session")] string path)
+            [Description("path: ruta completa a un archivo .apXX/.alsXX o a una carpeta que contenga exactamente un proyecto o sesión")] string path)
         {
             try
             {
+                try
+                {
+                    path = ProjectPathResolver.Resolve(path);
+                }
+                catch (ArgumentException ex)
+                {
+                    throw new McpException(ex.Message, McpErrorCode.InvalidParams);
+                }
+
                 if (Portal.ProjectIsValid && Portal.OwnsProject)
                 {
                     // Only auto-close a project this server opened. An attached (user-owned) project

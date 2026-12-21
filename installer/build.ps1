@@ -10,6 +10,9 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
+$packageManifest = Get-Content -LiteralPath (Join-Path $root 'manifest\package-manifest.json') -Raw | ConvertFrom-Json
+$appVersion = [string]$packageManifest.bundleVersion
+if ($appVersion -notmatch '^\d+\.\d+\.\d+$') { throw "bundleVersion no válida en package-manifest.json: $appVersion" }
 if (-not (Test-Path -LiteralPath $Iscc -PathType Leaf)) { throw "No se encontró ISCC.exe: $Iscc" }
 if (-not (Test-Path -LiteralPath (Join-Path $LauncherOutput 'TiaMcpTray.exe') -PathType Leaf)) {
     throw "Compile primero el lanzador; falta TiaMcpTray.exe en $LauncherOutput"
@@ -59,7 +62,7 @@ try {
         Remove-Item -Force
     $absoluteStage = (Resolve-Path -LiteralPath $stage).Path
     $absoluteOutput = (Resolve-Path -LiteralPath $OutputDir).Path
-    & $Iscc "/DPayloadDir=$absoluteStage" "/O$absoluteOutput" (Join-Path $PSScriptRoot 'TiaMcp.iss')
+    & $Iscc "/DPayloadDir=$absoluteStage" "/DAppVersion=$appVersion" "/O$absoluteOutput" (Join-Path $PSScriptRoot 'TiaMcp.iss')
     if ($LASTEXITCODE -ne 0) { throw "Inno Setup compiler failed with exit code $LASTEXITCODE" }
 } finally {
     if (Test-Path -LiteralPath $stage) { Remove-Item -LiteralPath $stage -Recurse -Force }

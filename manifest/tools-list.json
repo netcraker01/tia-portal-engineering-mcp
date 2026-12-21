@@ -1,5 +1,5 @@
 {
-  "package": "TIA_MCP_Delivery_v0.0.1_20261220",
+  "package": "TIA_MCP_Delivery_v0.0.2_20261221",
   "generatedAt": "2026-10-28T16:59:01.978400+08:00",
   "source": "tools/list de MCP en ejecución de TiaMcpServer.exe (compilación de desarrollo)",
   "toolCount": 232,
@@ -2302,7 +2302,7 @@
       "parameters": [
         "path"
       ],
-      "description": "[L1][Project] Abre un archivo de proyecto local de TIA Portal (.apXX) o de sesión multiusuario (.alsXX), donde XX es el número de versión de TIA (p. ej. .ap21, .als21). Requiere: Connect. Cierra primero cualquier proyecto abierto actualmente. Tras el éxito, llama a GetProjectTree para explorar su estructura."
+      "description": "[L1][Project] Abre un archivo de proyecto local de TIA Portal (.apXX), una sesión multiusuario (.alsXX) o una carpeta que contenga exactamente uno de esos archivos. Si la carpeta contiene varios, indica el archivo exacto. XX es el número de versión de TIA (p. ej. .ap21, .als21). Requiere: Connect. Cierra primero cualquier proyecto abierto actualmente. Tras el éxito, llama a GetProjectTree para explorar su estructura."
     },
     {
       "name": "PlanGlobalLibraryTemplateReuse",
