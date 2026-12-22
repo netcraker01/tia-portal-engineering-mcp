@@ -10,14 +10,14 @@
 [![TIA Portal](https://img.shields.io/badge/TIA_Portal-V18%20%7C%20V19%20%7C%20V20%20%7C%20V21-009999.svg?style=flat-square)](https://www.siemens.com)
 [![.NET Framework](https://img.shields.io/badge/.NET_Framework-4.8-512BD4.svg?style=flat-square)](https://dotnet.microsoft.com)
 [![MCP](https://img.shields.io/badge/MCP-stdio%20%2B%20HTTP-000000.svg?style=flat-square)](https://modelcontextprotocol.io)
-[![Herramientas](https://img.shields.io/badge/tools-234%20%2F%20228%20%2F%20206-2f8f46.svg?style=flat-square)](#herramientas)
-[![Versión](https://img.shields.io/badge/version-0.0.4-blue.svg?style=flat-square)](CHANGELOG.md)
+[![Herramientas](https://img.shields.io/badge/tools-234%20%2F%20229%20%2F%20206-2f8f46.svg?style=flat-square)](#herramientas)
+[![Versión](https://img.shields.io/badge/version-0.0.5-blue.svg?style=flat-square)](CHANGELOG.md)
 
 Servidor MCP basado en Siemens Openness que permite a clientes de IA (WorkBuddy / Claude Desktop / Cursor / VS Code, entre otros)
 leer y escribir directamente proyectos TIA Portal: consultar estructuras, exportar bloques, generar programas PLC, modificar la configuración de hardware, compilar y diagnosticar, y auditar proyectos.
 
 La compilación específica de V19 está terminada y se ha verificado en un equipo Windows con TIA Portal V19.
-El instalador configura el uso local por `stdio` y el endpoint TCP autenticado para agentes remotos.
+El instalador v0.0.5 inicia el servidor HTTP autenticado solo en loopback; los agentes remotos acceden mediante el túnel SSH ya configurado.
 
 ---
 
@@ -26,7 +26,7 @@ El instalador configura el uso local por `stdio` y el endpoint TCP autenticado p
 ## Herramientas
 
 Hay 234 herramientas en las compilaciones V20/V21, distribuidas en tres niveles: `L0` arranque 7 · `L1` uso habitual 58 · `L2` especializadas 169.
-La compilación V19 oculta las funciones de V20+ de importación de documentos SIMATIC SD y objetos asignados de Version Control y expone 228;
+La compilación V19 oculta las funciones de V20+ de importación de documentos SIMATIC SD y objetos asignados de Version Control y expone 229;
 la compilación V18 oculta 28 funciones que V18 no admite y expone 206.
 
 | Categoría | Herramientas representativas | Descripción |
@@ -79,7 +79,7 @@ tia_mcp_launcher.bat        busca TIA en todas las unidades fijas (el disco prev
    ▼
 tia_router.py               un servidor MCP
     ├── OpenProject(.ap18) ──► motor secundario TiaMcpServer.exe (bin-v18)  206 herramientas
-    ├── OpenProject(.ap19) ──► motor secundario TiaMcpServer.exe (bin-v19)  228 herramientas
+    ├── OpenProject(.ap19) ──► motor secundario TiaMcpServer.exe (bin-v19)  229 herramientas
    └── OpenProject(.ap20) ──► motor secundario TiaMcpServer.exe (bin-v20)  234 herramientas
 ```
 
@@ -91,9 +91,9 @@ Antes se guarda y cierra el proyecto. Cada proceso TIA de la misma versión pued
 
 ## Instalación en Windows
 
-> **Situación actual:** la versión 0.0.4 incluye un instalador gráfico
-> `TiaMcp-Setup-0.0.4.exe`. También se conserva `install-mcp.ps1` como flujo
-> heredado y alternativo.
+> **Situación actual:** la versión 0.0.5 incluye el instalador gráfico
+> `TiaMcp-Setup-0.0.5.exe`. El flujo PowerShell `install-mcp.ps1` es heredado
+> y no se recomienda para esta instalación local.
 
 ### Antes de empezar
 
@@ -103,20 +103,8 @@ Antes se guarda y cierra el proyecto. Cada proceso TIA de la misma versión pued
 | TIA Portal V18, V19, V20 o V21 con **Openness** instalado | V16/V17 no son compatibles. Elige la misma versión que usarás con el servidor. |
 | .NET Framework 4.8 | Normalmente viene incluido en las versiones compatibles de Windows. |
 | Cuenta Windows en `Siemens TIA Openness` | Si acabas de añadirla, cierra sesión y vuelve a entrar antes de instalar. |
-| Firewall: los tres perfiles activos y entrada bloqueada por defecto | El instalador no activa perfiles ni cambia la política. |
-| Acceso al paquete | El repositorio es privado; necesitas acceso a GitHub para descargar el ZIP o el instalador. |
-
-Comprueba el estado del firewall en PowerShell:
-
-```powershell
-Get-NetFirewallProfile | Format-Table Name, Enabled, DefaultInboundAction
-```
-
-Los tres perfiles deben mostrar `Enabled=True` y `DefaultInboundAction=Block`.
-Si alguno está desactivado o permite entrada por defecto, el instalador se
-detiene antes de registrar clientes o crear el endpoint. **No cambies la política
-del firewall solo para superar esta comprobación**; solicita la aprobación del
-administrador de la máquina.
+| Puerto TCP 8765 disponible en loopback | El instalador no cambia reglas ni políticas del Firewall. |
+| Acceso al paquete | Necesitas conexión a Internet para descargar desde GitHub y obtener la dependencia OPC UA verificada desde NuGet. |
 
 Comprueba también .NET Framework 4.8 o posterior:
 
@@ -133,8 +121,8 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tools\tiaportal-mcp\de
 
 ### Instalación recomendada con wizard
 
-1. Descarga `TiaMcp-Setup-0.0.4.exe` desde el asset de la
-   [versión 0.0.4](https://github.com/netcraker01/tia-portal-engineering-mcp/releases/tag/v0.0.4).
+1. Descarga `TiaMcp-Setup-0.0.5.exe` desde el asset de la
+   [versión 0.0.5](https://github.com/netcraker01/tia-portal-engineering-mcp/releases/tag/v0.0.5).
    Los artefactos de Actions son temporales; los assets de Releases no usan esa caducidad.
 2. Ejecuta el instalador en la misma cuenta Windows que usa TIA Portal. Se
    necesita conexión a NuGet para descargar de forma verificada la biblioteca
@@ -142,72 +130,32 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tools\tiaportal-mcp\de
    instales TIA ni Openness desde este wizard: deben estar instalados previamente.
    Si falta .NET Framework 4.8 o posterior, el wizard ofrece abrir la página
    oficial de Microsoft; Python y el SDK de .NET no son requisitos de uso normal.
-3. En la página de red, deja seleccionada la configuración de LAN si necesitas
-   conectar clientes MCP desde otros equipos. Lee la advertencia y confirma el
-   cambio: activa los tres perfiles de Windows Firewall y fija la entrada
-   predeterminada en `Block`; esto afecta al equipo completo y puede interrumpir
-   otros servicios. El wizard crea una reserva HTTP para la cuenta elevada y
-   permite TCP 8765 solo desde `LocalSubnet`, en perfiles Domain/Private. El
-   acceso del servicio es por puerto, no por ejecutable. La desinstalación retira
-   la regla y la reserva que sigan coincidiendo con las creadas por el instalador,
-   pero **no revierte los valores globales del Firewall**.
-4. Finaliza la instalación y abre el acceso directo **TIA Portal MCP**. No hay
-   arranque automático al iniciar sesión. El lanzador detecta las versiones de
-   TIA instaladas y pide elegir una; después, el icono de bandeja abre los logs,
-   muestra los datos de conexión y permite copiarlos. Salir detiene solo el
-   proceso MCP iniciado por el lanzador; nunca termina TIA.
-5. Configura el cliente remoto con la URL y `X-API-Key` que muestra el lanzador.
-   La configuración de clientes no se modifica automáticamente. **HTTP no cifra
-   ni el token ni los datos**: usa únicamente una LAN de confianza o VPN; nunca
-   reenvíes el puerto a Internet.
+3. Elige la modalidad de clave: automática (conserva la existente o crea una)
+   o personal. Para una clave personal, introduce exactamente 64 caracteres
+   hexadecimales en minúsculas. Setup la guarda en el perfil del usuario con
+   permisos privados; no la pasa como argumento del proceso ni la incluye en logs.
+4. Finaliza la instalación y abre **TIA Portal MCP**. Si solo detecta una versión
+   de TIA, el lanzador la elige; si hay varias, solicita la selección. En el menú
+   de bandeja puedes copiar el endpoint y la cabecera `X-API-Key`.
+5. El servidor escucha únicamente en `127.0.0.1:8765`. Para un cliente remoto,
+   configura el túnel SSH ya existente hacia ese loopback y usa la clave mostrada.
+   No expongas el puerto directamente a la LAN ni a Internet; el instalador no
+   modifica el Firewall ni la configuración de clientes. Salir detiene solo el
+   proceso MCP iniciado por el lanzador, nunca TIA.
 
-El paquete se identifica como versión 0.0.4. Por indicación del usuario, V18,
+El paquete se identifica como versión 0.0.5. V18,
 V20 y V21 conservan los motores originales del proyecto base (versiones de
 ensamblado 2.5.3.0, 2.5.3.0 y 2.3.0.0); V19 se compila desde este código como
-0.0.4. El manifiesto registra su procedencia y huellas. La instalación limpia,
-la reserva URLACL, el Firewall efectivo y la conexión desde otro equipo aún
-requieren una prueba en Windows.
+0.0.5. El manifiesto registra su procedencia y huella; la verificación final de
+la conexión MCP debe realizarse en la VM después de instalar el asset publicado.
 
 ### Instalación PowerShell heredada
 
-1. En GitHub, descarga el ZIP de la rama `main` (`Code` → `Download ZIP`) y
-   descomprímelo en una carpeta local. No ejecutes el instalador desde dentro
-   del ZIP.
-2. Cierra los clientes de IA que vayas a configurar. Abre **Windows PowerShell
-   5.1 como administrador con la misma cuenta Windows que usa TIA Portal**.
-   No elijas otra cuenta en el diálogo de UAC: el runtime y la tarea pertenecen
-   a la cuenta actual.
-3. Entra en la carpeta descomprimida y ejecuta el instalador, sustituyendo `19`
-   por la versión de TIA elegida:
-
-   ```powershell
-   cd "C:\ruta\carpeta-descomprimida"
-   powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\install-mcp.ps1 -TiaMajorVersion 19
-   ```
-
-   Si prefieres que el instalador muestre las versiones detectadas y pregunte
-   cuál usar, ejecuta `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\install-mcp.ps1`
-   sin el parámetro. Cuando hay varias versiones instaladas, el endpoint HTTP
-   debe quedar fijado a una de ellas.
-4. Lee el resultado. El instalador conserva los clientes locales en `stdio`,
-   crea el endpoint TCP autenticado y muestra su URL y token. Guarda el token
-   inmediatamente en un gestor de contraseñas; no lo pongas en archivos
-   compartidos, incidencias ni capturas.
-5. **No muevas ni borres la carpeta descomprimida.** Los clientes locales usan
-   desde allí `tia_mcp_launcher.bat`; cambiar la ruta deja esas conexiones rotas.
-6. Vuelve a abrir el cliente de IA. Para OpenCode u otro agente remoto, configura
-   la URL y el encabezado Bearer siguiendo
-   [la guía de clientes MCP](docs/mcp-ide-and-tool-visibility.md).
-
-Para revisar el plan sin modificar el equipo, ejecuta:
-
-```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\install-mcp.ps1 -DryRun -TiaMajorVersion 19
-```
-
-`-DryRun` no descarga el paquete, no escribe archivos, no genera el token ni
-inicia la tarea. Debe ejecutarse desde el paquete ya descomprimido y no sustituye
-la instalación real.
+`install-mcp.ps1` se conserva por compatibilidad y su flujo histórico puede
+configurar clientes locales y reglas de red. No lo uses para una instalación
+remota nueva: emplea el instalador gráfico v0.0.5, que restringe el servicio a
+loopback y no cambia el Firewall. `-DryRun` solo revisa el plan heredado; no
+sustituye la instalación gráfica ni certifica el estado de red.
 
 ### Qué instala y cómo comprobarlo
 
@@ -308,7 +256,7 @@ Para modificar el programa, usa `ConnectIsolated(withUserInterface=true)`; de lo
 | Compilación | Directorio de salida | TIA | Herramientas | Descripción |
 |---|---|---|---|---|
 | V18 | `bin-v18` | V18 | 206 | 23 herramientas Unified HMI y 5 VersionControl ocultas |
-| V19 | `bin-v19` | V19 | 228 | No incluye las funciones SIMATIC SD y Version Control exclusivas de V20+ |
+| V19 | `bin-v19` | V19 | 229 | No incluye las funciones SIMATIC SD y Version Control exclusivas de V20+ |
 | V20 | `bin-v20` | V20 | 234 | Conjunto completo de herramientas |
 | V21 | `bin` | V21 | 234 | Compilación del proyecto original |
 
@@ -358,7 +306,7 @@ Proyectos comparables de código abierto (consultados el 2026-10-29 mediante la 
 | [asckye/TIA_Portal_Openness_MCP](https://github.com/asckye/TIA_Portal_Openness_MCP) | v3.3.0 | V14 SP1–V21 · Workbench + MCP |
 | [renanlido/tia-openness](https://github.com/renanlido/tia-openness) | app-v1.7.0 | V21 · motor HTTP/JSON + puente |
 | [a4webdev/tiacommander-mcp](https://github.com/a4webdev/tiacommander-mcp) | v3.42.0 | 16 herramientas / 166 operaciones · V15.1–V21 |
-| **Este proyecto** | **0.0.4** | Cuatro compilaciones V18/V19/V20/V21 y encaminamiento automático · ventana obligatoria para escritura · auditoría sin conexión |
+| **Este proyecto** | **0.0.5** | Cuatro compilaciones V18/V19/V20/V21 y encaminamiento automático · acceso HTTP solo local · claves automáticas o personales |
 
 Como orientación: para **una versión, pocas herramientas y tokens de vista previa**, usa Czarnak; para **varias versiones, control detallado y auditoría integrada**, usa este proyecto.
 

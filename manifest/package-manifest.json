@@ -1,7 +1,7 @@
 {
   "schemaVersion": "2026-05-25",
-  "bundleVersion": "0.0.4",
-  "packageName": "TIA_MCP_Delivery_v0.0.4_20261222",
+  "bundleVersion": "0.0.5",
+  "packageName": "TIA_MCP_Delivery_v0.0.5_20261222",
   "packageType": "tia-portal-mcp-runtime-bundle-with-nuget-bootstrap",
   "runtimeEngines": {
     "V18": {
@@ -12,11 +12,11 @@
       "packagedSha256": "f78dcc6cda5c087f9a3ef9abf9a3a7a428dcf843b5b4ec88725949bf1ab024a0"
     },
     "V19": {
-      "assemblyVersion": "0.0.4.0",
+      "assemblyVersion": "0.0.5.0",
       "sourceRepository": "netcraker01/tia-portal-engineering-mcp",
-      "sourceVersion": "0.0.4",
+      "sourceVersion": "0.0.5",
       "buildHost": "Windows TIA Portal V19",
-      "packagedSha256": "ddc9f1284c78954aef39c74d7c785d272a400b4d52cd581c7ef7373bc25f3e00"
+      "packagedSha256": "dd1808b60ef32ff38aa5a78254117ddd8da60075c2c7f14f81100ab493770de1"
     },
     "V20": {
       "assemblyVersion": "2.5.3.0",

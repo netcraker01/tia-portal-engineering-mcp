@@ -1,6 +1,6 @@
 {
  "generatedBy": "scripts/Generate-DocIndex.py",
- "count": 57,
+ "count": 60,
  "items": [
   {
    "path": "ACCEPTANCE_REPORT.md",
@@ -25,6 +25,14 @@
    "summary": "Registro de versiones, novedades, cambios de comportamiento, correcciones, eliminaciones y número total de herramientas",
    "when": "Antes de actualizar, al investigar regresiones o para identificar desde qué versión cambió un comportamiento",
    "env": "none"
+  },
+  {
+   "path": "MCP_HANDOFF.md",
+   "title": "MCP handoff: export PLC software for know-how analysis",
+   "kind": "doc",
+   "summary": "Operative handoff for a Linux OpenCode agent using the read-only TIA V19 PLC package export",
+   "when": "Before connecting an independent agent to the authorized TIA V19 MCP export endpoint",
+   "env": "python"
   },
   {
    "path": "README.en.md",
@@ -211,11 +219,27 @@
    "env": "python"
   },
   {
+   "path": "installer/InstallLoopbackUrlAcl.ps1",
+   "title": "summary: Reserva de forma segura la URL HTTP local requerida por TIA Portal MCP",
+   "kind": "script",
+   "summary": "Reserva de forma segura la URL HTTP local requerida por TIA Portal MCP",
+   "when": "Durante la instalación y desinstalación de TIA Portal MCP",
+   "env": "none"
+  },
+  {
    "path": "installer/InstallOpcUaDependency.ps1",
    "title": "InstallOpcUaDependency.ps1",
    "kind": "script",
    "summary": "[CmdletBinding()]",
    "when": "",
+   "env": "none"
+  },
+  {
+   "path": "installer/PrepareUserApiKeyStore.ps1",
+   "title": "PrepareUserApiKeyStore.ps1",
+   "kind": "script",
+   "summary": "Prepara el almacenamiento privado de la clave MCP para el usuario actual",
+   "when": "Setup va a guardar una clave personal en el perfil del usuario",
    "env": "none"
   },
   {
@@ -420,7 +444,7 @@
   },
   {
    "path": "tools/tiaportal-mcp/launcher/README.md",
-   "title": "TIA MCP tray launcher",
+   "title": "Lanzador de bandeja de TIA MCP",
    "kind": "doc",
    "summary": "Manual Windows tray launcher for the version-matched TIA MCP server",
    "when": "Building or running the standalone tray launcher",

@@ -18,6 +18,27 @@ env: none
 
 ---
 
+## [0.0.5] — 2026-12-22
+
+### Novedades
+
+- El instalador ofrece iniciar el lanzador al terminar; si solo detecta una versión de TIA, la selecciona automáticamente.
+- El instalador permite conservar la clave automática o introducir una clave personal; esta debe tener 64 caracteres hexadecimales en minúsculas y se guarda en el perfil con permisos restringidos.
+
+### Cambios
+
+- El servidor MCP del lanzador escucha solo en loopback; los agentes remotos usan el túnel SSH autenticado existente.
+- El instalador reserva únicamente `http://127.0.0.1:8765/` en HTTP.sys y deja intactos el Firewall y los demás servicios.
+
+### Correcciones
+
+- Se corrige el inicio fallido de v0.0.4: el lanzador pasaba `http://+:8765/` a `System.Uri`, que rechazaba el host comodín y terminaba el servidor con `UriFormatException`.
+- Se recompila el motor V19 con AssemblyVersion `0.0.5.0`; el runtime distribuido ya coincide con la versión declarada por el paquete.
+
+### Eliminaciones
+
+- Se elimina del flujo de instalación la configuración global de perfiles del Firewall y la regla de acceso LAN.
+
 ## [0.0.4] — 2026-12-22
 
 ### Novedades

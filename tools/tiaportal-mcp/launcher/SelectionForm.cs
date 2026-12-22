@@ -20,7 +20,7 @@ namespace TiaMcpLauncher
         private readonly TextBox bundle = new TextBox();
         private Selection result;
 
-        private SelectionForm()
+        private SelectionForm(IEnumerable<Selection> installed)
         {
             Text = "Start TIA MCP";
             Width = 620;
@@ -32,7 +32,7 @@ namespace TiaMcpLauncher
             Controls.Add(new Label { Left = 15, Top = 18, Width = 570, Text = "Select an installed TIA Portal version:" });
             versions.SetBounds(18, 40, 565, 25);
             versions.DropDownStyle = ComboBoxStyle.DropDownList;
-            foreach (Selection item in FindInstalled()) versions.Items.Add(item);
+            foreach (Selection item in installed) versions.Items.Add(item);
             if (versions.Items.Count > 0) versions.SelectedIndex = 0;
             Controls.Add(versions);
             Controls.Add(new Label { Left = 15, Top = 78, Width = 570, Text = "Package root (contains runtime\\v18 … runtime\\v21):" });
@@ -63,29 +63,42 @@ namespace TiaMcpLauncher
                 MessageBox.Show(this, "No supported TIA Portal installation was detected.", Text);
                 return;
             }
-            string path = Path.Combine(bundle.Text.Trim(), "runtime", "v" + selected.Version, "TiaMcpServer.exe");
-            if (!File.Exists(path))
-            {
-                MessageBox.Show(this, "The matching package runtime was not found:\n" + path, Text);
-                return;
-            }
-            selected.EnginePath = Path.GetFullPath(path);
+            if (!PrepareSelection(selected, bundle.Text.Trim(), this)) return;
             if (MessageBox.Show(this,
-                "Start TIA MCP V" + selected.Version + " on the authenticated LAN endpoint " +
-                "http://+:8765/mcp?\n\n" +
-                "HTTP does not encrypt the API key or traffic; use only a trusted LAN or VPN. " +
-                "A private per-user runtime will be created. Existing client settings will not be changed. " +
-                "Exit stops only this MCP process, not TIA.",
+                "¿Iniciar TIA MCP V" + selected.Version + " en el endpoint autenticado local " +
+                "http://127.0.0.1:8765/mcp?\n\n" +
+                "Los clientes remotos deben conectarse mediante un túnel SSH autenticado. " +
+                "Se creará un entorno privado para este usuario. No se modificarán los ajustes de los clientes. " +
+                "Al salir solo se detendrá este proceso MCP, no TIA.",
                 Text, MessageBoxButtons.OKCancel, MessageBoxIcon.Information) != DialogResult.OK) return;
             result = selected;
             DialogResult = DialogResult.OK;
             Close();
         }
 
-        internal static Selection SelectVersion()
+        internal static Selection SelectVersion(bool startIfSingle)
         {
-            using (var form = new SelectionForm())
+            var installed = FindInstalled().ToArray();
+            if (startIfSingle && installed.Length == 1)
+            {
+                string bundleRoot = FindBundleRoot();
+                return PrepareSelection(installed[0], bundleRoot, null) ? installed[0] : null;
+            }
+            using (var form = new SelectionForm(installed))
                 return form.ShowDialog() == DialogResult.OK ? form.result : null;
+        }
+
+        private static bool PrepareSelection(Selection selected, string bundleRoot, IWin32Window owner)
+        {
+            string path = Path.Combine(bundleRoot, "runtime", "v" + selected.Version, "TiaMcpServer.exe");
+            if (!File.Exists(path))
+            {
+                MessageBox.Show(owner, "No se encontró el runtime del paquete para esta versión:\n" + path,
+                    "Iniciar TIA MCP", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                return false;
+            }
+            selected.EnginePath = Path.GetFullPath(path);
+            return true;
         }
 
         private static IEnumerable<Selection> FindInstalled()

@@ -1,9 +1,9 @@
 # Compila el instalador a partir de los artefactos locales ya construidos.
-# Requiere Windows PowerShell, Inno Setup 6 (ISCC.exe), los cuatro directorios
+# Requiere Windows PowerShell, Inno Setup 7 (ISCC.exe), los cuatro directorios
 # runtime y una compilación Release/net48 del lanzador. No descarga código fuente.
 [CmdletBinding()]
 param(
-    [string]$Iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe",
+    [string]$Iscc = "${env:LOCALAPPDATA}\Programs\Inno Setup 7\ISCC.exe",
     [string]$LauncherOutput = (Join-Path $PSScriptRoot '..\tools\tiaportal-mcp\launcher\bin\Release\net48'),
     [string]$OutputDir = (Join-Path $PSScriptRoot 'output')
 )
@@ -22,7 +22,7 @@ foreach ($v in 18, 19, 20, 21) {
     if (-not (Test-Path -LiteralPath $exe -PathType Leaf)) { throw "Falta el motor para empaquetar: $exe" }
     $expectedEngines = @{
         18 = @{ Version = '2.5.3.0'; Sha256 = 'f78dcc6cda5c087f9a3ef9abf9a3a7a428dcf843b5b4ec88725949bf1ab024a0' }
-        19 = @{ Version = '0.0.4.0'; Sha256 = 'ddc9f1284c78954aef39c74d7c785d272a400b4d52cd581c7ef7373bc25f3e00' }
+        19 = @{ Version = '0.0.5.0'; Sha256 = 'dd1808b60ef32ff38aa5a78254117ddd8da60075c2c7f14f81100ab493770de1' }
         20 = @{ Version = '2.5.3.0'; Sha256 = '6a2d7fa2ad300af33ffeded1cb4ff8c6200685b216af1574443a5b46b416a4d1' }
         21 = @{ Version = '2.3.0.0'; Sha256 = '8d28858e9279fb1a20000935a4b3a296b53471f4ff74161392b05a9aa0bb9d4e' }
     }

@@ -21,14 +21,14 @@ para que cualquier cliente MCP (WorkBuddy / Claude / Cursor / VS Code) gestione 
 
 - **El código fuente está en el mismo árbol**; cuatro csproj corresponden a las cuatro versiones de TIA: `TiaMcpServer.V18.csproj` / `.V19.csproj` / `.V20.csproj` / `TiaMcpServer.csproj` (V21).
 - **Los binarios no son intercambiables entre versiones** por la vinculación de ensamblados con nombre seguro; hay cuatro directorios de salida: `bin-v18/` `bin-v19/` `bin-v20/` `bin/`.
-- **Versión actual 0.0.4**, con **234 herramientas** en V20/V21; V19 expone 228 y V18 expone 206.
+- **Versión actual 0.0.5**, con **234 herramientas** en V20/V21; V19 expone 229 y V18 expone 206.
 
 ---
 
 ## 1. Cambio de ordenador o primeros pasos: sigue estas cuatro etapas
 
 > **Si solo vas a instalarlo para otra persona**, sigue la sección **Instalación en Windows** de `README.md`; no necesitas esta sección.
-> El repositorio distribuye `TiaMcp-Setup-0.0.4.exe` en la release `v0.0.4`; `install-mcp.ps1` se conserva como alternativa heredada.
+> El repositorio distribuye `TiaMcp-Setup-0.0.5.exe` en la release `v0.0.5`; `install-mcp.ps1` se conserva como alternativa heredada.
 
 ```powershell
 # 1) Instalar MCP: detectar las versiones de TIA locales → pedir confirmación → elegir una versión sin preseleccionarla

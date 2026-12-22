@@ -137,7 +137,21 @@ def main():
                 raise AssertionError("unknown package ID unexpectedly succeeded")
             except urllib.error.HTTPError as exc:
                 assert exc.code == 404
-        print("PASS: authenticated ZIP download; wrong hash/size, corrupt ZIP, and missing package rejected")
+            remote_http = subprocess.run(
+                [
+                    sys.executable, str(script), "--server", "http://example.invalid:18779",
+                    "--software-path", "PLC_1", "--output", str(Path(temp) / "must-not-exist.zip"),
+                ],
+                env=dict(os.environ, TIA_MCP_API_KEY="local-test-key"),
+                capture_output=True, text=True, timeout=10,
+            )
+            assert remote_http.returncode != 0
+            assert "HTTPS is required for non-loopback" in remote_http.stderr
+            assert not (Path(temp) / "must-not-exist.zip").exists()
+        print(
+            "PASS: authenticated ZIP download; remote HTTP rejected; "
+            "wrong hash/size, corrupt ZIP, and missing package rejected"
+        )
     finally:
         server.shutdown()
         server.server_close()

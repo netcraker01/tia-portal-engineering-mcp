@@ -10,7 +10,7 @@
 
     <OutputType>Exe</OutputType>
 
-    <AssemblyVersion>0.0.4</AssemblyVersion>
+    <AssemblyVersion>0.0.5</AssemblyVersion>
     <AssemblyName>TiaMcpServer</AssemblyName>
 
     <BaseOutputPath>.\bin-v20</BaseOutputPath>

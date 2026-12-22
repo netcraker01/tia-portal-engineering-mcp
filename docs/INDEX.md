@@ -4,7 +4,7 @@
 > Al cambiar de equipo o agente, **lee primero este índice**: finalidad, uso y entorno de cada archivo.
 > Tras añadir archivos, vuelve a ejecutar el generador para mantener actualizado el índice.
 
-| 57 elementos | Entorno: `none` local · `python` requiere Python · `dotnet` requiere .NET SDK · `tia` requiere TIA Portal |
+| 60 elementos | Entorno: `none` local · `python` requiere Python · `dotnet` requiere .NET SDK · `tia` requiere TIA Portal |
 
 ## entry（1）
 
@@ -12,12 +12,13 @@
 |---|---|---|---|
 | [`AGENTS.md`](../AGENTS.md) | Punto de entrada para quien asuma el repositorio: qué contiene, qué leer, cómo comprobarlo, reglas y obligaciones al añadir contenido | Leer primero al conocer el repositorio o cambiar de ordenador, agente o responsable | `none` |
 
-## doc（21）
+## doc（22）
 
 | Archivo | Descripción | Cuándo usarlo | Entorno |
 |---|---|---|---|
 | [`ACCEPTANCE_REPORT.md`](../ACCEPTANCE_REPORT.md) | Evidencia y veredicto de aceptación del sistema de exportación masiva TIA Portal MCP V19 | Revisar antes de considerar desplegado o aceptar el flujo de exportación PLC V19 | `none` |
 | [`CHANGELOG.md`](../CHANGELOG.md) | Registro de versiones, novedades, cambios de comportamiento, correcciones, eliminaciones y número total de herramientas | Antes de actualizar, al investigar regresiones o para identificar desde qué versión cambió un comportamiento | `none` |
+| [`MCP_HANDOFF.md`](../MCP_HANDOFF.md) | Operative handoff for a Linux OpenCode agent using the read-only TIA V19 PLC package export | Before connecting an independent agent to the authorized TIA V19 MCP export endpoint | `python` |
 | [`README.en.md`](../README.en.md) | Servidor MCP basado en Siemens Openness. Permite a clientes MCP y agentes de IA (WorkBuddy, Claude Desktop, | — | `none` |
 | [`README.md`](../README.md) | Servidor MCP basado en Siemens Openness que permite a clientes de IA (WorkBuddy / Claude Desktop / Cursor / VS Code, ent… | — | `none` |
 | [`docs/AI_spec_prompt.md`](AI_spec_prompt.md) | Pega el siguiente texto junto con la salida de tia schema en cualquier IA | — | `none` |
@@ -38,7 +39,7 @@
 | [`tools/tiaportal-mcp/launcher/README.md`](../tools/tiaportal-mcp/launcher/README.md) | Manual Windows tray launcher for the version-matched TIA MCP server | Building or running the standalone tray launcher | `dotnet` |
 | [`tools/tiaportal-mcp/skill/SKILL.md`](../tools/tiaportal-mcp/skill/SKILL.md) | Esta es la habilidad operativa para la automatización de TIA Portal MCP. El | — | `none` |
 
-## script（30）
+## script（32）
 
 | Archivo | Descripción | Cuándo usarlo | Entorno |
 |---|---|---|---|
@@ -47,7 +48,9 @@
 | `configure-mcp-v20.bat` | Registra MCP en los clientes instalados según la versión de TIA (invoca install-mcp.ps1 y crea copias) | — | `python` |
 | `configure-mcp.bat` | Registra MCP en los clientes instalados según la versión de TIA (invoca install-mcp.ps1 y crea copias) | — | `python` |
 | `install-mcp.ps1` | Instalador de un solo archivo: detecta TIA local (≥V18) → elige compilación/lanzador → escribe en los clientes instalados → comprobación; idempotente, con copia previa | Cuando hay que instalar este MCP en un equipo nuevo o en el de un compañero (primero -DryRun para ver el plan) | `python` |
+| `installer/InstallLoopbackUrlAcl.ps1` | Reserva de forma segura la URL HTTP local requerida por TIA Portal MCP | Durante la instalación y desinstalación de TIA Portal MCP | `none` |
 | `installer/InstallOpcUaDependency.ps1` | [CmdletBinding()] | — | `none` |
+| `installer/PrepareUserApiKeyStore.ps1` | Prepara el almacenamiento privado de la clave MCP para el usuario actual | Setup va a guardar una clave personal en el perfil del usuario | `none` |
 | `installer/build.ps1` | Compila el instalador a partir de los artefactos locales ya construidos. | — | `none` |
 | `installer/firewall.ps1` | Los cambios del Firewall afectan a todo el equipo y pueden interrumpir la | — | `none` |
 | `installer/test_installer_source.py` | Comprobaciones estáticas del instalador; la integración aún requiere Windows. | — | `python` |

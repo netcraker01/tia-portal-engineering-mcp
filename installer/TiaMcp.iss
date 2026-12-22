@@ -32,20 +32,28 @@ WizardStyle=modern
 Source: "{#PayloadDir}\launcher\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "{#PayloadDir}\runtime\*"; DestDir: "{app}\runtime"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "firewall.ps1"; DestDir: "{app}"; Flags: ignoreversion
+Source: "InstallLoopbackUrlAcl.ps1"; DestDir: "{app}"; Flags: ignoreversion
 Source: "InstallOpcUaDependency.ps1"; DestDir: "{app}"; Flags: ignoreversion
+Source: "PrepareUserApiKeyStore.ps1"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
 Name: "{autoprograms}\TIA Portal MCP"; Filename: "{app}\TiaMcpTray.exe"; WorkingDir: "{app}"
 Name: "{autodesktop}\TIA Portal MCP"; Filename: "{app}\TiaMcpTray.exe"; WorkingDir: "{app}"
 
+[Run]
+Filename: "{app}\TiaMcpTray.exe"; Parameters: "--start-if-single"; WorkingDir: "{app}"; Description: "Iniciar TIA Portal MCP"; Flags: postinstall nowait skipifsilent; Check: ShouldStartTray
+
 [UninstallRun]
 Filename: "{sys}\WindowsPowerShell\v1.0\powershell.exe"; Parameters: "-NoProfile -NonInteractive -ExecutionPolicy Bypass -File ""{app}\firewall.ps1"" -Remove"; Flags: runhidden waituntilterminated; RunOnceId: "RemoveTiaMcpRules"
+Filename: "{sys}\WindowsPowerShell\v1.0\powershell.exe"; Parameters: "-NoProfile -NonInteractive -ExecutionPolicy Bypass -File ""{app}\InstallLoopbackUrlAcl.ps1"" -Remove"; Flags: runhidden waituntilterminated; RunOnceId: "RemoveTiaMcpLoopbackReservation"
 
 [Code]
 var
-  FirewallPage: TInputOptionWizardPage;
-  FirewallFailed: Boolean;
+  UrlAclFailed: Boolean;
   DependencyFailed: Boolean;
+  PersonalKeyFailed: Boolean;
+  KeyModePage: TInputOptionWizardPage;
+  PersonalKeyPage: TInputQueryWizardPage;
 
 function FrameworkInstalled: Boolean;
 var
@@ -74,64 +82,105 @@ end;
 
 procedure InitializeWizard;
 begin
-  CreateOutputMsgPage(wpWelcome, 'Acceso LAN y seguridad', 'Revise antes de continuar',
-    'El lanzador escucha en TCP 8765 para recibir solicitudes MCP autenticadas. El asistente puede reservar su URL HTTP para la cuenta que ejecuta la instalación y añadir una regla de Firewall limitada a LocalSubnet en los perfiles Dominio y Privado. No configura clientes MCP; después de iniciar el lanzador, use el menú de la bandeja para copiar el endpoint y la clave X-API-Key para el cliente remoto.' + #13#10 + #13#10 +
-    'HTTP no cifra la clave de API ni el tráfico. Use solo una LAN o VPN de confianza y no reenvíe este puerto a Internet. La clave se guarda con permisos restrictivos para el usuario. Instale e inicie el programa con la misma cuenta de Windows que utiliza TIA Portal.');
-  FirewallPage := CreateInputOptionPage(wpSelectDir, 'Cambios opcionales del Firewall',
-    'Lea atentamente antes de habilitar el acceso de red',
-    'Esto cambia TODO el equipo: habilita los perfiles de Firewall Dominio, Privado y Público y establece Bloquear como acción global predeterminada de entrada. Otras aplicaciones o el acceso remoto podrían dejar de funcionar. Las reglas existentes y las políticas administradas siguen vigentes. Se añade una regla para TCP 8765 desde LocalSubnet, solo en los perfiles Dominio y Privado, con el tránsito por el borde bloqueado. La regla no se limita a un ejecutable: CUALQUIER proceso que use ese puerto podría recibir tráfico. No se añade ninguna regla de autorización para el perfil Público. Al desinstalar se elimina la regla y la reserva URL del instalador si no se modificó, pero no se restauran los cambios globales del Firewall. Sin esta opción, no se configura el acceso LAN.',
+  CreateOutputMsgPage(wpWelcome, 'TIA Portal MCP seguro', 'Revise antes de continuar',
+    'TIA Portal MCP escucha únicamente en 127.0.0.1:8765; no abre el puerto en la red ni modifica el Firewall. Para un agente remoto, use el túnel SSH ya configurado. Puede generar una clave automáticamente o introducir una clave personal de 64 caracteres hexadecimales minúsculos. Ejecute el lanzador con la misma cuenta de Windows que utiliza TIA Portal; la clave se guarda en el perfil con permisos restringidos a esa cuenta.');
+  KeyModePage := CreateInputOptionPage(wpSelectDir, 'Clave de conexión',
+    'Elija cómo proteger el acceso al servidor MCP',
+    'La opción automática conserva la clave existente o genera una si aún no existe. La clave personal sustituye la clave del perfil actual.',
     False, False);
-  FirewallPage.Add('Autorizo estos cambios globales del Firewall, la regla TCP limitada y la reserva URL para esta cuenta de Windows');
-  FirewallPage.Values[0] := True;
+  KeyModePage.Add('Generar y administrar la clave automáticamente (recomendado)');
+  KeyModePage.Add('Usar una clave personal');
+  KeyModePage.SelectedValueIndex := 0;
+  PersonalKeyPage := CreateInputQueryPage(KeyModePage.ID, 'Clave personal',
+    'Introduzca la clave que usarán sus clientes MCP',
+    'Use exactamente 64 caracteres hexadecimales en minúsculas (0-9, a-f). El campo está oculto y la clave no se pasa en la línea de comandos.');
+  PersonalKeyPage.Add('Clave personal:', True);
+end;
+
+function IsValidPersonalKey(const Value: String): Boolean;
+var
+  I: Integer;
+begin
+  Result := Length(Value) = 64;
+  if not Result then Exit;
+  for I := 1 to Length(Value) do
+    if not ((Value[I] >= '0') and (Value[I] <= '9')) and
+       not ((Value[I] >= 'a') and (Value[I] <= 'f')) then begin
+      Result := False;
+      Exit;
+    end;
 end;
 
 function NextButtonClick(CurPageID: Integer): Boolean;
 begin
   Result := True;
-  if (CurPageID = FirewallPage.ID) and not FirewallPage.Values[0] then
-    Result := MsgBox('No se configurará el acceso LAN. El lanzador no tendrá la reserva URL necesaria y esta instalación no proporcionará la conexión MCP remota solicitada. ¿Continuar con una instalación LAN no funcional?',
-      mbConfirmation, MB_YESNO or MB_DEFBUTTON2) = IDYES;
-  if (CurPageID = FirewallPage.ID) and FirewallPage.Values[0] and
-    not WizardSilent then
-    Result := MsgBox('¿Confirma que desea cambiar los TRES perfiles del Firewall y establecer Bloquear como acción global predeterminada de entrada? Esto puede interrumpir otros servicios o el acceso remoto. La desinstalación no revierte esos cambios.' + #13#10 + #13#10 +
-      'La reserva URL se asignará SOLO a la cuenta elevada del instalador: ' + GetUserNameString + '. DEBE ser la misma cuenta de Windows que ejecuta TIA y el lanzador. Si la elevación usó otra cuenta, seleccione No y reinicie el instalador como usuario de TIA.',
-      mbConfirmation, MB_YESNO or MB_DEFBUTTON2) = IDYES;
+  if (CurPageID = PersonalKeyPage.ID) and not IsValidPersonalKey(PersonalKeyPage.Values[0]) then begin
+    MsgBox('La clave debe contener exactamente 64 caracteres hexadecimales en minúsculas (0-9, a-f).',
+      mbError, MB_OK);
+    Result := False;
+  end;
+end;
+
+function ShouldSkipPage(PageID: Integer): Boolean;
+begin
+  Result := (PageID = PersonalKeyPage.ID) and (KeyModePage.SelectedValueIndex <> 1);
 end;
 
 procedure CurStepChanged(CurStep: TSetupStep);
 var
   ResultCode: Integer;
   Params: String;
+  KeyPath: String;
 begin
   if CurStep = ssPostInstall then begin
+    if KeyModePage.SelectedValueIndex = 1 then begin
+      Params := '-NoProfile -NonInteractive -ExecutionPolicy Bypass -File "' +
+        ExpandConstant('{app}\PrepareUserApiKeyStore.ps1') + '"';
+      if not Exec(ExpandConstant('{sys}\WindowsPowerShell\v1.0\powershell.exe'),
+        Params, '', SW_HIDE, ewWaitUntilTerminated, ResultCode) then
+        PersonalKeyFailed := True
+      else if ResultCode <> 0 then
+        PersonalKeyFailed := True;
+      if not PersonalKeyFailed then begin
+        KeyPath := ExpandConstant('{localappdata}\TiaMcpTray\api-key.txt');
+        if not SaveStringToFile(KeyPath, PersonalKeyPage.Values[0], False) then
+          PersonalKeyFailed := True;
+      end;
+      PersonalKeyPage.Values[0] := '';
+      if PersonalKeyFailed then
+        MsgBox('No se pudo guardar la clave personal con permisos privados. La instalación no está completa.',
+          mbError, MB_OK);
+    end;
+    Params := '-NoProfile -NonInteractive -ExecutionPolicy Bypass -File "' +
+      ExpandConstant('{app}\InstallLoopbackUrlAcl.ps1') + '"';
+    if not Exec(ExpandConstant('{sys}\WindowsPowerShell\v1.0\powershell.exe'),
+      Params, '', SW_HIDE, ewWaitUntilTerminated, ResultCode) then
+      UrlAclFailed := True
+    else
+      UrlAclFailed := ResultCode <> 0;
+    if UrlAclFailed then
+      MsgBox('No se pudo reservar el endpoint local de TIA Portal MCP. La instalación no está completa.',
+        mbError, MB_OK);
     Params := '-NoProfile -NonInteractive -ExecutionPolicy Bypass -File "' +
       ExpandConstant('{app}\InstallOpcUaDependency.ps1') + '" -InstallDir "' +
       ExpandConstant('{app}') + '"';
     if not Exec(ExpandConstant('{sys}\WindowsPowerShell\v1.0\powershell.exe'),
       Params, '', SW_HIDE, ewWaitUntilTerminated, ResultCode) then
       DependencyFailed := True
-    else
-      DependencyFailed := ResultCode <> 0;
+    else if ResultCode <> 0 then
+      DependencyFailed := True;
     if DependencyFailed then
       MsgBox('No se pudo descargar e instalar la dependencia OPC UA desde NuGet. La instalación no está completa. Compruebe la conexión a Internet y vuelva a ejecutar el instalador.',
-        mbError, MB_OK);
-  end;
-  if (CurStep = ssPostInstall) and not WizardSilent and FirewallPage.Values[0] then begin
-    Params := '-NoProfile -NonInteractive -ExecutionPolicy Bypass -File "' +
-      ExpandConstant('{app}\firewall.ps1') + '" -InstallDir "' +
-      ExpandConstant('{app}') + '"';
-    if not Exec(ExpandConstant('{sys}\WindowsPowerShell\v1.0\powershell.exe'),
-      Params, '', SW_HIDE, ewWaitUntilTerminated, ResultCode) then
-      FirewallFailed := True
-    else
-      FirewallFailed := ResultCode <> 0;
-    if FirewallFailed then
-      MsgBox('FALLÓ la configuración de red. Se intentó limpiar los componentes creados, aunque la limpieza también pudo fallar. Es posible que ya se hayan aplicado cambios globales a los perfiles. Revise la reserva URL y la política del Firewall antes de usar el servidor. Los archivos de instalación permanecen instalados.',
         mbError, MB_OK);
   end;
 end;
 
 function GetCustomSetupExitCode: Integer;
 begin
-  if FirewallFailed or DependencyFailed then Result := 1 else Result := 0;
+  if UrlAclFailed or DependencyFailed or PersonalKeyFailed then Result := 1 else Result := 0;
+end;
+
+function ShouldStartTray: Boolean;
+begin
+  Result := not (UrlAclFailed or DependencyFailed or PersonalKeyFailed);
 end;

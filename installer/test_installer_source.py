@@ -23,12 +23,34 @@ class InstallerContracts(unittest.TestCase):
         self.assertIn("Los filtros de la regla del Firewall cambiaron; se rechaza su eliminación o sustitución.", source)
         self.assertNotIn("Set-NetFirewallProfile", source[source.index("if ($Remove)"):source.index("if (-not $InstallDir")])
 
-    def test_wizard_discloses_global_firewall_side_effects_and_account_scope(self):
+    def test_installer_uses_loopback_without_changing_firewall(self):
         source = (ROOT / "TiaMcp.iss").read_text(encoding="utf-8")
-        self.assertIn("no se restauran los cambios globales del Firewall", source)
-        self.assertIn("misma cuenta de Windows que utiliza TIA Portal", source)
-        self.assertIn("HTTP no cifra la clave de API ni el tráfico", source)
-        self.assertIn("MB_DEFBUTTON2", source)
+        urlacl = (ROOT / "InstallLoopbackUrlAcl.ps1").read_text(encoding="utf-8")
+        self.assertIn("únicamente en 127.0.0.1:8765", source)
+        self.assertIn("no abre el puerto en la red ni modifica el Firewall", source)
+        self.assertIn('Parameters: "--start-if-single"', source)
+        self.assertIn("postinstall nowait skipifsilent", source)
+        self.assertNotIn("FirewallPage", source)
+        self.assertNotIn("Set-NetFirewallProfile", source)
+        self.assertIn("http://127.0.0.1:8765/", urlacl)
+        self.assertNotIn("New-NetFirewallRule", urlacl)
+        self.assertIn("D:(A;;GX;;;$sid)", urlacl)
+
+    def test_personal_key_is_validated_and_saved_without_process_arguments(self):
+        source = (ROOT / "TiaMcp.iss").read_text(encoding="utf-8")
+        prepare = (ROOT / "PrepareUserApiKeyStore.ps1").read_text(encoding="utf-8")
+        self.assertIn("Usar una clave personal", source)
+        self.assertIn("PersonalKeyPage.Add('Clave personal:', True)", source)
+        self.assertIn("Length(Value) = 64", source)
+        self.assertIn("Value[I] <= 'f'", source)
+        self.assertIn("SaveStringToFile(KeyPath, PersonalKeyPage.Values[0], False)", source)
+        self.assertIn("PrepareUserApiKeyStore.ps1", source)
+        self.assertIn("SetAccessRuleProtection($true, $false)", prepare)
+        self.assertIn("GetAccessRules($true, $true", prepare)
+        self.assertIn("Check: ShouldStartTray", source)
+        self.assertIn("function ShouldStartTray: Boolean", source)
+        self.assertNotIn("PersonalKeyPage.Values[0] +", source)
+        self.assertNotIn("Write-Output", prepare)
 
     def test_signed_opc_ua_dependency_is_fetched_and_hash_verified(self):
         source = (ROOT / "InstallOpcUaDependency.ps1").read_text(encoding="utf-8")

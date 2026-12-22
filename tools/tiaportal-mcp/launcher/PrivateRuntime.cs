@@ -10,7 +10,9 @@ namespace TiaMcpLauncher
 {
     internal sealed class PrivateRuntime
     {
-        internal const string Prefix = "http://+:8765/";
+        // El listener MCP queda local. Los clientes remotos deben usar el túnel SSH
+        // autenticado en lugar de exponer la clave o las operaciones TIA en la LAN.
+        internal const string Prefix = "http://127.0.0.1:8765/";
         internal string ApiKey { get; private set; }
         internal string DirectoryPath { get; private set; }
         internal string ExecutablePath { get { return Path.Combine(DirectoryPath, "TiaMcpServer.exe"); } }

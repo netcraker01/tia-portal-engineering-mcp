@@ -6,6 +6,7 @@
 
 import argparse
 import hashlib
+import ipaddress
 import json
 import os
 from pathlib import Path
@@ -25,6 +26,31 @@ PROTOCOL_VERSION = "2025-03-26"
 class NoRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self, req, fp, code, msg, headers, new_url):
         return None
+
+
+def validate_server_url(server):
+    try:
+        parsed = urllib.parse.urlsplit(server)
+        hostname = parsed.hostname
+        # Accessing .port also rejects malformed port values early.
+        _ = parsed.port
+    except ValueError as exc:
+        raise RuntimeError(f"Invalid MCP server URL: {exc}") from exc
+    if parsed.scheme not in {"http", "https"} or not hostname:
+        raise RuntimeError("MCP server URL must be an absolute HTTP or HTTPS URL.")
+    if parsed.username is not None or parsed.password is not None:
+        raise RuntimeError("Do not put credentials in the MCP server URL.")
+    if parsed.query or parsed.fragment:
+        raise RuntimeError("MCP server URL must not contain a query or fragment.")
+    if parsed.scheme == "http":
+        try:
+            loopback = hostname.lower() == "localhost" or ipaddress.ip_address(hostname).is_loopback
+        except ValueError:
+            loopback = False
+        if not loopback:
+            raise RuntimeError(
+                "HTTPS is required for non-loopback MCP servers; refusing to send credentials over HTTP."
+            )
 
 
 def request_json(url, payload, headers, timeout, opener):
@@ -87,7 +113,10 @@ def rpc(server, method, params, headers, session_id, request_id, timeout, opener
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--server", required=True, help="MCP HTTP base URL, e.g. http://127.0.0.1:8765/mcp")
+    parser.add_argument(
+        "--server", required=True,
+        help="MCP base URL; remote servers must use HTTPS (HTTP is allowed only on loopback)",
+    )
     parser.add_argument("--software-path", required=True, help="PLC software path returned by GetProjectTree")
     parser.add_argument("--output", required=True, type=Path, help="Local ZIP destination")
     parser.add_argument("--api-key-env", default="TIA_MCP_API_KEY", help="Environment variable holding the HTTP API key")
@@ -100,6 +129,7 @@ def main():
     server = args.server.rstrip("/")
     if not server.endswith("/mcp"):
         server += "/mcp"
+    validate_server_url(server)
     headers = {}
     tls_context = ssl.create_default_context(cafile=str(args.ca_cert) if args.ca_cert else None)
     opener = urllib.request.build_opener(NoRedirect, urllib.request.HTTPSHandler(context=tls_context))

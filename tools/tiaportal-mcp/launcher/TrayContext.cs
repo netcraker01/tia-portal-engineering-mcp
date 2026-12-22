@@ -99,14 +99,14 @@ namespace TiaMcpLauncher
 
         private void ShowConnectionDetails()
         {
-            string details = "Endpoint: http://" + Environment.MachineName + ":8765/mcp\r\n" +
+            string details = "Endpoint: http://127.0.0.1:8765/mcp\r\n" +
                              "X-API-Key: " + runtime.ApiKey;
             using (var form = new Form { Text = "TIA MCP connection details", Width = 650, Height = 230,
                 StartPosition = FormStartPosition.CenterScreen })
             {
                 var warning = new Label { Dock = DockStyle.Top, Height = 55,
-                    Text = "HTTP sends the API key and data in plaintext. Use only on a trusted LAN or VPN. " +
-                           "Use the server's reachable LAN IP if its computer name does not resolve." };
+                    Text = "El endpoint solo acepta conexiones locales. Para un cliente MCP remoto, use el túnel SSH " +
+                           "configurado; no exponga este puerto directamente a la LAN." };
                 var text = new TextBox { Dock = DockStyle.Top, Height = 65, Multiline = true,
                     ReadOnly = true, Text = details };
                 var copy = new Button { Dock = DockStyle.Bottom, Height = 35, Text = "Copy connection details" };
