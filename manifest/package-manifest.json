@@ -1,7 +1,7 @@
-﻿{
+{
   "schemaVersion": "2026-05-25",
-  "bundleVersion": "0.0.3",
-  "packageName": "TIA_MCP_Delivery_v0.0.3_20261221",
+  "bundleVersion": "0.0.4",
+  "packageName": "TIA_MCP_Delivery_v0.0.4_20261222",
   "packageType": "tia-portal-mcp-runtime-bundle-with-nuget-bootstrap",
   "runtimeEngines": {
     "V18": {
@@ -12,11 +12,11 @@
       "packagedSha256": "f78dcc6cda5c087f9a3ef9abf9a3a7a428dcf843b5b4ec88725949bf1ab024a0"
     },
     "V19": {
-      "assemblyVersion": "0.0.3.0",
+      "assemblyVersion": "0.0.4.0",
       "sourceRepository": "netcraker01/tia-portal-engineering-mcp",
-      "sourceVersion": "0.0.3",
+      "sourceVersion": "0.0.4",
       "buildHost": "Windows TIA Portal V19",
-      "packagedSha256": "dda388d71c841519f38ac52eb26f0edadde8e14d34237570bdb68c8b68f0a0b6"
+      "packagedSha256": "ddc9f1284c78954aef39c74d7c785d272a400b4d52cd581c7ef7373bc25f3e00"
     },
     "V20": {
       "assemblyVersion": "2.5.3.0",
@@ -34,7 +34,7 @@
     }
   },
   "generatedAt": "2026-05-31T20:30:00+08:00",
-  "refreshedAt": "2026-12-21T00:00:00+00:00",
+  "refreshedAt": "2026-12-22T00:00:00+00:00",
   "target": {
     "tiaPortalMajorVersion": [
       18,
@@ -42,11 +42,11 @@
       20,
       21
     ],
-      "verifiedOnThisMachine": [
+    "verifiedOnThisMachine": [
       18,
       19,
       20
-      ],
+    ],
     "unverifiedTiaMajorVersionsNote": "El repositorio mantiene V21 como destino principal, pero NO pudo compilarse ni verificarse en esta máquina: TIA V21 no está instalado y el paquete Siemens Openness 21.x (presente en la caché NuGet, 21.0.1765349347) no puede resolver sus ensamblados de referencia. El paquete busca Siemens.Engineering.*.dll en <TiaPortalLocation>\\PublicAPI\\V21\\net48 o en la clave HKLM\\SOFTWARE\\Siemens\\Automation\\Openness\\21.0; sin Portal V21 no existe ninguno de los dos y la compilación produce CS0246. Compile y verifique en un equipo con TIA V21 antes de utilizarlo. V19 se compila y verifica en el equipo V19; sus API de importación SIMATIC SD y de objetos asignados de Version Control para V20+ permanecen deshabilitadas.",
     "runtimeLayout": {
       "note": "Enrutamiento automático según versión (Siemens/EngineRouter.cs): el paquete incluye un ejecutable por versión principal de TIA en runtime/v<NN>/ y la entrada del complemento (.mcp.json -> runtime/v21/TiaMcpServer.exe) vuelve a ejecutar el ejecutable correspondiente a la versión instalada. Los directorios correspondientes deben existir.",
@@ -134,34 +134,22 @@
     }
   },
   "capabilities": {
-    "mcpToolCount": 233,
+    "mcpToolCount": 234,
     "mcpToolLayers": {
       "L0": 7,
-      "L1": 57,
+      "L1": 58,
       "L2": 169
     },
-    "v18ToolCount": 205,
-    "v18HiddenToolsNote": "La compilación V18 oculta 28 herramientas mediante #if !TIA_V18 (233 - 28 = 205): 23 herramientas WinCC Unified HMI y 5 de VersionControl (VCI). Verificado mediante análisis del código el 2026-09-29. VCI requiere V20 o posterior porque el ensamblado Siemens.Engineering de V18 no incluye MappedObject/ExportObject/ConnectObject/GetSupportedFileFormats.",
+    "v18ToolCount": 206,
+    "v18HiddenToolsNote": "La compilación V18 oculta 28 herramientas mediante #if !TIA_V18 (234 - 28 = 206): 23 herramientas WinCC Unified HMI y 5 de VersionControl (VCI). Verificado mediante análisis del código el 2026-09-29. VCI requiere V20 o posterior porque el ensamblado Siemens.Engineering de V18 no incluye MappedObject/ExportObject/ConnectObject/GetSupportedFileFormats.",
     "newToolsThisRelease": [
-      "SetProfinetNodeNetworkConfiguration",
-      "DeletePlcBlock (v2.4.0)",
-      "DeletePlcTagTable (v2.4.0)",
-      "DeletePlcType (v2.4.0)",
-      "CompileAndDiagnoseHmi (v2.4.0)",
-      "GetVersionControlWorkspaces (v2.4.0)",
-      "CreateVersionControlWorkspace (v2.4.0)",
-      "GetVersionControlStatus (v2.4.0)",
-      "SyncVersionControlWorkspace (v2.4.0)",
-      "ConnectProjectToWorkspace (v2.4.0)"
+      "ExportProjectPackage"
     ],
     "removedToolsThisRelease": [],
     "fixedThisRelease": [
-      "PROFINET NetworkNode IP editing: added SetProfinetNodeNetworkConfiguration; DeviceItem attribute editing could not reach the dynamic Address/SubnetMask attributes exposed by Openness.",
-      "GenerateBlocksFromExternalSource now creates generated blocks in the user PLC group MCP_ExternalSource when the TIA V19 root is an incompatible PlcBlockSystemGroup.",
-      "EngineRouter.TryRedirect (Siemens/EngineRouter.cs): antes la redirección carecía de protección. En .NET Framework, ProcessStartInfo.EnvironmentVariables es una Hashtable que no distingue mayúsculas; variables duplicadas con distinta capitalización (por ejemplo HTTP_PROXY y http_proxy en Git Bash, MSYS o algunos ejecutores CI) provocaban ArgumentException al asignar psi.EnvironmentVariables[TIAMCP_NO_REDIRECT] y un error FATAL opaco. Ahora se eliminan primero las entradas con la misma clave y se protege la ejecución con try/catch; ante un fallo se registra y se continúa en el ejecutable actual.",
-      "Aviso de enrutamiento de versión en Program.cs: antes, si existía un ejecutable correspondiente pero fallaba su ejecución, WARN indicaba incorrectamente que no se había encontrado. Ahora distingue la ausencia de compilación del fallo al ejecutarla y señala la línea concreta del registro EngineRouter.",
-      "manifest/tools-list.json + manifest/package-manifest.json: regenerados con 231 herramientas (L0 6 / L1 57 / L2 168), para volver a sincronizar ambos manifiestos tras añadir las herramientas VCI y CompileAndDiagnoseHmi sin actualizar tools-list.json.",
-      "runtime/: añadidos los directorios runtime/v18 y runtime/v20 que faltaban (conjuntos de 64 archivos), para que el enrutamiento pueda delegar en equipos V18/V20 sin fallar; runtime/v21 sigue siendo el binario original, sin modificar."
+      "Los nombres UDT literales con barras y paréntesis se resuelven sin confundirlos con rutas o expresiones regulares.",
+      "ExportProjectPackage registra el estado y la etapa de cada objeto cuando una exportación falla.",
+      "El cliente de exportación valida autenticación, tamaño, SHA-256 e integridad ZIP antes de guardar el paquete."
     ],
     "hmiTemplateJsonCount": 8,
     "plcTemplateJsonCount": 9,

@@ -21,12 +21,14 @@ namespace TiaMcpServer
             "tia_impact_",              // Exportación temporal de AnalyzeBlockImpact
             "tia_iface_",               // Lectura de interfaces
             "TiaMcpServer_Export_",     // Directorio temporal de ExportBlock / ExportBlocks
+            "TiaMcpServer_ExportPackage_", // Directorio de contenido para el ZIP masivo
             "tia_mcp_backup_",          // Copia del bloque antes de sobrescribirlo, si existe
         };
 
         private static readonly string[] OwnFilePrefixes =
         {
             "tia_mcp_import_",           // XML temporal para la importación
+            "TiaMcpServer_ExportPackage_", // ZIP del paquete de exportación masiva
         };
 
         /// <summary>Elimina archivos temporales propios con más de olderThanHours horas y devuelve el número de elementos eliminados.

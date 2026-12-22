@@ -18,6 +18,27 @@ env: none
 
 ---
 
+## [0.0.4] — 2026-12-22
+
+### Novedades
+
+- `ExportProjectPackage` genera un paquete PLC de solo lectura con XML SimaticML, manifiesto por objeto, jerarquía, referencias cruzadas disponibles y SHA-256; el cliente Linux lo descarga directamente por HTTPS autenticado y valida el ZIP antes de guardarlo.
+
+### Cambios
+
+- Se actualiza el paquete a `0.0.4` y el inventario a 234 herramientas: V20/V21 234, V19 228 y V18 206.
+- Los listeners HTTP no locales requieren HTTPS y autenticación; la ubicación de paquetes de exportación se puede restringir mediante configuración.
+
+### Correcciones
+
+- La exportación masiva resuelve nombres UDT literales con `/` y paréntesis sin interpretarlos como separadores o expresiones regulares.
+- Se registran las etapas y excepciones de generación del paquete para diagnosticar fallos de exportación.
+- El cliente de exportación admite CA privada y lectura de la clave API desde stdin; rechaza tamaño, hash o ZIP inválidos.
+
+### Eliminaciones
+
+- Ninguna.
+
 ## [0.0.3] — 2026-12-21
 
 ### Novedades
@@ -30,6 +51,7 @@ env: none
 
 ### Correcciones
 
+- `ConnectPortal` ejecuta `Attach()` directamente en el STA persistente de Openness; evita la espera circular que impedía adjuntarse y ya no inicia otra instancia tras un timeout que no podía cancelar la llamada.
 - `GenerateBlocksFromExternalSource` genera los bloques en el grupo PLC de usuario `MCP_ExternalSource` cuando la raíz de bloques de TIA V19 no es compatible con la API de Openness.
 - La validación del instalador reconoce la nueva versión y huella SHA-256 del runtime V19.
 

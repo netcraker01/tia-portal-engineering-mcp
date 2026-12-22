@@ -62,12 +62,18 @@ namespace TiaMcpServer
             string prefix = options?.HttpPrefix ?? "http://127.0.0.1:8765/";
             if (!prefix.EndsWith("/")) prefix += "/";
             string? secret = options?.HttpApiKey;
+            bool loopback = IsLoopbackPrefix(prefix);
 
-            // Security / Openness compliance: the HTTP endpoint exposes real TIA Portal operations
-            // (compile/download/save). Binding a non-loopback interface with no API key would make
-            // those operations reachable from the network. Keep the loopback default working (zero
-            // functional regression for local stdio/localhost users) but refuse non-loopback without auth.
-            if (secret == null && !IsLoopbackPrefix(prefix))
+            // Remote MCP exposes real TIA Portal operations. Require HTTPS and a non-empty
+            // shared secret before binding any non-loopback address; HttpListener relies on
+            // the Windows HTTP.sys SSL certificate binding for HTTPS prefixes.
+            if (!loopback && !string.Equals(new Uri(prefix).Scheme, Uri.UriSchemeHttps, StringComparison.OrdinalIgnoreCase))
+            {
+                Console.Error.WriteLine($"FATAL: HTTPS is required when --http-prefix binds a non-loopback interface ({prefix}).");
+                throw new InvalidOperationException("HTTP endpoint refuses to bind a non-loopback interface without HTTPS.");
+            }
+
+            if (string.IsNullOrWhiteSpace(secret) && !loopback)
             {
                 Console.Error.WriteLine($"FATAL: --http-api-key is required when --http-prefix binds a non-loopback interface ({prefix}). Refusing to start an unauthenticated network-exposed endpoint.");
                 throw new InvalidOperationException("HTTP endpoint refuses to bind non-loopback without --http-api-key.");
@@ -140,7 +146,21 @@ namespace TiaMcpServer
             var method = req.HttpMethod ?? "";
             var rawUrl = req.RawUrl ?? "";
 
-            // Health probe — unauthenticated by design so monitoring can hit it cheaply.
+            // Authenticate before handling any route (including health and root) when a
+            // secret is configured. This prevents network probes from bypassing the
+            // authentication policy applied to MCP and package downloads.
+            if (!string.IsNullOrWhiteSpace(secret) && !AuthOk(req, secret!))
+            {
+                res.StatusCode = 401;
+                // WWW-Authenticate is a restricted response header on .NET Framework: assigning through
+                // the indexer throws, the handler aborts, and a client with a wrong key sees a reset.
+                try { res.AddHeader("WWW-Authenticate", "Bearer"); }
+                catch (ArgumentException) { }
+                res.Close();
+                return;
+            }
+
+            // Health probe — unauthenticated only when the listener is loopback-only and no key is configured.
             if (HttpMethod("GET", method) && rawUrl.StartsWith("/mcp/health", StringComparison.OrdinalIgnoreCase))
             {
                 await WriteJson(res, 200, BuildHealthJson()).ConfigureAwait(false);
@@ -154,7 +174,6 @@ namespace TiaMcpServer
                 return;
             }
 
-            // All /mcp paths require auth (when a secret is configured).
             if (!rawUrl.StartsWith("/mcp", StringComparison.OrdinalIgnoreCase))
             {
                 res.StatusCode = 404;
@@ -173,15 +192,40 @@ namespace TiaMcpServer
                 return;
             }
 
-            if (secret != null && !AuthOk(req, secret))
+            // Binary artifacts are served through the same authenticated HTTP listener as MCP.
+            // The caller supplies only a random package id; filesystem paths never enter the URL.
+            const string FilePrefix = "/mcp/files/";
+            if (HttpMethod("GET", method) && rawUrl.StartsWith(FilePrefix, StringComparison.OrdinalIgnoreCase))
             {
-                res.StatusCode = 401;
-                // WWW-Authenticate is a restricted response header on .NET Framework: assigning it through
-                // the indexer throws, the handler aborts, and a client with a wrong key sees a connection
-                // reset instead of 401. The status code is what matters; the header is best-effort.
-                try { res.AddHeader("WWW-Authenticate", "Bearer"); }
-                catch (ArgumentException) { }
-                res.Close();
+                var id = rawUrl.Substring(FilePrefix.Length);
+                if (id.IndexOfAny(new[] { '/', '\\', '?', '#', '%' }) >= 0
+                    || !ModelContextProtocol.ExportPackageStore.TryGet(id, out var filePath, out var fileName, out var length))
+                {
+                    res.StatusCode = 404;
+                    res.Close();
+                    return;
+                }
+
+                try
+                {
+                    res.StatusCode = 200;
+                    res.ContentType = "application/zip";
+                    res.ContentLength64 = length;
+                    res.Headers["Cache-Control"] = "no-store";
+                    res.Headers["Content-Disposition"] = "attachment; filename=\"" + fileName.Replace("\"", "") + "\"";
+                    using (var file = new FileStream(filePath, FileMode.Open, FileAccess.Read, FileShare.Read))
+                        await file.CopyToAsync(res.OutputStream).ConfigureAwait(false);
+                }
+                catch (FileNotFoundException)
+                {
+                    res.StatusCode = 404;
+                }
+                catch (Exception ex)
+                {
+                    log("Artifact download failed: " + ex.Message);
+                    if (res.OutputStream.CanWrite) res.StatusCode = 500;
+                }
+                finally { res.Close(); }
                 return;
             }
 

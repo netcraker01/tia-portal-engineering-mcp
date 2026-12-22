@@ -1,8 +1,8 @@
 {
-  "package": "TIA_MCP_Delivery_v0.0.2_20261221",
+  "package": "TIA_MCP_Delivery_v0.0.4_20261222",
   "generatedAt": "2026-10-28T16:59:01.978400+08:00",
   "source": "tools/list de MCP en ejecución de TiaMcpServer.exe (compilación de desarrollo)",
-  "toolCount": 233,
+  "toolCount": 234,
   "note": "Lista completa generada a partir del motor MCP en ejecución. Regenerar con scripts/Generate-ToolsList.py después de añadir o eliminar cualquier herramienta. Mientras el servidor está en ejecución, tools/list es la fuente de referencia.",
   "tools": [
     {
@@ -1130,6 +1130,18 @@
         "preservePath"
       ],
       "description": "[L1][PLC-Software] OPCIÓN PREFERIDA en V21+ para exportación por lotes. Exporta varios bloques de programa al formato de documento textual SIMATIC SD / SCL (.s7dcl + .s7res), mucho más legible y fácil de comparar que XML SimaticML. Requiere TIA Portal V20 o posterior."
+    },
+    {
+      "name": "ExportProjectPackage",
+      "layer": "L1",
+      "domain": "Exports",
+      "method": "ExportProjectPackage",
+      "returnType": "ResponseMessage",
+      "parameters": [
+        "softwarePath",
+        "includeCrossReferences"
+      ],
+      "description": "[L1][Exports] Exporta en solo lectura el software PLC a un ZIP con XML SimaticML nativo de OB/FB/FC/DB, UDT y tablas de variables, un manifiesto JSON por objeto, jerarquía, metadatos, SHA-256 y referencias cruzadas disponibles. No guarda ni modifica el proyecto, no compila y no se conecta online. Devuelve un packageId opaco y una ruta de descarga autenticada HTTP."
     },
     {
       "name": "ExportBlockSourceUtf8",

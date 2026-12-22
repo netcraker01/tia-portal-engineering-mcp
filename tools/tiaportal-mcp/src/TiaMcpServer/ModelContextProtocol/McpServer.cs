@@ -96,9 +96,9 @@ namespace TiaMcpServer.ModelContextProtocol
                                     : " (WITH a user interface — a TIA window was opened)")
                                 + ", because no running instance with an open project could be attached. NOTHING of yours is bound, so "
                                 + "tools will NOT see the project you have open in the TIA UI. Check: (1) the project really "
-                                + $"is open in TIA V{Engineering.TiaMajorVersion}; (2) the attach did not time out — raise "
-                                + "TIA_MCP_ATTACH_TIMEOUT_MS (current: " + Portal.AttachTimeoutMs + "ms); "
-                                + "then call Connect again, or AttachToOpenProject(projectName).";
+                                + $"is open in TIA V{Engineering.TiaMajorVersion}; then call Connect again or "
+                                + "AttachToOpenProject(projectName). Attach runs synchronously on the Openness STA and "
+                                + "cannot be safely cancelled by a timeout.";
                         break;
 
                     default:
@@ -116,7 +116,6 @@ namespace TiaMcpServer.ModelContextProtocol
                         ["connectMode"] = mode,
                         ["attached"] = mode.StartsWith("attached", StringComparison.Ordinal),
                         ["project"] = boundProject ?? "",
-                        ["attachTimeoutMs"] = Portal.AttachTimeoutMs,
                         // False would mean a TIA window was opened by the implicit fallback.
                         ["fallbackHeadless"] = Portal.FallbackHeadless,
                         // Projects the new instance had auto-opened and that we closed without saving.
@@ -297,7 +296,6 @@ namespace TiaMcpServer.ModelContextProtocol
                             ["success"] = true,
                             ["connectMode"] = Portal.ConnectMode,
                             ["attached"] = Portal.ConnectMode.StartsWith("attached", StringComparison.Ordinal),
-                            ["attachTimeoutMs"] = Portal.AttachTimeoutMs
                         }
                     };
                 }

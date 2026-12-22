@@ -1,7 +1,15 @@
 {
  "generatedBy": "scripts/Generate-DocIndex.py",
- "count": 54,
+ "count": 57,
  "items": [
+  {
+   "path": "ACCEPTANCE_REPORT.md",
+   "title": "Informe de aceptación — exportación TIA Portal MCP V19",
+   "kind": "doc",
+   "summary": "Evidencia y veredicto de aceptación del sistema de exportación masiva TIA Portal MCP V19",
+   "when": "Revisar antes de considerar desplegado o aceptar el flujo de exportación PLC V19",
+   "env": "none"
+  },
   {
    "path": "AGENTS.md",
    "title": "AGENTS.md — Punto de entrada para asumir el repositorio",
@@ -353,6 +361,22 @@
    "summary": "Validación sin conexión: archivos requeridos, JSON, lista de archivos y número de herramientas.",
    "when": "",
    "env": "none"
+  },
+  {
+   "path": "scripts/download-tia-project-export.py",
+   "title": "SUMMARY: Exporta un software PLC por MCP y descarga el ZIP autenticado directamente a Linux",
+   "kind": "script",
+   "summary": "Exporta un software PLC por MCP y descarga el ZIP autenticado directamente a Linux",
+   "when": "Cuando un cliente Linux necesite guardar un paquete PLC sin pasar sus bytes por el modelo",
+   "env": "python"
+  },
+  {
+   "path": "scripts/test-tia-export-client.py",
+   "title": "SUMMARY: Verifica el handshake MCP y la descarga autenticada del cliente de exportación",
+   "kind": "script",
+   "summary": "Verifica el handshake MCP y la descarga autenticada del cliente de exportación",
+   "when": "Al cambiar el cliente Python de paquetes TIA o su protocolo HTTP",
+   "env": "python"
   },
   {
    "path": "scripts/tia_project_audit.py",

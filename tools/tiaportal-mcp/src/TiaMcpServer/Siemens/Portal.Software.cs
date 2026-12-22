@@ -7245,8 +7245,8 @@ namespace TiaMcpServer.Siemens
             // can block Compile() forever and stall the whole MCP server.
             // IMPORTANT: the Openness RCW (ICompilable) is apartment-bound to the persistent
             // PortalSta thread, so Compile() must NOT be called on a one-shot worker thread —
-            // that raises "Cross-thread operation is not valid in Openness within STA" (same class
-            // of bug as the old AttachWithTimeout). The worker therefore only runs the STA-dispatched
+            // that raises "Cross-thread operation is not valid in Openness within STA" (the same
+            // STA-affinity constraint as portal attachment). The worker therefore only runs the STA-dispatched
             // core and provides the abandon-on-timeout semantics; a stuck COM call cannot be
             // cancelled, so on timeout the caller is told to wait or retry.
             // Q6: default timeout is configurable via appsettings.json tia.compileTimeoutSeconds.

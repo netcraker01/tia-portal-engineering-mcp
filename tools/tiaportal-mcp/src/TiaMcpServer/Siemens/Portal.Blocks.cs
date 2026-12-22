@@ -129,6 +129,16 @@ namespace TiaMcpServer.Siemens
                     var group = GetPlcTypeGroupByPath(softwarePath, path);
                     if (group != null)
                     {
+                        // Names returned by GetTypes are literal object names. Resolve an
+                        // exact name before interpreting punctuation as a regex, otherwise
+                        // literal parentheses in valid type names are stripped as grouping.
+                        type = group.Types.FirstOrDefault(t =>
+                            t.Name.Equals(regexName, StringComparison.OrdinalIgnoreCase)) as PlcType;
+                        if (type != null)
+                        {
+                            return type;
+                        }
+
                         if (regexName.IndexOfAny(_regexChars) >= 0)
                         {
                             try
@@ -142,12 +152,33 @@ namespace TiaMcpServer.Siemens
                                 return null;
                             }
                         }
-                        else
+                        if (type != null)
                         {
-                            type = group.Types.FirstOrDefault(t => t.Name.Equals(regexName, StringComparison.OrdinalIgnoreCase));
+                            return type;
                         }
+                    }
+                }
 
-                        return type;
+                // A PLC type name may itself contain '/', so splitting typePath at its
+                // last slash can mistake part of the name for a nested group. Fall back
+                // to exact full-path matching over the already-supported recursive list.
+                var rootGroupName = typeGroup.Name;
+                foreach (var candidate in GetTypeRcwList(softwarePath))
+                {
+                    var parentGroup = candidate.Parent as PlcTypeGroup;
+                    var candidatePath = parentGroup == null
+                        ? candidate.Name
+                        : $"{GetPlcTypeGroupPath(parentGroup)}/{candidate.Name}";
+
+                    var rootPrefix = rootGroupName + "/";
+                    if (candidatePath.StartsWith(rootPrefix, StringComparison.OrdinalIgnoreCase))
+                    {
+                        candidatePath = candidatePath.Substring(rootPrefix.Length);
+                    }
+
+                    if (candidatePath.Equals(typePath, StringComparison.OrdinalIgnoreCase))
+                    {
+                        return candidate;
                     }
                 }
             }

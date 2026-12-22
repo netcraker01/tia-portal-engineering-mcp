@@ -154,6 +154,7 @@ Puntos de acceso:
 | Método + ruta | Finalidad |
 |---|---|
 | `POST /mcp` | Un mensaje JSON-RPC por solicitud |
+| `GET /mcp/files/{packageId}` | Descarga binaria autenticada de un ZIP creado por `ExportProjectPackage` |
 | `GET /mcp/health` | Disponibilidad + número de sesiones + versión de compilación |
 | `DELETE /mcp` | Finalizar la sesión (sin garantía) |
 
@@ -171,6 +172,21 @@ Establezca `Accept: text/event-stream` para recibir la respuesta como un único 
 `Mcp-Session-Id` se genera en la primera llamada y se devuelve en la respuesta; las llamadas posteriores
 pueden incluirlo para correlacionarlas en el cliente. El estado **no** está aislado
 entre sesiones porque TIA Portal comparte el estado de todo el proceso.
+
+Para guardar un paquete PLC en Linux sin pasar el ZIP por el modelo, usa el cliente
+`scripts/download-tia-project-export.py`. Hace el handshake MCP, llama a
+`ExportProjectPackage`, descarga el ZIP por `GET /mcp/files/{packageId}` y comprueba
+tamaño y SHA-256 antes de renombrarlo al destino. En una conexión remota, conserva
+el listener HTTP en loopback y usa el túnel SSH ya autorizado; no expongas un puerto
+público. El identificador de descarga caduca a las 24 horas.
+
+```bash
+TIA_MCP_API_KEY="<secret-from-secure-store>" \
+python3 scripts/download-tia-project-export.py \
+  --server http://127.0.0.1:8765/mcp \
+  --software-path PLC_1 \
+  --output ./PLC_1-export.zip
+```
 
 ### Cómo elegir el método de llamada (para evitar problemas)
 

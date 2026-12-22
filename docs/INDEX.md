@@ -4,7 +4,7 @@
 > Al cambiar de equipo o agente, **lee primero este índice**: finalidad, uso y entorno de cada archivo.
 > Tras añadir archivos, vuelve a ejecutar el generador para mantener actualizado el índice.
 
-| 54 elementos | Entorno: `none` local · `python` requiere Python · `dotnet` requiere .NET SDK · `tia` requiere TIA Portal |
+| 57 elementos | Entorno: `none` local · `python` requiere Python · `dotnet` requiere .NET SDK · `tia` requiere TIA Portal |
 
 ## entry（1）
 
@@ -12,10 +12,11 @@
 |---|---|---|---|
 | [`AGENTS.md`](../AGENTS.md) | Punto de entrada para quien asuma el repositorio: qué contiene, qué leer, cómo comprobarlo, reglas y obligaciones al añadir contenido | Leer primero al conocer el repositorio o cambiar de ordenador, agente o responsable | `none` |
 
-## doc（20）
+## doc（21）
 
 | Archivo | Descripción | Cuándo usarlo | Entorno |
 |---|---|---|---|
+| [`ACCEPTANCE_REPORT.md`](../ACCEPTANCE_REPORT.md) | Evidencia y veredicto de aceptación del sistema de exportación masiva TIA Portal MCP V19 | Revisar antes de considerar desplegado o aceptar el flujo de exportación PLC V19 | `none` |
 | [`CHANGELOG.md`](../CHANGELOG.md) | Registro de versiones, novedades, cambios de comportamiento, correcciones, eliminaciones y número total de herramientas | Antes de actualizar, al investigar regresiones o para identificar desde qué versión cambió un comportamiento | `none` |
 | [`README.en.md`](../README.en.md) | Servidor MCP basado en Siemens Openness. Permite a clientes MCP y agentes de IA (WorkBuddy, Claude Desktop, | — | `none` |
 | [`README.md`](../README.md) | Servidor MCP basado en Siemens Openness que permite a clientes de IA (WorkBuddy / Claude Desktop / Cursor / VS Code, ent… | — | `none` |
@@ -37,7 +38,7 @@
 | [`tools/tiaportal-mcp/launcher/README.md`](../tools/tiaportal-mcp/launcher/README.md) | Manual Windows tray launcher for the version-matched TIA MCP server | Building or running the standalone tray launcher | `dotnet` |
 | [`tools/tiaportal-mcp/skill/SKILL.md`](../tools/tiaportal-mcp/skill/SKILL.md) | Esta es la habilidad operativa para la automatización de TIA Portal MCP. El | — | `none` |
 
-## script（28）
+## script（30）
 
 | Archivo | Descripción | Cuándo usarlo | Entorno |
 |---|---|---|---|
@@ -62,6 +63,8 @@
 | `scripts/Smoke-ConnectIsolated.py` | Prueba de humo en equipo real de ConnectIsolated: **ejecútala solo de forma manual en local; nunca la incluyas en CI**. | — | `python` |
 | `scripts/Smoke-ResponseParking.py` | Comprueba de extremo a extremo la integración del almacenamiento de respuestas grandes. | — | `python` |
 | `scripts/Validate-Bundle.ps1` | Validación sin conexión: archivos requeridos, JSON, lista de archivos y número de herramientas. | — | `none` |
+| `scripts/download-tia-project-export.py` | Exporta un software PLC por MCP y descarga el ZIP autenticado directamente a Linux | Cuando un cliente Linux necesite guardar un paquete PLC sin pasar sus bytes por el modelo | `python` |
+| `scripts/test-tia-export-client.py` | Verifica el handshake MCP y la descarga autenticada del cliente de exportación | Al cambiar el cliente Python de paquetes TIA o su protocolo HTTP | `python` |
 | `scripts/tia_project_audit.py` | Auditoría de proyectos TIA (solo lectura) v0.2: recopilación, análisis e informe. | — | `python` |
 | `switch-version.ps1` | Cambia la versión de TIA usada por MCP: enumera las instaladas, permite elegir y modifica solo TIA_MCP_VERSION | Al cambiar de versión de TIA o fijar una versión después de elegir el seguimiento automático | `python` |
 | `tia-v20.cmd` | Entrada de línea de comandos: subcomandos tia del mismo ejecutable (como doctor) | — | `python` |

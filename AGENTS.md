@@ -1,4 +1,4 @@
-﻿---
+---
 summary: Punto de entrada para quien asuma el repositorio: qué contiene, qué leer, cómo comprobarlo, reglas y obligaciones al añadir contenido
 kind: entry
 when: Leer primero al conocer el repositorio o cambiar de ordenador, agente o responsable
@@ -21,14 +21,14 @@ para que cualquier cliente MCP (WorkBuddy / Claude / Cursor / VS Code) gestione 
 
 - **El código fuente está en el mismo árbol**; cuatro csproj corresponden a las cuatro versiones de TIA: `TiaMcpServer.V18.csproj` / `.V19.csproj` / `.V20.csproj` / `TiaMcpServer.csproj` (V21).
 - **Los binarios no son intercambiables entre versiones** por la vinculación de ensamblados con nombre seguro; hay cuatro directorios de salida: `bin-v18/` `bin-v19/` `bin-v20/` `bin/`.
-- **Versión actual 0.0.2**, con **232 herramientas** en V20/V21; V19 expone 227 y V18 expone 204.
+- **Versión actual 0.0.4**, con **234 herramientas** en V20/V21; V19 expone 228 y V18 expone 206.
 
 ---
 
 ## 1. Cambio de ordenador o primeros pasos: sigue estas cuatro etapas
 
 > **Si solo vas a instalarlo para otra persona**, sigue la sección **Instalación en Windows** de `README.md`; no necesitas esta sección.
-> El repositorio todavía no distribuye un `setup.exe`: el instalador actual es `install-mcp.ps1`.
+> El repositorio distribuye `TiaMcp-Setup-0.0.4.exe` en la release `v0.0.4`; `install-mcp.ps1` se conserva como alternativa heredada.
 
 ```powershell
 # 1) Instalar MCP: detectar las versiones de TIA locales → pedir confirmación → elegir una versión sin preseleccionarla
@@ -81,11 +81,11 @@ Si todo aparece en verde, el entorno está preparado. Si falla algún paso, busc
 | 3 | **`docs/INDEX.md`** | **Índice de todo el contenido**: finalidad, momento de uso y entorno requerido de cada documento, script o manifiesto | Para buscar material existente |
 | 4 | **Base interna de experiencias (no distribuida con el repositorio)** | Problemas y atajos: síntomas, causas, soluciones y pruebas | **Antes de trabajar**, especialmente con TIA, envíos y scripts |
 | 5 | `tools/tiaportal-mcp/skill/SKILL.md` | Niveles de herramientas, dificultades con parámetros, esquema HMI y orden de llamadas | Antes de usar las herramientas |
-| 6 | `docs/tool-capability-matrix.md` | Matriz de capacidades de 232 herramientas (índice estático) | Para buscar una herramienta concreta |
+| 6 | `docs/tool-capability-matrix.md` | Matriz de capacidades de 234 herramientas (índice estático) | Para buscar una herramienta concreta |
 | 7 | `docs/CLI_quickstart.md` | Uso de la línea de comandos del mismo ejecutable (subcomandos `tia`) | Para usar la línea de comandos en lugar de MCP |
 | 8 | `CHANGELOG.md` | Cambios y modificaciones de comportamiento de cada versión | Al actualizar o investigar regresiones |
 
-**Para buscar scripts o documentos existentes**, consulta primero `docs/INDEX.md` (generado automáticamente, 50 elementos, con información sobre uso y entorno) en lugar de recorrer directorios.
+**Para buscar scripts o documentos existentes**, consulta primero `docs/INDEX.md` (generado automáticamente, 57 elementos, con información sobre uso y entorno) en lugar de recorrer directorios.
 
 ---
 

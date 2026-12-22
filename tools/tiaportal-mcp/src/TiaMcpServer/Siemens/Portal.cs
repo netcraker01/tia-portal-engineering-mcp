@@ -168,31 +168,10 @@ namespace TiaMcpServer.Siemens
         /// This exists because the attach decision was a black box: the engine logged it through an
         /// ILogger that is not wired to stderr or to any file, so "the tool cannot see my open project"
         /// was undiagnosable from the outside (we spent a whole session guessing). Now Connect returns
-        /// the raw attempts in its meta, so the reason (version mismatch / attach threw / timed out /
+        /// the raw attempts in its meta, so the reason (version mismatch / attach threw /
         /// attached-but-no-project) is visible without a debugger.
         /// </summary>
         public List<string> AttachAttempts { get; } = new List<string>();
-
-        /// <summary>
-        /// Attach timeout. This used to be a hard-coded 30 s, which is too short for a large V20 project
-        /// that the user has just opened and which is still loading/compiling: the attach times out, the
-        /// engine SILENTLY falls back to starting its own empty instance, and the tool then "cannot see"
-        /// the project that is plainly open in the TIA UI. Raise/lower it with TIA_MCP_ATTACH_TIMEOUT_MS
-        /// (values below 5 s are ignored as a typo guard).
-        /// </summary>
-        public int AttachTimeoutMs
-        {
-            get
-            {
-                var raw = Environment.GetEnvironmentVariable("TIA_MCP_ATTACH_TIMEOUT_MS");
-                if (int.TryParse(raw, out var ms) && ms >= 5000)
-                {
-                    return ms;
-                }
-
-                return 120000;
-            }
-        }
 
         // Q-CRASH: CompilerResult.Messages is an Openness COM object that MUST be read on the
         // STA thread. Tool-layer callers (CompileAndDiagnosePlc / GetCompileDiagnostics / etc.)
@@ -577,11 +556,9 @@ namespace TiaMcpServer.Siemens
 
         #region portal
 
-        // Attach to a portal process but never block longer than timeoutMs. An orphaned/dying
-        // Siemens.Automation.Portal (e.g. its controlling process was killed) can otherwise hang the
-        // COM Attach() call ~200s before throwing EngineeringSecurityException, stalling the whole
-        // connect. On timeout we return null so the caller skips this process and tries the next /
-        // launches a fresh instance. The worker thread is background and dies with the dead process.
+        // Attach must stay on PortalSta to preserve Openness COM apartment affinity. It cannot be
+        // safely cancelled from another thread; a stalled Attach therefore blocks this connection
+        // rather than falling through and launching a competing TIA instance.
         // Q-MULTIVER: Only attach to TIA Portal instances of the SAME major version this server
         // was built/launched for. Attaching a V20 Openness server to a V18 TIA process (or vice-versa)
         // mismatches the COM/API boundary and can hang or throw. Skip mismatched versions.
@@ -601,56 +578,13 @@ namespace TiaMcpServer.Siemens
             }
         }
 
-        private TiaPortal? AttachWithTimeout(TiaPortalProcess proc, int timeoutMs)
+        private TiaPortal? AttachOnPortalSta(TiaPortalProcess proc)
         {
-            TiaPortal? result = null;
-            Exception? error = null;
-            var gate = new object();
-            // Attach() MUST execute on the persistent PortalSta thread so the resulting TiaPortal
-            // RCW is apartment-consistent with every later Openness call (which all run on PortalSta).
-            // Running Attach() on a throwaway worker thread bound the RCW to that thread, causing
-            // "Cross-thread operation is not valid in Openness within STA" on the very next call.
-            // The worker thread here only *waits*; the COM call itself is marshaled to PortalSta.
-            var worker = new System.Threading.Thread(() =>
-            {
-                try { result = _sta.Run<TiaPortal>(() => proc.Attach()); }
-                catch (Exception ex) { lock (gate) { error = ex; } }
-            }) { IsBackground = true };
-            worker.Start();
-            if (!worker.Join(timeoutMs))
-            {
-                AttachAttempts.Add($"PID={proc.Id}: attach TIMED OUT after {timeoutMs}ms — Openness Attach() never returned. "
-                                 + "This is the case that used to silently fall back to a brand-new empty instance.");
-                _logger?.LogWarning($"Attach to TIA Portal PID={proc.Id} exceeded {timeoutMs}ms; skipping (likely orphaned/dying instance).");
-                // The attach may still complete on PortalSta after our timeout. Reap the leaked RCW
-                // best-effort so it doesn't hold the project open.
-                System.Threading.ThreadPool.QueueUserWorkItem(_ =>
-                {
-                    try
-                    {
-                        worker.Join(TimeSpan.FromSeconds(60));
-                        TiaPortal? late;
-                        lock (gate) { late = result; result = null; }
-                        if (late != null)
-                        {
-                            // 🔴 NEVER dispose a portal obtained via Attach(). That object belongs to the
-                            // USER's TIA instance: disposing it CLOSES THEIR TIA (same class of bug as the
-                            // 2026-09-17 incident where an idle sibling disposed the shared portal). Worst
-                            // case here is one leaked RCW — survivable. Killing the user's session is not.
-                            _logger?.LogWarning($"Late attach to TIA Portal PID={proc.Id} completed after the {timeoutMs}ms "
-                                              + "timeout; dropping the handle WITHOUT disposing it (disposing an attached "
-                                              + "portal would close the user's TIA).");
-                        }
-                    }
-                    catch { }
-                });
-                return null;
-            }
-            lock (gate)
-            {
-                if (error != null) throw error;
-                return result;
-            }
+            // ConnectPortal already runs on the persistent PortalSta thread. Dispatching Attach()
+            // to a worker that then calls _sta.Run creates a circular wait: PortalSta waits for the
+            // worker while the worker waits for PortalSta. Keep the RCW on PortalSta and call
+            // Openness directly. A timeout cannot safely cancel Attach() or permit a second portal.
+            return proc.Attach();
         }
 
         public bool ConnectPortal()
@@ -721,14 +655,14 @@ namespace TiaMcpServer.Siemens
                         TiaPortal? candidate = null;
                         try
                         {
-                            _logger?.LogInformation($"Trying attach to TIA Portal process PID={proc.Id} (timeout {AttachTimeoutMs}ms)");
-                            candidate = AttachWithTimeout(proc, AttachTimeoutMs);
+                            _logger?.LogInformation($"Trying attach to TIA Portal process PID={proc.Id} on PortalSta");
+                            candidate = AttachOnPortalSta(proc);
                             if (candidate == null)
                             {
-                                AttachAttempts.Add($"PID={proc.Id}: attach FAILED (returned null — see the timeout/exception line above).");
+                                AttachAttempts.Add($"PID={proc.Id}: attach returned null.");
                             }
                             _logger?.LogInformation(candidate == null
-                                ? $"Attach returned null/timed out for PID={proc.Id} — skipping"
+                                ? $"Attach returned null for PID={proc.Id} — skipping"
                                 : $"Attach succeeded for PID={proc.Id}");
                             if (candidate == null) continue;
 
